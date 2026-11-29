@@ -1,0 +1,76 @@
+// Runs the installed APK on an Android device or emulator and measures it. Needs adb, javac and playwright.
+const fs=require('fs'),path=require('path'),cp=require('child_process'),os=require('os'),{_android,chromium}=require('playwright');
+const PKG='com.alphamulti.app',root=path.join(__dirname,'..'),outDir=path.join(root,'test-out');fs.mkdirSync(outDir,{recursive:true});
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),report=[],failed=[],pageErrors=[];
+const say=l=>{console.log(l);report.push(l)};
+const check=(ok,what,detail='')=>{say(`${ok?'PASS':'FAIL'} | ${what}${detail?' | '+detail:''}`);if(!ok)failed.push(what)};
+const adb=(...a)=>cp.execFileSync('adb',a,{encoding:'utf8'});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let device,page;
+const shot=async n=>{try{fs.writeFileSync(path.join(outDir,n+'.png'),await device.screenshot())}catch(e){say('note | no screenshot '+n)}};
+const js=(f,a)=>page.evaluate(f,a);
+const until=(f,ms=60000)=>page.waitForFunction(f,null,{timeout:ms,polling:100});
+const click=sel=>page.locator(sel).first().click({timeout:30000});
+const home=async()=>{await js(()=>{view='games';render()});await sleep(800)};
+// frames drawn over four seconds, and the longest wait between two of them
+const frames=()=>js(()=>new Promise(done=>{const gaps=[];let last=performance.now();const t0=last;const f=now=>{gaps.push(now-last);last=now;if(now-t0<4000)requestAnimationFrame(f);else{gaps.sort((a,b)=>a-b);done({fps:Math.round(gaps.length/((now-t0)/1000)),p95:Math.round(gaps[Math.floor(gaps.length*.95)]||0),worst:Math.round(gaps[gaps.length-1]||0)})}};requestAnimationFrame(f)}));
+// from the moment a press reaches the page to the next drawn frame
+const response=async sel=>{await js(()=>{window.__lag=null;addEventListener('pointerdown',e=>requestAnimationFrame(()=>requestAnimationFrame(()=>window.__lag=performance.now()-e.timeStamp)),{once:true,capture:true})});await click(sel);await until(()=>window.__lag!==null,10000);return Math.round(await js(()=>window.__lag))};
+
+const GAMES=[['arena','[data-j="start"]'],['pool','[data-p="start"]'],['ludo','[data-l="start"]'],['chess','[data-c="start"]'],['mafia','[data-m="begin"]']];
+
+async function games(){
+ for(const[key,start]of GAMES){try{
+   await home();const t=Date.now();await click(`.list [data-play="${key}"]`);await page.locator(start).first().waitFor({timeout:60000});const opened=Date.now()-t;
+   const lag=await response(start);await sleep(3500);const f=await frames();await shot(key);
+   check(true,`${key} opens and starts`,`open ${opened} ms, press to frame ${lag} ms, ${f.fps} fps, slow frames ${f.p95} ms, worst ${f.worst} ms`)}
+  catch(e){check(false,`${key} opens and starts`,e.message.split('\n')[0]);await shot(key+'-fail')}}}
+
+// a second player: the same page in a browser on this computer
+async function guest(br,wifi,procs){const ctx=await br.newContext({viewport:{width:393,height:760},hasTouch:true,isMobile:true}),p=await ctx.newPage();
+ if(wifi){const classes=fs.mkdtempSync(path.join(os.tmpdir(),'lan-'));cp.execFileSync('javac',['-d',classes,path.join(root,'android/app/src/main/java/com/alphamulti/app/LanLink.java'),path.join(__dirname,'Bridge.java')]);
+  const java=cp.spawn('java',['-cp',classes,'Bridge']);procs.push(java);let left='';java.stdout.setEncoding('utf8');java.stdout.on('data',d=>{left+=d;const lines=left.split('\n');left=lines.pop();for(const l of lines){const t=l.indexOf('\t');p.evaluate(([k,v])=>window.__alphaNet&&window.__alphaNet(k,v),[l.slice(0,t),l.slice(t+1)]).catch(()=>{})}});
+  await p.exposeFunction('__lan',(c,a)=>java.stdin.write(c+'\t'+(a||'')+'\n'));
+  await p.addInitScript(()=>{window.AlphaNet={host:()=>__lan('host'),join:a=>__lan('join',a),send:t=>__lan('send',t),close:()=>__lan('close'),advertise:g=>__lan('advertise',g),find:()=>__lan('find'),stopFind:()=>__lan('stopFind')}})}
+ p.on('pageerror',e=>pageErrors.push('guest: '+e.message));await p.route('http://app.test/**',r=>r.fulfill({contentType:'text/html',body:html}));await p.route(/fonts\./,r=>r.abort());await p.goto('http://app.test/',{waitUntil:'domcontentloaded'});await sleep(1000);return p}
+
+async function room(br,via){const procs=[];let g;try{
+  await home();await click('.list [data-play="pool"]');await click('[data-p="o:foe:net"]');await click('[data-p="start"]');await click(`[data-n="via:${via}"]`);await click('[data-n="host"]');
+  await until(()=>{const t=document.querySelector('.net-code')?.textContent||'';return /^[A-Z0-9]{6}$/.test(t)||/\d+\.\d+\./.test(t)},30000);const shown=await page.locator('.net-code').textContent();await shot(`room-${via}`);
+  g=await guest(br,via==='wifi',procs);await g.tap('nav [data-view="games"]');await g.tap('.list [data-play="pool"]');await g.tap('[data-p="o:foe:net"]');await g.tap('[data-p="start"]');await g.tap(`[data-n="via:${via}"]`);
+  let code=shown;if(via==='wifi'){adb('forward','tcp:47800','tcp:47800');code='127.0.0.1'}
+  await g.fill('[data-n-in]',code);await g.tap('[data-n="join"]');await until(()=>{const b=document.querySelector('[data-n="start"]');return b&&!b.disabled},30000);await click('[data-n="start"]');
+  const ready=()=>{const x=document.querySelector('#stage')._pool;return x.screen()==='play'&&x.phase()==='aim'};await until(ready,30000);await g.waitForFunction(ready,null,{timeout:30000});
+  for(const p of[page,g])await p.evaluate(()=>document.querySelector('#stage')._pool.speed(6));
+  const sent=Date.now();await page.locator('.pl-power').focus();for(let i=0;i<8;i++)await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
+  await g.waitForFunction(()=>document.querySelector('#stage')._pool.state().shots.join()!=='0,0',null,{timeout:60000});const arrived=Date.now()-sent;
+  const done=()=>{const x=document.querySelector('#stage')._pool;return x.state().shots.join()!=='0,0'&&x.phase()==='aim'};await until(done,90000);await g.waitForFunction(done,null,{timeout:90000});await sleep(1500);
+  const table=()=>JSON.stringify(document.querySelector('#stage')._pool.state().balls.map(b=>[b.in,b.x.toFixed(2),b.z.toFixed(2)]));
+  check(await js(table)===await g.evaluate(table),`${via} room: app hosts, second player joins, a shot reaches both`,`shot result seen by guest after ${arrived} ms`)}
+ catch(e){check(false,`${via} room`,e.message.split('\n')[0]);await shot(`room-${via}-fail`);if(g)await g.screenshot({path:path.join(outDir,`room-${via}-guest.png`)}).catch(()=>{})}
+ finally{if(g)await g.context().close();procs.forEach(p=>p.kill())}}
+
+(async()=>{
+ [device]=await _android.devices({omitDriverInstall:true});if(!device)throw new Error('no device');
+ say(`device | ${device.model()} | ${adb('shell','getprop','ro.build.version.release').trim()}`);
+ const starts=[];for(let i=0;i<3;i++){adb('shell','am','force-stop',PKG);await sleep(1000);const m=adb('shell','am','start','-W','-n',PKG+'/.MainActivity').match(/TotalTime: (\d+)/);starts.push(m?+m[1]:99999);await sleep(3000)}
+ check(Math.min(...starts)<8000,'cold start',starts.join(', ')+' ms');
+ page=await(await device.webView({pkg:PKG},{timeout:60000})).page();page.on('pageerror',e=>pageErrors.push(e.message));page.on('crash',()=>pageErrors.push('the web view crashed'));
+ await until(()=>document.querySelector('nav [data-view="games"]'));await shot('home');
+ say('info | '+await js(()=>`web view ${(navigator.userAgent.match(/Chrome\/[\d.]+/)||['?'])[0]}, screen ${innerWidth}x${innerHeight} at ${devicePixelRatio}, bridge ${typeof AlphaNet}`));
+ check(await js(()=>typeof AlphaNet!=='undefined'),'Wi-Fi bridge is present');
+ const lag=await response('nav [data-view="games"]');check(lag<700,'menu press to next frame',lag+' ms');await shot('games');
+ await games();
+ // the Android back button must step back inside the app, not close it
+ await js(()=>{view='home';render()});await click('nav [data-view="games"]');adb('shell','input','keyevent','4');await sleep(1500);
+ check(await js(()=>view==='home')&&adb('shell','dumpsys','activity','activities').includes(PKG),'back button returns to home');
+ const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+ await room(br,'wifi');await room(br,'online');await br.close();
+ check(pageErrors.length===0,'no script errors',pageErrors.slice(0,3).join(' / '));
+ const crashes=adb('logcat','-d','-b','crash');check(!crashes.includes(PKG),'no app crash in the device log');
+ const mem=adb('shell','dumpsys','meminfo',PKG).match(/TOTAL(?: PSS)?:?\s+(\d+)/);if(mem)say(`info | memory in use ${Math.round(mem[1]/1024)} MB`);
+ await device.close();
+})().catch(e=>check(false,'device test ran to the end',e.message.split('\n')[0])).finally(()=>{
+ fs.writeFileSync(path.join(outDir,'report.txt'),report.join('\n')+'\n');
+ for(const l of report)console.log(`::${l.startsWith('FAIL')?'error':'notice'} title=device::${l}`);
+ process.exit(failed.length?1:0)});

@@ -54,8 +54,11 @@ function ludo3dGame(el){
  // with 2 players, opposite colours sit down; the first seats are people
  const seatList=()=>opt.players===2?[0,2]:opt.players===3?[0,1,2]:[0,1,2,3];
  const humanSeats=()=>{const s=seatList();return opt.humans===2&&s.length===4?[0,2]:s.slice(0,opt.humans)};
- const isBot=p=>!humanSeats().includes(p);
- const label=p=>isBot(p)?names[p]+' AI':opt.humans===1?me:names[p];
+ // in a room each colour belongs to one phone; a colour whose phone has gone is played by the host's AI
+ let net=null,owner={},gone={},queue=[],roomNames={},closeLobby=null;
+ const isBot=p=>net?!!gone[p]:!humanSeats().includes(p);
+ const mineTurn=p=>net?!gone[p]&&owner[p]===net.seat:!isBot(p);
+ const label=p=>net?(gone[p]?names[p]+' AI':roomNames[p]||names[p]):isBot(p)?names[p]+' AI':opt.humans===1?me:names[p];
  const later=(f,ms)=>{const mine=job,id=setTimeout(()=>{if(mine===job)f()},ms/speed);timers.push(id)};
  const tween=(ms,fn,done)=>tweens.push({t:0,ms:ms/speed,fn,done});
  function buildStage(){const th=LTHEMES[opt.theme];stage.clear();scene.background=new THREE.Color(th.bg);scene.fog=new THREE.Fog(th.bg,50,110);
@@ -74,20 +77,34 @@ function ludo3dGame(el){
  function layout(){const at={};for(const p of seats)for(let i=0;i<4;i++){const n=t[p][i];if(n<0||n===56){const[x,z]=cellOf(p,i,n),m=tokens[p][i];m.position.set(x,0,z);m.scale.setScalar(n===56?.62:1);continue}const[x,z]=cellOf(p,i,n),k=x+','+z;(at[k]=at[k]||[]).push({p,i,x,z})}
   for(const list of Object.values(at))list.forEach((q,k)=>{const m=tokens[q.p][q.i],many=list.length>1,off=many?[[-.23,-.23],[.23,.23],[.23,-.23],[-.23,.23]][k%4]:[0,0];m.position.set(q.x+off[0],0,q.z+off[1]);m.scale.setScalar(many?.62:.92)})}
  function buildTokens(){pieces.clear();const th=LTHEMES[opt.theme];tokens=[[],[],[],[]];for(const p of seats)for(let i=0;i<4;i++){const m=makeToken(th.col[p],th);tokens[p][i]=m;pieces.add(m)}layout()}
- const movable=()=>step==='pick'&&!isBot(turn)?LR.options(t,turn,die,opt.rules):[];
+ const movable=()=>step==='pick'&&mineTurn(turn)?LR.options(t,turn,die,opt.rules):[];
  function mark(){marks.clear();if(phase!=='play')return;for(const i of movable()){const m=tokens[turn][i],r=new THREE.Mesh(new THREE.RingGeometry(.4,.55,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.set(m.position.x,.03,m.position.z);marks.add(r);
    const n=t[turn][i],to=n<0?0:n+die,[x,z]=cellOf(turn,i,to),d=new THREE.Mesh(new THREE.CircleGeometry(.22,24),new THREE.MeshBasicMaterial({color:LTHEMES[opt.theme].col[turn],transparent:true,opacity:.9,depthWrite:false}));d.rotation.x=-Math.PI/2;d.position.set(x,.04,z);marks.add(d)}}
  function burst(x,z,color,n){for(let k=0;k<n;k++){const m=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.14),new THREE.MeshBasicMaterial({color:k%3?color:0xffffff,transparent:true}));m.position.set(x,.4,z);const a=Math.random()*7,v=1+Math.random()*3;m.userData={v:new THREE.Vector3(Math.cos(a)*v,3+Math.random()*5,Math.sin(a)*v),life:900+Math.random()*500};sparks.add(m)}}
- function save(){try{if(phase==='play')localStorage.setItem('am-ludo-game',JSON.stringify({t,seats,turn,die,sixes,step,msg,log,opt,secs:(Date.now()-started)/1000}));else if(phase==='over')localStorage.removeItem('am-ludo-game')}catch(e){}}
+ function save(){if(net)return;try{if(phase==='play')localStorage.setItem('am-ludo-game',JSON.stringify({t,seats,turn,die,sixes,step,msg,log,opt,secs:(Date.now()-started)/1000}));else if(phase==='over')localStorage.removeItem('am-ludo-game')}catch(e){}}
  const saved=()=>{try{return JSON.parse(localStorage.getItem('am-ludo-game'))}catch(e){return null}};
- function begin(resume){job++;tweens=[];sparks.clear();sheet=null;result=null;cam.goal={theta:0,phi:cam.top?.02:.55};cam.zoom=1;
+ function begin(resume,online){job++;tweens=[];sparks.clear();sheet=null;result=null;cam.goal={theta:0,phi:cam.top?.02:.55};cam.zoom=1;
   if(resume){opt=resume.opt;t=resume.t;seats=resume.seats;turn=resume.turn;die=resume.die;sixes=resume.sixes;step=resume.step==='pick'?'pick':'roll';msg=resume.msg;log=resume.log;started=Date.now()-resume.secs*1000}
-  else{try{localStorage.setItem('am-ludo',JSON.stringify(opt))}catch(e){}t=LU.fresh();seats=seatList();turn=seats[0];sixes=0;step='roll';die=6;log={captures:[0,0,0,0]};msg=opt.rules.enter==='6'?'Roll a 6 to bring a token out':'Roll a 1 or 6 to bring a token out';started=Date.now()}
+  else{try{localStorage.setItem('am-ludo',JSON.stringify(opt))}catch(e){}t=LU.fresh();seats=online||seatList();turn=seats[0];sixes=0;step='roll';die=6;log={captures:[0,0,0,0]};msg=opt.rules.enter==='6'?'Roll a 6 to bring a token out':'Roll a 1 or 6 to bring a token out';started=Date.now()}
   phase='play';buildStage();buildTokens();die3.position.copy(rest);die3.quaternion.copy(dieOrientation(die,.4));hud();mark();auto()}
- function auto(){save();if(phase!=='play'||sheet)return;if(isBot(turn)){if(step==='roll')later(roll,550);else if(step==='pick')later(()=>choose(LR.bot(t,turn,die,opt.rules,opt.smart)),500)}}
+ function auto(){save();if(phase!=='play'||(sheet&&!net))return;if(isBot(turn)&&(!net||net.host)){if(step==='roll')later(askRoll,550);else if(step==='pick')later(()=>askPick(LR.bot(t,turn,die,opt.rules,opt.smart)),500)}drain()}
+ // the host phone throws the die and checks every move; the others ask and then watch
+ function askRoll(){if(phase!=='play'||step!=='roll')return;if(!net)return roll();if(net.host){const d=1+(Math.random()*6|0);net.send({k:'rolled',d});roll(d)}else if(mineTurn(turn))net.send({k:'roll'})}
+ function askPick(i){if(phase!=='play'||step!=='pick'||!LR.options(t,turn,die,opt.rules).includes(i))return;if(!net)return choose(i);if(net.host){net.send({k:'move',i});choose(i)}else if(mineTurn(turn))net.send({k:'pick',i})}
+ function drain(){if(!net||net.host||phase!=='play')return;const d=queue[0];if(!d)return;if(d.k==='rolled'&&step==='roll'){queue.shift();roll(d.d)}else if(d.k==='move'&&step==='pick'){queue.shift();choose(d.i)}}
+ function netData(d,seat){if(!d||!net)return;if(net.host){if(owner[turn]!==seat||gone[turn])return;if(d.k==='roll')askRoll();else if(d.k==='pick')askPick(d.i)}else if(d.k==='bot'){gone=d.gone;msg='A player left. The AI is taking over';hud()}else{queue.push(d);drain()}}
+ function netStart(o){opt.theme=o.theme;opt.rules=o.rules;opt.smart=true;owner={};gone={};queue=[];roomNames={};o.seats.forEach((p,i)=>{owner[p]=o.players[i].seat;roomNames[p]=o.players[i].name});begin(null,o.seats)}
+ function openLobby(){phase='lobby';closeLobby=netLobby(ui,{game:'ludo',title:'Ludo room',max:4,name:me,
+   options:players=>({seats:players.length===2?[0,2]:players.length===3?[0,1,2]:[0,1,2,3],players:players.map(p=>({seat:p.seat,name:p.name})).sort((a,b)=>a.seat-b.seat),theme:opt.theme,rules:opt.rules}),
+   onStart:(r,o)=>{net=r;netStart(o);r.cb.start=netStart;r.cb.data=netData;
+     r.cb.gone=seat=>{for(const p of seats)if(owner[p]===seat)gone[p]=1;msg='A player left. The AI is taking over';r.send({k:'bot',gone});hud();auto()};
+     r.cb.back=()=>{};
+     r.cb.error=why=>{net=null;toSetup();const n=document.createElement('p');n.className='net-status';n.textContent=why;ui.querySelector('.ch3-setup')?.prepend(n)}},
+   onBack:()=>{phase='setup';hud()}})}
+ function toSetup(){if(net){net.leave();net=null}job++;tweens=[];phase='setup';result=null;sheet=null;marks.clear();sparks.clear();t=LU.fresh();seats=seatList();buildTokens();hud()}
  function nextTurn(){turn=seats[(seats.indexOf(turn)+1)%seats.length];sixes=0}
  // throw the die: it arcs, bounces on the board and settles showing the result
- function roll(){if(phase!=='play'||step!=='roll'||sheet)return;step='rolling';die=1+(Math.random()*6|0);sfx('dice');hud();
+ function roll(forced){if(phase!=='play'||step!=='roll'||(sheet&&!net))return;step='rolling';die=forced||1+(Math.random()*6|0);sfx('dice');hud();
   const from=new THREE.Vector3((Math.random()-.5)*7,2,5.5),to=new THREE.Vector3((Math.random()-.5)*3,.68,(Math.random()-.5)*3),spin=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize(),end=dieOrientation(die,Math.random()*6);let hits=0;
   tween(1100,k=>{die3.position.lerpVectors(from,to,1-Math.pow(1-k,2));const seg=k<.5?[0,.5,5]:k<.78?[.5,.78,1.8]:k<.92?[.78,.92,.6]:null;if(seg){const u=(k-seg[0])/(seg[1]-seg[0]);die3.position.y=.68+seg[2]*4*u*(1-u)}else die3.position.y=.68;
     const bounced=k>=.92?3:k>=.78?2:k>=.5?1:0;if(bounced>hits){hits=bounced;knock(bounced===1?'capture':'move');buzz(15)}
@@ -97,8 +114,8 @@ function ludo3dGame(el){
   const list=LR.options(t,turn,die,opt.rules);
   if(!list.length){msg=`${who} rolled ${die}. No move`;if(die!==6)nextTurn();step='roll';hud();return later(auto,800)}
   step='pick';msg=`${who} rolled ${die}`;hud();mark();
-  if(!isBot(turn)&&new Set(list.map(i=>t[turn][i])).size===1)later(()=>choose(list[0]),450);else auto()}
- function choose(i){if(phase!=='play'||step!=='pick'||sheet||!LR.options(t,turn,die,opt.rules).includes(i))return;step='moving';marks.clear();hud();
+  if(mineTurn(turn)&&new Set(list.map(i=>t[turn][i])).size===1)later(()=>askPick(list[0]),450);auto()}
+ function choose(i){if(phase!=='play'||step!=='pick'||(sheet&&!net)||!LR.options(t,turn,die,opt.rules).includes(i))return;step='moving';marks.clear();hud();
   const p=turn,m=tokens[p][i],from=t[p][i],to=from<0?0:from+die,path=[];if(from<0)path.push(0);else for(let n=from+1;n<=to;n++)path.push(n);m.scale.setScalar(.92);
   const hop=k=>{if(k>=path.length)return land(p,i,from);const a=m.position.clone(),[x,z]=cellOf(p,i,path[k]),high=from<0?3.2:.8;
    tween(from<0?480:170,u=>m.position.set(a.x+(x-a.x)*u,Math.sin(u*Math.PI)*high,a.z+(z-a.z)*u),()=>{knock('move');hop(k+1)})};hop(0)}
@@ -111,7 +128,7 @@ function ludo3dGame(el){
   later(()=>{layout();if(LU.won(t,p))return finish(p);
    if(r.again){if(die!==6)sixes=0;msg+=msg.includes('rolled')?'. Roll again':', and rolls again'}else nextTurn();step='roll';hud();auto()},r.captured.length?760:220)}
  function finish(winner){phase='over';step='done';save();const ranking=seats.slice().sort((a,b)=>a===winner?-1:b===winner?1:LR.progress(t[b])-LR.progress(t[a]));
-  const mine=opt.humans===1?(winner===humanSeats()[0]?'w':'l'):null;let gained=0;
+  const mine=net?(owner[winner]===net.seat?'w':'l'):opt.humans===1?(winner===humanSeats()[0]?'w':'l'):null;let gained=0;
   if(mine){try{const r=JSON.parse(localStorage.getItem('am-ludo-record'))||{w:0,l:0,d:0};r[mine]++;localStorage.setItem('am-ludo-record',JSON.stringify(r))}catch(e){}gained=mine==='w'?60:10;reward(gained)}
   result={winner,ranking,gained,secs:Math.round((Date.now()-started)/1000)};sfx(mine==='l'?'lose':'win');if(mine!=='l')confetti();for(let k=0;k<4;k++)later(()=>burst((Math.random()-.5)*8,(Math.random()-.5)*8,LTHEMES[opt.theme].col[winner],40),k*350);cam.goal.phi=.75;hud()}
  const btn=(a,text,on,extra='')=>`<button data-l="${a}" class="${on?'on':''}" ${extra}>${text}</button>`;
@@ -120,25 +137,27 @@ function ludo3dGame(el){
  function hud(){const top=`<div class="ch3-top">${btn('exit','Back')}${phase==='setup'?'<h1>Ludo table</h1>':'<span></span>'}${btn('sound',muted?'Sound off':'Sound on')}</div>`;
   if(phase==='setup'){const group=(title,key,list,from=opt)=>`<fieldset><legend>${title}</legend>${list.map(([v,l])=>btn(`o:${key}:${v}`,l,String(from[key])===String(v),`aria-pressed="${String(from[key])===String(v)}"`)).join('')}</fieldset>`;const s=saved();
    ui.innerHTML=`${top}<div class="ch3-setup">${s?btn('resume','Resume your saved game'):''}${group('Players at the board','players',[[2,'2'],[3,'3'],[4,'4']])}${group('People on this phone (AI takes the other seats)','humans',Array.from({length:opt.players+1},(_,i)=>[i,i?String(i):'Watch AI']))}${group('AI skill','smart',[[false,'Easy'],[true,'Smart']])}${group('Board','theme',Object.entries(LTHEMES).map(([k,v])=>[k,v.name]))}
-    <details ${sheet?'open':''}><summary>House rules</summary>${group('Leave base with','enter',[['6','6'],['1or6','1 or 6']],opt.rules)}${group('Three sixes lose the turn','threeSixes',[[true,'Yes'],[false,'No']],opt.rules)}${group('Capture gives another roll','captureBonus',[[true,'Yes'],[false,'No']],opt.rules)}${group('Reaching home gives another roll','homeBonus',[[true,'Yes'],[false,'No']],opt.rules)}${group('Star squares are safe','safeStars',[[true,'Yes'],[false,'No']],opt.rules)}</details>${btn('start','Start new game',true)}</div>`;return}
-  const human=!isBot(turn)&&phase==='play';
-  let over='';if(result){over=`<div class="sheet result" role="dialog" aria-label="Result"><h2>${esc(label(result.winner))} wins</h2><ol class="rank">${result.ranking.map(p=>`<li style="--c:${LTHEMES[opt.theme].col[p]}"><b>${esc(label(p))}</b><span>${LR.progress(t[p])}%, ${log.captures[p]} captures</span></li>`).join('')}</ol><p>Match time ${result.secs/60|0}m ${result.secs%60}s${result.gained?`. You earned ${result.gained} XP`:''}</p><div class="row">${btn('rematch','Rematch',true)}${btn('setup','Change setup')}${btn('home','Home')}</div></div>`}
-  const sheets={leave:`<h2>Leave the table?</h2><p>Your game is saved. You can resume it later.</p><div class="row">${btn('leave','Leave',true)}${btn('close','Keep playing')}</div>`};
-  ui.innerHTML=`${top}<div class="seats upper">${badge(0)}${badge(1)}</div><div class="ludo-bottom"><div class="status" aria-live="polite">${esc(msg)}</div><div class="seats">${badge(3)}${badge(2)}</div><div class="tools">${btn('roll',step==='roll'?(human?'Roll dice':'AI is rolling'):step==='pick'?(human?'Tap a ringed token':'AI is choosing'):step==='rolling'?'Rolling':'Moving',true,human&&step==='roll'?'':'disabled')}${btn('camera',cam.top?'Table view':'Top view')}${btn('new','New game')}</div></div>${over||(sheet?`<div class="sheet" role="dialog">${sheets[sheet]}</div>`:'')}`}
+    <details ${sheet?'open':''}><summary>House rules</summary>${group('Leave base with','enter',[['6','6'],['1or6','1 or 6']],opt.rules)}${group('Three sixes lose the turn','threeSixes',[[true,'Yes'],[false,'No']],opt.rules)}${group('Capture gives another roll','captureBonus',[[true,'Yes'],[false,'No']],opt.rules)}${group('Reaching home gives another roll','homeBonus',[[true,'Yes'],[false,'No']],opt.rules)}${group('Star squares are safe','safeStars',[[true,'Yes'],[false,'No']],opt.rules)}</details>${btn('online','Play over Wi-Fi or online')}${btn('start','Start new game',true)}</div>`;return}
+  const human=mineTurn(turn)&&phase==='play';
+  let over='';if(result){over=`<div class="sheet result" role="dialog" aria-label="Result"><h2>${esc(label(result.winner))} wins</h2><ol class="rank">${result.ranking.map(p=>`<li style="--c:${LTHEMES[opt.theme].col[p]}"><b>${esc(label(p))}</b><span>${LR.progress(t[p])}%, ${log.captures[p]} captures</span></li>`).join('')}</ol><p>Match time ${result.secs/60|0}m ${result.secs%60}s${result.gained?`. You earned ${result.gained} XP`:''}</p><div class="row">${net&&!net.host?'<span>The host can start a rematch</span>':btn('rematch','Rematch',true)}${btn('setup',net?'Leave room':'Change setup')}${btn('home','Home')}</div></div>`}
+  const sheets={leave:`<h2>Leave the table?</h2><p>${net?'The AI will take your colour.':'Your game is saved. You can resume it later.'}</p><div class="row">${btn('leave','Leave',true)}${btn('close','Keep playing')}</div>`};
+  ui.innerHTML=`${top}<div class="seats upper">${badge(0)}${badge(1)}</div><div class="ludo-bottom"><div class="status" aria-live="polite">${esc(msg)}</div><div class="seats">${badge(3)}${badge(2)}</div><div class="tools">${btn('roll',step==='roll'?(human?'Roll dice':net&&!gone[turn]?'Waiting for '+esc(label(turn)):'AI is rolling'):step==='pick'?(human?'Tap a ringed token':net&&!gone[turn]?esc(label(turn))+' is choosing':'AI is choosing'):step==='rolling'?'Rolling':'Moving',true,human&&step==='roll'?'':'disabled')}${btn('camera',cam.top?'Table view':'Top view')}${btn('new',net?'Leave room':'New game')}</div></div>${over||(sheet?`<div class="sheet" role="dialog">${sheets[sheet]}</div>`:'')}`}
  ui.onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const[a,k,v]=b.dataset.l.split(':');sfx('tap');
   if(a==='o'){const rule=k in opt.rules,target=rule?opt.rules:opt;target[k]=k==='players'||k==='humans'?+v:k==='theme'||k==='enter'?v:v==='true';opt.humans=Math.min(opt.humans,opt.players);sheet=rule?'rules':null;
    seats=seatList();t=LU.fresh();buildStage();buildTokens();const scroll=ui.querySelector('.ch3-setup').scrollTop;hud();ui.querySelector('.ch3-setup').scrollTop=scroll;return}
+  if(a==='online')return openLobby();if(a==='rematch'&&net){const o={seats,players:seats.map(p=>({seat:owner[p],name:roomNames[p]})),theme:opt.theme,rules:opt.rules};net.started=o;return net.start(o)}
   if(a==='start'||a==='rematch')return begin();if(a==='resume')return begin(saved());
-  if(a==='setup'||a==='new'){job++;tweens=[];phase='setup';result=null;sheet=null;marks.clear();sparks.clear();t=LU.fresh();seats=seatList();buildTokens();return hud()}
+  if(a==='setup'||a==='new')return toSetup();
   if(a==='sound'){muted=!muted;b.textContent=muted?'Sound off':'Sound on';return}
   if(a==='home'||a==='leave'){view=a==='home'?'home':'games';return render()}
-  if(a==='exit'){if(phase!=='play'){view='games';return render()}sheet='leave';job++;return hud()}
+  if(a==='exit'){if(phase!=='play'){view='games';return render()}sheet='leave';if(!net)job++;return hud()}
+  if(a==='close'&&net){sheet=null;return hud()}
   if(a==='close'){sheet=null;job++;tweens=[];if(step==='rolling'||step==='moving')step='roll';layout();die3.position.copy(rest);hud();mark();return auto()}
   if(a==='camera'){cam.top=!cam.top;cam.goal={theta:0,phi:cam.top?.02:.55};cam.zoom=1;return hud()}
-  if(a==='roll'&&!isBot(turn))roll()};
+  if(a==='roll'&&mineTurn(turn))askRoll()};
  const ptr=new Map();let drag=null,pinch=0;
- function tap(e){if(phase!=='play'||isBot(turn)||sheet)return;const r=dom.getBoundingClientRect(),v=new THREE.Vector3(),near=(pos,lift)=>{v.set(pos.x,pos.y+lift,pos.z).project(camera);return Math.hypot(e.clientX-r.left-(v.x+1)/2*r.width,e.clientY-r.top-(1-v.y)/2*r.height)};
-  if(step==='roll'){if(near(die3.position,0)<48)roll();return}let best=-1,bd=44;for(const i of movable()){const d=Math.min(near(tokens[turn][i].position,.2),near(tokens[turn][i].position,.8));if(d<bd){bd=d;best=i}}if(best>=0)choose(best)}
+ function tap(e){if(phase!=='play'||!mineTurn(turn)||sheet)return;const r=dom.getBoundingClientRect(),v=new THREE.Vector3(),near=(pos,lift)=>{v.set(pos.x,pos.y+lift,pos.z).project(camera);return Math.hypot(e.clientX-r.left-(v.x+1)/2*r.width,e.clientY-r.top-(1-v.y)/2*r.height)};
+  if(step==='roll'){if(near(die3.position,0)<48)askRoll();return}let best=-1,bd=44;for(const i of movable()){const d=Math.min(near(tokens[turn][i].position,.2),near(tokens[turn][i].position,.8));if(d<bd){bd=d;best=i}}if(best>=0)askPick(best)}
  dom.onpointerdown=e=>{try{dom.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,[e.clientX,e.clientY]);drag=ptr.size===1?{x:e.clientX,y:e.clientY,theta:cam.goal.theta,phi:cam.goal.phi,moved:false}:null;if(ptr.size===2){const[a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}};
  dom.onpointermove=e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cam.zoom=Math.max(.6,Math.min(1.4,cam.zoom*pinch/d));pinch=d;return}
   if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>10)drag.moved=true;if(drag.moved){cam.goal.theta=drag.theta-dx*.006;cam.goal.phi=Math.max(.02,Math.min(1,drag.phi-dy*.005))}};
@@ -153,5 +172,5 @@ function ludo3dGame(el){
   camera.position.set(Math.sin(cam.theta)*Math.sin(phi)*dist,Math.cos(phi)*dist,Math.cos(cam.theta)*Math.sin(phi)*dist);camera.up.set(-Math.sin(cam.theta),0,-Math.cos(cam.theta));if(phi>.15)camera.up.set(0,1,0);camera.lookAt(0,0,0);if(aim){camera.position.y+=0;camera.lookAt(0,aim,0)}
   renderer.render(scene,camera);raf=requestAnimationFrame(frame)}
  seats=seatList();buildStage();buildTokens();hud();raf=requestAnimationFrame(frame);
- el._ludo={speed:v=>speed=v,state:()=>({t,turn,die,step,phase,seats}),screen:i=>{const v=tokens[turn][i].position.clone();v.y+=.5;v.project(camera);const r=dom.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}};
- return()=>{job++;cancelAnimationFrame(raf);timers.forEach(clearTimeout);renderer.dispose();renderer.forceContextLoss();document.body.classList.remove('immersive');delete el._ludo}}
+ el._ludo={room:()=>net,tapPick:()=>{const m=movable();if(m.length)askPick(m[0])},speed:v=>speed=v,state:()=>({t,turn,die,step,phase,seats}),screen:i=>{const v=tokens[turn][i].position.clone();v.y+=.5;v.project(camera);const r=dom.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}};
+ return()=>{job++;closeLobby&&closeLobby();net&&net.leave();cancelAnimationFrame(raf);timers.forEach(clearTimeout);renderer.dispose();renderer.forceContextLoss();document.body.classList.remove('immersive');delete el._ludo}}

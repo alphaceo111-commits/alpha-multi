@@ -1,0 +1,11 @@
+android/app/src/main/assets/
+android/.gradle/
+android/build/
+android/app/build/
+node_modules/
+notes.md
+alpha-multi.apk
+test-out/
+*.keystore
+*.jks
+*.class

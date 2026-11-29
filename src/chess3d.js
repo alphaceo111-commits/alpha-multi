@@ -80,8 +80,18 @@ function chess3dGame(el){
  const cam={theta:0,phi:.6,zoom:1,goal:{theta:0,phi:.6},view:0};
  const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t};
  const st=()=>hist[hist.length-1];
- const myColour=()=>opt.side==='w';
- const aiTurn=()=>opt.foe==='ai'&&st().w!==myColour();
+ // in a room the host plays White; the other phone's moves are checked before they are played
+ let net=null,netNames=[],queue=[],closeLobby=null;
+ const myColour=()=>net?net.seat===0:opt.side==='w';
+ const aiTurn=()=>(net||opt.foe==='ai')&&st().w!==myColour();
+ function drain(){if(!net||moving||phase!=='play')return;const d=queue.shift();if(!d)return;if(d.k==='resign')return finish(myColour()?'w':'b',`${myColour()?'Black':'White'} resigned`);
+  if(d.k==='move'&&st().w!==myColour()){const m=CH.moves(st()).find(m=>m.from===d.from&&m.to===d.to&&(m.promo||'')===(d.promo||''));if(m)play(m)}}
+ function netStart(o){opt.foe='net';opt.minutes=0;opt.theme=o.theme;opt.side=net.seat===0?'w':'b';netNames=o.names;queue=[];begin()}
+ function toSetup(why){if(net){net.leave();net=null}if(opt.foe==='net')opt.foe='ai';phase='setup';hist=null;job++;cam.orbit=false;sheet=null;syncPieces();hud();if(why){const n=document.createElement('p');n.className='net-status';n.textContent=why;ui.querySelector('.ch3-setup')?.prepend(n)}}
+ function openLobby(){let me='You';try{me=localStorage.getItem('am-name')||'You'}catch(e){}phase='lobby';closeLobby=netLobby(ui,{game:'chess',title:'Chess room',max:2,name:me,
+   options:players=>({theme:opt.theme,names:[0,1].map(i=>players.find(p=>p.seat===i)?.name||'Player')}),
+   onStart:(r,o)=>{net=r;netStart(o);r.cb.start=netStart;r.cb.data=d=>{queue.push(d);drain()};r.cb.gone=()=>toSetup('The other player disconnected');r.cb.back=()=>{};r.cb.error=why=>{net=null;toSetup(why)}},
+   onBack:()=>{phase='setup';hud()}})}
  const homeTheta=()=>{if(opt.foe==='two'&&opt.turnBoard&&phase==='play')return st().w?0:Math.PI;return myColour()?0:Math.PI};
  const tween=(ms,fn,done)=>tweens.push({t:0,ms,fn,done});
  function setTheme(){if(world)world.forEach(o=>scene.remove(o));world=buildWorld(scene,opt.theme);seat();syncPieces()}
@@ -98,54 +108,55 @@ function chess3dGame(el){
   if(sel>=0){flat(new THREE.PlaneGeometry(.98,.98),0x39e6b4,sel,.01,.55);for(const m of CH.moves(s).filter(m=>m.from===sel&&(!m.promo||m.promo==='q'))){if(s.b[m.to]||m.ep)flat(new THREE.RingGeometry(.4,.49,4,1,Math.PI/4),0xff5a36,m.to,.016,.95).userData.pulse=true;else flat(new THREE.CircleGeometry(.15,24),0x39e6b4,m.to,.012).userData.pulse=true}}}
  function select(i){if(sel>=0&&pieces[sel]){const p=pieces[sel],y=p.position.y;tween(120,k=>p.position.y=y*(1-k))}sel=i;if(i>=0){const p=pieces[i];tween(140,k=>p.position.y=.32*k);knock('lift')}mark()}
  function play(m){const s=st(),notation=san(s,m),next=CH.apply(s,m),mover=pieces[m.from],vi=m.ep?m.to+(s.w?8:-8):m.to,victim=s.b[vi]?pieces[vi]:null;
-  sel=-1;sheet=null;hist.push(next);sans.push({n:notation,m});moving=true;delete pieces[m.from];if(victim)delete pieces[vi];pieces[m.to]=mover;
+  if(net&&s.w===myColour())net.send({k:'move',from:m.from,to:m.to,promo:m.promo||''});sel=-1;sheet=null;hist.push(next);sans.push({n:notation,m});moving=true;delete pieces[m.from];if(victim)delete pieces[vi];pieces[m.to]=mover;
   const glide=(p,to,hop)=>{const a=p.position.clone(),[x,z]=sqPos(to);tween(380,k=>{const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;p.position.set(a.x+(x-a.x)*e,a.y*(1-e)+Math.sin(k*Math.PI)*hop,a.z+(z-a.z)*e)},p===mover?()=>{
     if(victim)toTray(victim,true);knock(victim?'capture':'move');buzz(victim?40:12);if(m.promo){board.remove(mover);place(m.to,next.b[m.to])}mark();after()}:null)};
   marks.clear();if(m.castle){const r=pieces[m.castle[0]];delete pieces[m.castle[0]];pieces[m.castle[1]]=r;glide(r,m.castle[1],.9)}glide(mover,m.to,mover.userData.code.toLowerCase()==='n'?1.3:.45);hud()}
- function after(){moving=false;const s=st(),r=CH.result(s,hist);if(r)return finish(r.startsWith('Checkmate')?(s.w?'b':'w'):'d',r);if(CH.inCheck(s,s.w))sfx('good');if(opt.foe==='two'&&opt.turnBoard)cam.goal.theta=homeTheta();hud();if(aiTurn())think()}
- function think(){thinking=true;hud();const mine=++job,s=st(),depth=opt.level===1?1:opt.level===2?2:3,t0=performance.now();
+ function after(){moving=false;const s=st(),r=CH.result(s,hist);if(r)return finish(r.startsWith('Checkmate')?(s.w?'b':'w'):'d',r);if(CH.inCheck(s,s.w))sfx('good');if(opt.foe==='two'&&opt.turnBoard)cam.goal.theta=homeTheta();hud();if(aiTurn())think();if(net)drain()}
+ function think(){if(net){drain();return}thinking=true;hud();const mine=++job,s=st(),depth=opt.level===1?1:opt.level===2?2:3,t0=performance.now();
   const answer=m=>{if(mine!==job||phase!=='play')return;later(()=>{if(mine!==job||phase!=='play')return;thinking=false;play(m)},Math.max(0,700-(performance.now()-t0)))};
   const local=()=>later(()=>answer(CH.bot(s,depth)),450);
   if(opt.level===1&&Math.random()<.3){const all=CH.moves(s);return answer(all[Math.random()*all.length|0])}
   if(worker){worker.onmessage=e=>answer(e.data);worker.onerror=ev=>{ev.preventDefault();worker=null;local()};worker.postMessage({s,d:depth})}else local()}
  function finish(winner,text){if(phase!=='play')return;phase='over';job++;thinking=false;sheet=null;sel=-1;mark();
-  const mine=opt.foe==='ai'?(winner==='d'?'d':winner===opt.side?'w':'l'):null;let gained=0;
+  const mine=net?(winner==='d'?'d':winner===(myColour()?'w':'b')?'w':'l'):opt.foe==='ai'?(winner==='d'?'d':winner===opt.side?'w':'l'):null;let gained=0;
   if(mine){try{const r=JSON.parse(localStorage.getItem('am-chess-record'))||{w:0,l:0,d:0};r[mine]++;localStorage.setItem('am-chess-record',JSON.stringify(r))}catch(e){}gained=mine==='w'?[0,40,70,110][opt.level]:mine==='d'?15:5;reward(gained)}
   result={winner,text,mine,gained,secs:Math.round((Date.now()-started)/1000),moves:Math.ceil(sans.length/2),checks:sans.filter(x=>/[+#]/.test(x.n)).length};
   if(winner!=='d'){const k=pieces[st().b.indexOf(winner==='w'?'k':'K')];if(k&&/Checkmate/.test(text))tween(900,t=>{k.rotation.z=1.45*t*t;k.position.y=.2*t})}
   const from=cam.theta;cam.orbit=true;sfx(mine==='l'?'lose':'win');if(mine==='w'||(opt.foe==='two'&&winner!=='d'))confetti();ui.innerHTML='';later(()=>{if(phase==='over')hud()},1600)}
- function begin(){try{localStorage.setItem('am-chess3d',JSON.stringify(opt))}catch(e){}hist=[CH.start()];sans=[];sel=-1;result=null;sheet=null;thinking=false;job++;cam.orbit=false;cam.view=0;cam.zoom=1;cam.goal={theta:myColour()?0:Math.PI,phi:.6};clocks={w:opt.minutes*60,b:opt.minutes*60};setTheme();phase='versus';hud();
+ function begin(){try{localStorage.setItem('am-chess3d',JSON.stringify(opt.foe==='net'?{...opt,foe:'ai'}:opt))}catch(e){}hist=[CH.start()];sans=[];sel=-1;result=null;sheet=null;thinking=false;job++;cam.orbit=false;cam.view=0;cam.zoom=1;cam.goal={theta:myColour()?0:Math.PI,phi:.6};clocks={w:opt.minutes*60,b:opt.minutes*60};setTheme();phase='versus';hud();
   later(()=>{if(phase!=='versus')return;phase='play';started=Date.now();hud();if(aiTurn())think()},1900)}
- const names=()=>{let me='You';try{me=localStorage.getItem('am-name')||'You'}catch(e){}return opt.foe==='ai'?{me,foe:['','Easy AI','Normal AI','Hard AI'][opt.level]}:{me:'Player 1',foe:'Player 2'}};
+ const names=()=>{let me='You';try{me=localStorage.getItem('am-name')||'You'}catch(e){}if(net)return{me:netNames[net.seat]||me,foe:esc(netNames[1-net.seat]||'Friend')};return opt.foe==='ai'?{me,foe:['','Easy AI','Normal AI','Hard AI'][opt.level]}:{me:'Player 1',foe:'Player 2'}};
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const fmt=s=>opt.minutes?`${s/60|0}:${String(Math.ceil(s)%60===0&&s%60?59:Math.floor(s%60)).padStart(2,'0')}`:'';
  const btn=(a,label,on,extra='')=>`<button data-c="${a}" class="${on?'on':''}" ${extra}>${label}</button>`;
  function plate(colour,name){const turn=st().w===(colour==='w')&&phase==='play';return`<div class="plate ${turn?'turn':''}"><span class="av ${colour}">${esc(name[0])}</span><span class="who"><b>${esc(name)}</b><small>${colour==='w'?'White':'Black'}${turn?(thinking?', thinking…':', to move'):''}</small></span><span class="time" data-clock="${colour}">${fmt(clocks[colour])}</span></div>`}
  function hud(){if(phase==='setup'){const group=(title,key,list)=>`<fieldset><legend>${title}</legend>${list.map(([v,l])=>btn(`o:${key}:${v}`,l,String(opt[key])===String(v),`aria-pressed="${String(opt[key])===String(v)}"`)).join('')}</fieldset>`;
-   ui.innerHTML=`<div class="ch3-top">${btn('exit','Back')}<h1>Chess table</h1>${btn('sound',muted?'Sound off':'Sound on')}</div><div class="ch3-setup">${group('Opponent','foe',[['ai','Computer'],['two','2 players, 1 phone']])}${opt.foe==='ai'?group('Strength','level',[[1,'Easy'],[2,'Normal'],[3,'Hard']])+group('Your pieces','side',[['w','White'],['b','Black']]):group('Between turns','turnBoard',[[false,'Keep view'],[true,'Turn the board']])}${group('Clock','minutes',[[0,'None'],[5,'5 min'],[10,'10 min']])}${group('Room','theme',Object.entries(THEMES).map(([k,v])=>[k,v.name]))}${btn('start','Sit down and play',true)}</div>`;return}
+   ui.innerHTML=`<div class="ch3-top">${btn('exit','Back')}<h1>Chess table</h1>${btn('sound',muted?'Sound off':'Sound on')}</div><div class="ch3-setup">${group('Opponent','foe',[['ai','Computer'],['two','2 players, 1 phone']])}${opt.foe==='ai'?group('Strength','level',[[1,'Easy'],[2,'Normal'],[3,'Hard']])+group('Your pieces','side',[['w','White'],['b','Black']]):group('Between turns','turnBoard',[[false,'Keep view'],[true,'Turn the board']])}${group('Clock','minutes',[[0,'None'],[5,'5 min'],[10,'10 min']])}${group('Room','theme',Object.entries(THEMES).map(([k,v])=>[k,v.name]))}${btn('online','Play over Wi-Fi or online')}${btn('start','Sit down and play',true)}</div>`;return}
   const n=names(),me=opt.side,foe=me==='w'?'b':'w';
   if(phase==='versus'){ui.innerHTML=`<div class="versus"><div class="side">${`<span class="av ${me}">${esc(n.me[0])}</span><b>${esc(n.me)}</b>`}</div><strong>VS</strong><div class="side"><span class="av ${foe}">${esc(n.foe[0])}</span><b>${n.foe}</b></div></div>`;return}
   let over='';
-  if(phase==='over'){const r=result,who=c=>c===me?n.me:n.foe;over=`<div class="sheet result" role="dialog" aria-label="Result"><h2>${r.winner==='d'?'Draw':r.mine==='w'?'Victory':r.mine==='l'?'Defeat':esc(who(r.winner))+' wins'}</h2><p>${r.text}</p><dl><dt>Time at the table</dt><dd>${r.secs/60|0}m ${r.secs%60}s</dd><dt>Moves</dt><dd>${r.moves}</dd><dt>Checks given</dt><dd>${r.checks}</dd><dt>Pieces captured</dt><dd>${captured.length}</dd>${r.gained?`<dt>XP earned</dt><dd>+${r.gained}</dd>`:''}</dl><div class="row">${btn('rematch','Rematch',true)}${btn('setup','Change opponent')}${btn('home','Home')}</div></div>`}
+  if(phase==='over'){const r=result,who=c=>c===me?n.me:n.foe;over=`<div class="sheet result" role="dialog" aria-label="Result"><h2>${r.winner==='d'?'Draw':r.mine==='w'?'Victory':r.mine==='l'?'Defeat':esc(who(r.winner))+' wins'}</h2><p>${r.text}</p><dl><dt>Time at the table</dt><dd>${r.secs/60|0}m ${r.secs%60}s</dd><dt>Moves</dt><dd>${r.moves}</dd><dt>Checks given</dt><dd>${r.checks}</dd><dt>Pieces captured</dt><dd>${captured.length}</dd>${r.gained?`<dt>XP earned</dt><dd>+${r.gained}</dd>`:''}</dl><div class="row">${net&&!net.host?'<span>The host can start a rematch</span>':btn('rematch','Rematch',true)}${btn('setup',net?'Leave room':'Change opponent')}${btn('home','Home')}</div></div>`}
   const sheets={moves:()=>`<h2>Moves</h2><ol>${sans.reduce((a,x,i)=>(i%2?a[a.length-1].push(x.n):a.push([x.n]),a),[]).map(p=>`<li><span>${p[0]}</span><span>${p[1]||''}</span></li>`).join('')||'<p>No moves yet.</p>'}</ol>${btn('close','Close',true)}`,
    resign:()=>`<h2>Resign the game?</h2><div class="row">${btn('yes-resign','Resign',true)}${btn('close','Keep playing')}</div>`,
    draw:()=>`<h2>${st().w?'White':'Black'} offers a draw</h2><div class="row">${btn('yes-draw','Accept draw',true)}${btn('close','Decline')}</div>`,
    declined:()=>`<h2>Draw declined</h2><p>${n.foe} wants to play on.</p>${btn('close','Continue',true)}`,
    promo:()=>`<h2>Promote your pawn</h2><div class="row">${[['q','Queen'],['r','Rook'],['b','Bishop'],['n','Knight']].map(([k,l])=>btn('promo:'+k,l,k==='q')).join('')}</div>`};
   const two=opt.foe==='two';
-  ui.innerHTML=`<div class="ch3-top">${btn('exit','Back')}${plate(foe,n.foe)}${btn('sound',muted?'Sound off':'Sound on')}</div><div class="ch3-bottom">${plate(me,n.me)}<div class="tools">${btn('moves','Moves')}${btn('camera',['Seat view','Top view','Side view'][cam.view])}${btn('flip','Rotate')}${!two&&!opt.minutes?btn('undo','Undo'):''}${btn('offer','Draw')}${btn('resign','Resign')}</div></div>${over||(sheet?`<div class="sheet" role="dialog">${sheets[sheet.kind]()}</div>`:'')}`}
+  ui.innerHTML=`<div class="ch3-top">${btn('exit','Back')}${plate(foe,n.foe)}${btn('sound',muted?'Sound off':'Sound on')}</div><div class="ch3-bottom">${plate(me,n.me)}<div class="tools">${btn('moves','Moves')}${btn('camera',['Seat view','Top view','Side view'][cam.view])}${btn('flip','Rotate')}${!two&&!net&&!opt.minutes?btn('undo','Undo'):''}${net?'':btn('offer','Draw')}${btn('resign','Resign')}</div></div>${over||(sheet?`<div class="sheet" role="dialog">${sheets[sheet.kind]()}</div>`:'')}`}
  let pending=null;
  ui.onclick=e=>{const t=e.target.closest('[data-c]');if(!t)return;const[a,k,v]=t.dataset.c.split(':');sfx('tap');
   if(a==='o'){opt[k]=k==='level'||k==='minutes'?+v:k==='turnBoard'?v==='true':v;if(k==='theme')setTheme();if(k==='side'){seat();cam.goal.theta=homeTheta()}hud();return}
+  if(a==='online')return openLobby();if(a==='rematch'&&net){const o={theme:opt.theme,names:netNames};net.started=o;return net.start(o)}
   if(a==='start'||a==='rematch')return begin();
-  if(a==='setup'){phase='setup';hist=null;job++;cam.orbit=false;syncPieces();return hud()}
+  if(a==='setup')return toSetup();
   if(a==='exit'||a==='home'){view=a==='home'?'home':'games';return render()}
   if(a==='sound'){muted=!muted;t.textContent=muted?'Sound off':'Sound on';return}
   if(a==='camera'){cam.view=(cam.view+1)%3;cam.goal={theta:homeTheta()+(cam.view===2?1.1:0),phi:[.6,.02,.95][cam.view]};cam.zoom=1;return hud()}
   if(a==='flip'){cam.goal.theta+=Math.PI;return}
   if(phase!=='play')return;
   if(a==='moves')sheet={kind:'moves'};else if(a==='close'){sheet=null;pending=null}else if(a==='resign')sheet={kind:'resign'};
-  else if(a==='yes-resign'){const loser=opt.foe==='ai'?opt.side:(st().w?'w':'b');return finish(loser==='w'?'b':'w',`${loser==='w'?'White':'Black'} resigned`)}
+  else if(a==='yes-resign'){if(net)net.send({k:'resign'});const loser=net?(myColour()?'w':'b'):opt.foe==='ai'?opt.side:(st().w?'w':'b');return finish(loser==='w'?'b':'w',`${loser==='w'?'White':'Black'} resigned`)}
   else if(a==='offer'){if(opt.foe==='two')sheet={kind:'draw'};else{if(thinking||aiTurn())return;const mine=CH.evaluate(st());if(mine>=60||(sans.length>60&&Math.abs(mine)<60))return finish('d','Draw agreed');sheet={kind:'declined'}}}
   else if(a==='yes-draw')return finish('d','Draw agreed');
   else if(a==='undo'){if(hist.length<2)return;job++;thinking=false;do{hist.pop();sans.pop()}while(hist.length>1&&st().w!==myColour());sel=-1;sheet=null;syncPieces();if(aiTurn())think()}
@@ -183,5 +194,5 @@ function chess3dGame(el){
     if(!clocks[c]){const other=c==='w'?'b':'w',bare=st().b.filter(p=>p&&CH.white(p)===(other==='w')).length===1;finish(bare?'d':other,bare?'Time ran out, but a lone king cannot win':`${c==='w'?'White':'Black'} ran out of time`)}}
   frame.at=Date.now();renderer.render(scene,camera);raf=requestAnimationFrame(frame)}
  setTheme();cam.theta=cam.goal.theta=homeTheta();hud();raf=requestAnimationFrame(frame);
- el._chess={square(i){const[x,z]=sqPos(i),v=new THREE.Vector3(x,.05,z).project(camera),r=dom.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]},state:()=>hist&&st(),phase:()=>phase,dbg:(x,y)=>({sel,sheet,moving,thinking,aiTurn:aiTurn(),theta:cam.theta,goal:cam.goal.theta,at:document.elementFromPoint(x,y).tagName+"."+document.elementFromPoint(x,y).className}),busy:()=>moving||thinking,moves:()=>sans&&sans.map(x=>x.n)};
- return()=>{cancelAnimationFrame(raf);timers.forEach(clearTimeout);job++;if(worker)worker.terminate();renderer.dispose();renderer.forceContextLoss();document.body.classList.remove('immersive');delete el._chess}}
+ el._chess={room:()=>net,square(i){const[x,z]=sqPos(i),v=new THREE.Vector3(x,.05,z).project(camera),r=dom.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]},state:()=>hist&&st(),phase:()=>phase,dbg:(x,y)=>({sel,sheet,moving,thinking,aiTurn:aiTurn(),theta:cam.theta,goal:cam.goal.theta,at:document.elementFromPoint(x,y).tagName+"."+document.elementFromPoint(x,y).className}),busy:()=>moving||thinking,moves:()=>sans&&sans.map(x=>x.n)};
+ return()=>{closeLobby&&closeLobby();net&&net.leave();cancelAnimationFrame(raf);timers.forEach(clearTimeout);job++;if(worker)worker.terminate();renderer.dispose();renderer.forceContextLoss();document.body.classList.remove('immersive');delete el._chess}}
