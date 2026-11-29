@@ -53,6 +53,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Test the APK on an emulator
         uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 30
+        env:
+          GH_TOKEN: ${{ github.token }}
         with:
           api-level: 34
           target: google_apis
@@ -61,13 +64,9 @@ jobs:
           cores: 4
           ram-size: 3072M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: adb install -r alpha-multi.apk && node test/device.js
-      - name: Keep the report and screenshots
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./test/publish-results.sh
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          # one line: the action runs each line separately. Results are pushed while the emulator is still up.
+          script: adb install -r alpha-multi.apk && { timeout 900 node test/device.js; code=$?; ./test/publish-results.sh; exit $code; }
       - name: Publish the release
         if: github.ref == 'refs/heads/main'
         env:

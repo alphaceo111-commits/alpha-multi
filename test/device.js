@@ -2,13 +2,15 @@
 const fs=require('fs'),path=require('path'),cp=require('child_process'),os=require('os'),{_android,chromium}=require('playwright');
 const PKG='com.alphamulti.app',root=path.join(__dirname,'..'),outDir=path.join(root,'test-out');fs.mkdirSync(outDir,{recursive:true});
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),report=[],failed=[],pageErrors=[];
-const say=l=>{console.log(l);report.push(l)};
+const say=l=>{console.log(l);report.push(l);fs.writeFileSync(path.join(outDir,'report.txt'),report.join('\n')+'\n')};
+// nothing may wait for ever
+const within=(promise,ms,what)=>Promise.race([promise,new Promise((_,no)=>setTimeout(()=>no(new Error('gave up waiting for '+what)),ms).unref())]);
 const check=(ok,what,detail='')=>{say(`${ok?'PASS':'FAIL'} | ${what}${detail?' | '+detail:''}`);if(!ok)failed.push(what)};
-const adb=(...a)=>cp.execFileSync('adb',a,{encoding:'utf8'});
+const adb=(...a)=>cp.execFileSync('adb',a,{encoding:'utf8',timeout:60000});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let device,page;
-const shot=async n=>{try{fs.writeFileSync(path.join(outDir,n+'.png'),await device.screenshot())}catch(e){say('note | no screenshot '+n)}};
-const js=(f,a)=>page.evaluate(f,a);
+const shot=async n=>{try{fs.writeFileSync(path.join(outDir,n+'.png'),cp.execFileSync('adb',['exec-out','screencap','-p'],{timeout:30000,maxBuffer:5e7}))}catch(e){say('note | no screenshot '+n)}};
+const js=(f,a)=>within(page.evaluate(f,a),30000,'the page to answer');
 const until=(f,ms=60000)=>page.waitForFunction(f,null,{timeout:ms,polling:100});
 // real fingers: every press goes through Android's own input system
 let origin={x:0,y:0,d:1};
@@ -27,10 +29,10 @@ const response=async sel=>{await js(()=>{window.__lag=null;addEventListener('poi
 const GAMES=[['arena','[data-j="start"]'],['pool','[data-p="start"]'],['ludo','[data-l="start"]'],['chess','[data-c="start"]'],['mafia','[data-m="begin"]']];
 
 async function games(){
- for(const[key,start]of GAMES){try{
+ for(const[key,start]of GAMES){try{say('info | trying '+key);await within((async()=>{
    await home();const t=Date.now();await click(`.list [data-play="${key}"]`);await page.locator(start).first().waitFor({timeout:60000});const opened=Date.now()-t;
    const lag=await response(start);await sleep(3500);const f=await frames();await shot(key);
-   check(true,`${key} opens and starts`,`open ${opened} ms, press to frame ${lag} ms, ${f.fps} fps, slow frames ${f.p95} ms, worst ${f.worst} ms`)}
+   check(true,`${key} opens and starts`,`open ${opened} ms, press to frame ${lag} ms, ${f.fps} fps, slow frames ${f.p95} ms, worst ${f.worst} ms`)})(),120000,key)}
   catch(e){check(false,`${key} opens and starts`,e.message.split('\n')[0]);await shot(key+'-fail')}}}
 
 // a second player: the same page in a browser on this computer
@@ -58,6 +60,10 @@ async function room(br,via){const procs=[];let g;try{
  catch(e){check(false,`${via} room`,e.message.split('\n')[0]);await shot(`room-${via}-fail`);if(g)await g.screenshot({path:path.join(outDir,`room-${via}-guest.png`)}).catch(()=>{})}
  finally{if(g)await g.context().close();procs.forEach(p=>p.kill())}}
 
+const finish=()=>{fs.writeFileSync(path.join(outDir,'report.txt'),report.join('\n')+'\n');
+ for(const l of report)console.log(`::${l.startsWith('FAIL')?'error':'notice'} title=device::${l}`);
+ process.exit(failed.length?1:0)};
+setTimeout(()=>{check(false,'device test finished in time');finish()},13*60000);
 (async()=>{
  [device]=await _android.devices({omitDriverInstall:true});if(!device)throw new Error('no device');
  say(`device | ${device.model()} | ${adb('shell','getprop','ro.build.version.release').trim()}`);
@@ -77,12 +83,10 @@ async function room(br,via){const procs=[];let g;try{
  await js(()=>{view='home';render()});await click('nav [data-view="games"]');adb('shell','input','keyevent','4');await sleep(1500);
  check(await js(()=>view==='home')&&adb('shell','dumpsys','activity','activities').includes(PKG),'back button returns to home');
  const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
- await room(br,'wifi');await room(br,'online');await br.close();
+ for(const via of['wifi','online']){say('info | trying the '+via+' room');await within(room(br,via),240000,via+' room').catch(e=>check(false,via+' room',e.message))}
+ await within(br.close(),20000,'the browser to close').catch(()=>{});
  check(pageErrors.length===0,'no script errors',pageErrors.slice(0,3).join(' / '));
  const crashes=adb('logcat','-d','-b','crash');check(!crashes.includes(PKG),'no app crash in the device log');
  const mem=adb('shell','dumpsys','meminfo',PKG).match(/TOTAL(?: PSS)?:?\s+(\d+)/);if(mem)say(`info | memory in use ${Math.round(mem[1]/1024)} MB`);
- await device.close();
-})().catch(e=>check(false,'device test ran to the end',e.message.split('\n')[0])).finally(()=>{
- fs.writeFileSync(path.join(outDir,'report.txt'),report.join('\n')+'\n');
- for(const l of report)console.log(`::${l.startsWith('FAIL')?'error':'notice'} title=device::${l}`);
- process.exit(failed.length?1:0)});
+ await within(device.close(),15000,'the device to close').catch(()=>{});
+})().catch(e=>check(false,'device test ran to the end',e.message.split('\n')[0])).finally(finish);
