@@ -4,6 +4,8 @@ set -e
 [ -d test-out ] || exit 0
 dir=$(mktemp -d)
 cp test-out/* "$dir"/
+# the very file that was tested
+[ -f alpha-multi.apk ] && cp alpha-multi.apk "$dir"/
 cd "$dir"
 git init -q -b test-results
 git config user.name "github-actions[bot]"

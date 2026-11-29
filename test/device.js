@@ -101,5 +101,7 @@ setTimeout(()=>{check(false,'device test finished in time');finish()},14*60000);
  check(pageErrors.length===0,'no script errors',pageErrors.slice(0,3).join(' / '));
  const crashes=adb('logcat','-d','-b','crash');check(!crashes.includes(PKG),'no app crash in the device log');
  const mem=adb('shell','dumpsys','meminfo',PKG).match(/TOTAL(?: PSS)?:?\s+(\d+)/);if(mem)say(`info | memory in use ${Math.round(mem[1]/1024)} MB`);
+ // launch paint includes the emulator warming up its software graphics; a reload shows the warm figure
+ try{await within(page.reload(),60000,'reload');await sleep(8000);const p2=await js(()=>{const e=performance.getEntriesByType('paint').find(e=>e.name==='first-contentful-paint');return e?Math.round(e.startTime):null});say(`info | first paint on reload ${p2} ms`)}catch(e){say('note | reload not measured')}
  await within(device.close(),15000,'the device to close').catch(()=>{});
 })().catch(e=>check(false,'device test ran to the end',e.message.split('\n')[0])).finally(finish);

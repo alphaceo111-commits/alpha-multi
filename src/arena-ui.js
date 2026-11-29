@@ -172,7 +172,7 @@ function jarenaGame(el){
   else if(e.t==='wave'){banner={text:`Wave ${e.n}`,sub:'Raiders incoming',t:2};jaSound('flag')}
   else if(e.t==='spawn'&&mine){const c=split&&e.id===humans[1]?view2:cam;c.x=w.p[e.id].x;c.y=w.p[e.id].y-60}}}
  // ---- drawing ----
- function resize(){const r=root.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);if(r.width===W&&r.height===H&&d===dpr)return;const turned=(r.width>=r.height)!==(W>=H);W=r.width;H=r.height;dpr=d;cv.width=W*d;cv.height=H*d;if(turned&&screen==='play'){matchHtml();sheetHtml();clearInput()}}
+ function resize(){const r=root.getBoundingClientRect(),d=Math.min(cap,devicePixelRatio||1);if(r.width===W&&r.height===H&&d===dpr)return;const turned=(r.width>=r.height)!==(W>=H);W=r.width;H=r.height;dpr=d;cv.width=W*d;cv.height=H*d;if(turned&&screen==='play'){matchHtml();sheetHtml();clearInput()}}
  function drawLobby(){const M=JAMAPS[opt.map],land=W>=H,s=H/(land?620:900);g.setTransform(dpr,0,0,dpr,0,0);
   const cx=M.w/2+Math.sin(time*.12)*600,vw=W/s,vh=H/s,x=Math.max(0,Math.min(M.w-vw,cx-vw/2)),y=Math.max(0,M.h-vh-40);
   jaSky(g,M.theme,W,H,layers,x,y+vh/2,time,M.w,M.h);g.save();g.scale(s,s);g.translate(-x,-y);g.drawImage(terrain,0,0);g.restore();
@@ -258,7 +258,10 @@ function jarenaGame(el){
    if(net){snapAt+=dt;if(snapAt>(net.via==='wifi'?.05:.1)||world.over&&!net.sentEnd){snapAt=0;net.send(JA.pack(world,evOut.splice(0).slice(-40)));net.sentEnd=world.over}}}
   // a short moment to see the winners celebrate
   if(world.over){overT+=dt*speed;if(overT>2)finish();else if(!banner)banner={text:!world.winner?'Time. Draw':split?'Match over':JA.won(world,world.p[ME])?'Victory':'Defeat',t:2.2}}}
- function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;resize();if(!W||!H)return;if(!paused)time+=dt;
+ // phones that cannot keep up draw at a lower resolution
+ let cap=2,slowSum=0,slowN=0;
+ function pace(gap){if(cap<=1||gap>2500)return;slowSum+=gap;slowN++;if(slowN<20&&slowSum<2000)return;if(slowSum/slowN>34)cap=cap>1.5?1.5:1;slowSum=slowN=0}
+ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);if(screen==='play')pace(now-last);const dt=Math.min(.1,(now-last)/1000);last=now;resize();if(!W||!H)return;if(!paused)time+=dt;
   if(screen==='lobby'||screen==='room')return drawLobby();advance(dt);if(split)drawSplit(paused?0:dt);else drawWorld(paused?0:dt);hud()}
  resize();lobby();raf=requestAnimationFrame(frame);
  el._ja={room:()=>net,me:()=>ME,world:()=>world,screen:()=>screen,speed:n=>speed=n,paused:()=>paused,controls:()=>ctl};
