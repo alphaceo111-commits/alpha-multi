@@ -5,7 +5,7 @@ nav{z-index:5;gap:2px;padding-inline:6px;background:#0b0d16f2;border-top:1px sol
 .who-bar{display:flex;align-items:center;gap:12px}.who-bar>div{flex:1;min-width:0}.who-bar small{color:var(--muted)}.logo{font:600 20px/1 var(--display);letter-spacing:.06em;text-align:right;margin:0;color:var(--accent)}
 .hex{display:grid;place-items:center;width:54px;height:58px;flex:none;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(150deg,hsl(var(--h) 80% 62%),hsl(var(--h) 70% 25%));font:600 26px var(--display);color:#fff}
 .xp{height:6px;background:#ffffff1c;border-radius:3px;margin:4px 0;overflow:hidden}.xp i{display:block;height:100%;background:linear-gradient(90deg,#e6b45a,#fff1c4)}
-.featured{position:relative;margin:14px -16px 0;height:min(58vh,440px);overflow:hidden}.featured>img{width:100%;height:100%;object-fit:cover;animation:drift 12s ease-in-out infinite alternate}@keyframes drift{from{transform:scale(1)}to{transform:scale(1.1) translateY(-8px)}}
+.featured{position:relative;margin:14px -16px 0;height:min(58vh,440px);overflow:hidden}.featured>img{width:100%;height:100%;object-fit:cover;animation:drift 6s ease-out both}@keyframes drift{from{transform:scale(1)}to{transform:scale(1.1) translateY(-8px)}}
 .featured::after{content:"";position:absolute;inset:0;background:linear-gradient(#06070d 0,transparent 18%,transparent 40%,#06070df2);pointer-events:none}
 .ftext{position:absolute;left:16px;right:16px;bottom:34px;z-index:1}.ftext h2{font:600 40px/1 var(--display);margin:0 0 4px}.ftext p{color:#e6e3dc;margin:0 0 8px}
 .play{background:linear-gradient(#ffd98c,#d69a35);color:#1b1204;border:0;border-radius:8px;padding:12px 26px;font-size:15px;box-shadow:0 4px 0 #7a531a,0 8px 24px #e6b45a55;margin-top:12px}.play:active{transform:translateY(3px);box-shadow:0 1px 0 #7a531a}
@@ -106,3 +106,7 @@ body.immersive .bar{display:none}
 .ja-me{position:absolute;left:4px;right:4px;bottom:6px;text-align:center;color:#fff;font:700 11px system-ui;text-shadow:0 1px 3px #000,0 0 3px #000;white-space:nowrap;overflow:hidden}
 .ja-mid{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;align-items:center;padding:0 6px;pointer-events:none}.ja-mid .ja-score{position:static;transform:none;pointer-events:none}.ja-mid button{pointer-events:auto;min-height:36px}
 .ja .ch3-ui>.ja-mid{pointer-events:none}
+
+/* a long press on a game button must not select its text or open a copy menu */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text}
