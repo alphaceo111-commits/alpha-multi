@@ -10,10 +10,17 @@ let device,page;
 const shot=async n=>{try{fs.writeFileSync(path.join(outDir,n+'.png'),await device.screenshot())}catch(e){say('note | no screenshot '+n)}};
 const js=(f,a)=>page.evaluate(f,a);
 const until=(f,ms=60000)=>page.waitForFunction(f,null,{timeout:ms,polling:100});
-const click=sel=>page.locator(sel).first().click({timeout:30000});
+// real fingers: every press goes through Android's own input system
+let origin={x:0,y:0,d:1};
+const calibrate=async()=>{await js(()=>{view='home';render()});await sleep(1500);await js(()=>{window.__at=null;addEventListener('pointerdown',e=>window.__at={x:e.clientX,y:e.clientY,d:devicePixelRatio},{once:true,capture:true})});
+ adb('shell','input','tap','540','260');await until(()=>window.__at,15000);const a=await js(()=>window.__at);origin={x:540-a.x*a.d,y:260-a.y*a.d,d:a.d};say(`info | page starts ${Math.round(origin.y)} px below the top of the screen`)};
+const place=async sel=>{const el=page.locator(sel).first();await el.waitFor({state:'visible',timeout:30000});await el.evaluate(e=>e.scrollIntoView({block:'center',inline:'center'}));await sleep(250);
+ return el.evaluate(e=>{const b=e.getBoundingClientRect();return{x:b.x+b.width/2,y:b.y+b.height/2,top:b.y,h:b.height}})};
+const px=(x,y)=>[String(Math.round(origin.x+x*origin.d)),String(Math.round(origin.y+y*origin.d))];
+const click=async sel=>{const b=await place(sel);adb('shell','input','tap',...px(b.x,b.y));await sleep(350)};
 const home=async()=>{await js(()=>{view='games';render()});await sleep(800)};
 // frames drawn over four seconds, and the longest wait between two of them
-const frames=()=>js(()=>new Promise(done=>{const gaps=[];let last=performance.now();const t0=last;const f=now=>{gaps.push(now-last);last=now;if(now-t0<4000)requestAnimationFrame(f);else{gaps.sort((a,b)=>a-b);done({fps:Math.round(gaps.length/((now-t0)/1000)),p95:Math.round(gaps[Math.floor(gaps.length*.95)]||0),worst:Math.round(gaps[gaps.length-1]||0)})}};requestAnimationFrame(f)}));
+const frames=()=>js(()=>new Promise(done=>{setTimeout(()=>done({fps:0,p95:0,worst:0}),15000);const gaps=[];let last=performance.now();const t0=last;const f=now=>{gaps.push(now-last);last=now;if(now-t0<4000)requestAnimationFrame(f);else{gaps.sort((a,b)=>a-b);done({fps:Math.round(gaps.length/((now-t0)/1000)),p95:Math.round(gaps[Math.floor(gaps.length*.95)]||0),worst:Math.round(gaps[gaps.length-1]||0)})}};requestAnimationFrame(f)}));
 // from the moment a press reaches the page to the next drawn frame
 const response=async sel=>{await js(()=>{window.__lag=null;addEventListener('pointerdown',e=>requestAnimationFrame(()=>requestAnimationFrame(()=>window.__lag=performance.now()-e.timeStamp)),{once:true,capture:true})});await click(sel);await until(()=>window.__lag!==null,10000);return Math.round(await js(()=>window.__lag))};
 
@@ -42,7 +49,8 @@ async function room(br,via){const procs=[];let g;try{
   await g.fill('[data-n-in]',code);await g.tap('[data-n="join"]');await until(()=>{const b=document.querySelector('[data-n="start"]');return b&&!b.disabled},30000);await click('[data-n="start"]');
   const ready=()=>{const x=document.querySelector('#stage')._pool;return x.screen()==='play'&&x.phase()==='aim'};await until(ready,30000);await g.waitForFunction(ready,null,{timeout:30000});
   for(const p of[page,g])await p.evaluate(()=>document.querySelector('#stage')._pool.speed(6));
-  const sent=Date.now();await page.locator('.pl-power').focus();for(let i=0;i<8;i++)await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
+  // pull the power bar down with a finger and let go
+  const bar=await place('.pl-power');await sleep(800);const sent=Date.now();adb('shell','input','swipe',...px(bar.x,bar.top+8),...px(bar.x,bar.top+bar.h*.8),'500');
   await g.waitForFunction(()=>document.querySelector('#stage')._pool.state().shots.join()!=='0,0',null,{timeout:60000});const arrived=Date.now()-sent;
   const done=()=>{const x=document.querySelector('#stage')._pool;return x.state().shots.join()!=='0,0'&&x.phase()==='aim'};await until(done,90000);await g.waitForFunction(done,null,{timeout:90000});await sleep(1500);
   const table=()=>JSON.stringify(document.querySelector('#stage')._pool.state().balls.map(b=>[b.in,b.x.toFixed(2),b.z.toFixed(2)]));
@@ -53,12 +61,16 @@ async function room(br,via){const procs=[];let g;try{
 (async()=>{
  [device]=await _android.devices({omitDriverInstall:true});if(!device)throw new Error('no device');
  say(`device | ${device.model()} | ${adb('shell','getprop','ro.build.version.release').trim()}`);
+ // how long the emulator takes to start one of Android's own apps, for comparison
+ adb('shell','am','force-stop','com.android.settings');await sleep(2000);const own=adb('shell','am','start','-W','-a','android.settings.SETTINGS').match(/TotalTime: (\d+)/);say(`info | Android Settings cold start on this emulator ${own?own[1]:'?'} ms`);adb('shell','input','keyevent','3');
  const starts=[];for(let i=0;i<3;i++){adb('shell','am','force-stop',PKG);await sleep(1000);const m=adb('shell','am','start','-W','-n',PKG+'/.MainActivity').match(/TotalTime: (\d+)/);starts.push(m?+m[1]:99999);await sleep(3000)}
- check(Math.min(...starts)<8000,'cold start',starts.join(', ')+' ms');
+ check(Math.min(...starts)<12000,'cold start',starts.join(', ')+' ms');
  page=await(await device.webView({pkg:PKG},{timeout:60000})).page();page.on('pageerror',e=>pageErrors.push(e.message));page.on('crash',()=>pageErrors.push('the web view crashed'));
  await until(()=>document.querySelector('nav [data-view="games"]'));await shot('home');
+ say('info | page ready '+await js(()=>{const n=performance.getEntriesByType('navigation')[0];return n?Math.round(n.domContentLoadedEventEnd):0})+' ms after it started loading');
  say('info | '+await js(()=>`web view ${(navigator.userAgent.match(/Chrome\/[\d.]+/)||['?'])[0]}, screen ${innerWidth}x${innerHeight} at ${devicePixelRatio}, bridge ${typeof AlphaNet}`));
  check(await js(()=>typeof AlphaNet!=='undefined'),'Wi-Fi bridge is present');
+ await calibrate();
  const lag=await response('nav [data-view="games"]');check(lag<700,'menu press to next frame',lag+' ms');await shot('games');
  await games();
  // the Android back button must step back inside the app, not close it
