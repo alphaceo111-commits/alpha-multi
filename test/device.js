@@ -65,16 +65,23 @@ async function room(br,via){const procs=[];let g;try{
 const finish=()=>{fs.writeFileSync(path.join(outDir,'report.txt'),report.join('\n')+'\n');
  for(const l of report)console.log(`::${l.startsWith('FAIL')?'error':'notice'} title=device::${l}`);
  process.exit(failed.length?1:0)};
-setTimeout(()=>{check(false,'device test finished in time');finish()},13*60000);
+setTimeout(()=>{check(false,'device test finished in time');finish()},14*60000);
 (async()=>{
  [device]=await _android.devices({omitDriverInstall:true});if(!device)throw new Error('no device');
  say(`device | ${device.model()} | ${adb('shell','getprop','ro.build.version.release').trim()}`);
+ // let a freshly booted emulator settle
+ await sleep(30000);
  // how long the emulator takes to start one of Android's own apps, for comparison
  adb('shell','am','force-stop','com.android.settings');await sleep(2000);const own=adb('shell','am','start','-W','-a','android.settings.SETTINGS').match(/TotalTime: (\d+)/);say(`info | Android Settings cold start on this emulator ${own?own[1]:'?'} ms`);adb('shell','input','keyevent','3');
  const starts=[];for(let i=0;i<3;i++){adb('shell','am','force-stop',PKG);await sleep(1000);const m=adb('shell','am','start','-W','-n',PKG+'/.MainActivity').match(/TotalTime: (\d+)/);starts.push(m?+m[1]:99999);await sleep(3000)}
  check(Math.min(...starts)<12000,'cold start',starts.join(', ')+' ms');
- page=await(await device.webView({pkg:PKG},{timeout:60000})).page();page.on('pageerror',e=>pageErrors.push(e.message));page.on('crash',()=>pageErrors.push('the web view crashed'));
- await until(()=>document.querySelector('nav [data-view="games"]'));await shot('home');
+ // The first handle can belong to a process that was just force-stopped, so ask again if it goes away.
+ for(let attempt=1;;attempt++){try{
+   page=await(await device.webView({pkg:PKG},{timeout:60000})).page();await until(()=>document.querySelector('nav [data-view="games"]'));break}
+  catch(e){const log=adb('logcat','-d','-b','crash');say(`note | attempt ${attempt} to reach the app failed: ${e.message.split('\n')[0]}`);if(log.includes(PKG))say('note | crash log: '+log.split('\n').filter(l=>/Exception|FATAL|alphamulti/.test(l)).slice(0,4).join(' / ').slice(0,600));
+   if(attempt>=3)throw e;adb('shell','am','force-stop',PKG);await sleep(3000);adb('shell','am','start','-W','-n',PKG+'/.MainActivity');await sleep(8000)}}
+ page.on('pageerror',e=>pageErrors.push(e.message));page.on('crash',()=>pageErrors.push('the web view crashed'));
+ await shot('home');
  const boot=await js(()=>{const n=performance.getEntriesByType('navigation')[0],paint=performance.getEntriesByType('paint').find(e=>e.name==='first-contentful-paint');return{received:Math.round(n.responseEnd),interactive:Math.round(n.domInteractive),ready:Math.round(n.domContentLoadedEventEnd),paint:paint?Math.round(paint.startTime):null}});
  check(boot.ready<8000,'page ready after launch',`${boot.ready} ms (file read ${boot.received}, scripts run ${boot.interactive}, first paint ${boot.paint})`);
  say('info | '+await js(()=>`web view ${(navigator.userAgent.match(/Chrome\/[\d.]+/)||['?'])[0]}, screen ${innerWidth}x${innerHeight} at ${devicePixelRatio}, bridge ${typeof AlphaNet}`));
