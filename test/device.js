@@ -24,7 +24,7 @@ const home=async()=>{await js(()=>{view='games';render()});await sleep(800)};
 // frames drawn over four seconds, and the longest wait between two of them
 const frames=()=>js(()=>new Promise(done=>{setTimeout(()=>done({fps:0,p95:0,worst:0}),15000);const gaps=[];let last=performance.now();const t0=last;const f=now=>{gaps.push(now-last);last=now;if(now-t0<4000)requestAnimationFrame(f);else{gaps.sort((a,b)=>a-b);done({fps:Math.round(gaps.length/((now-t0)/1000)),p95:Math.round(gaps[Math.floor(gaps.length*.95)]||0),worst:Math.round(gaps[gaps.length-1]||0)})}};requestAnimationFrame(f)}));
 // from the moment a press reaches the page to the next drawn frame
-const response=async sel=>{await js(()=>{window.__lag=null;addEventListener('pointerdown',e=>requestAnimationFrame(()=>requestAnimationFrame(()=>window.__lag=performance.now()-e.timeStamp)),{once:true,capture:true})});await click(sel);await until(()=>window.__lag!==null,10000);return Math.round(await js(()=>window.__lag))};
+const response=async sel=>{await js(()=>{window.__lag=null;addEventListener('pointerdown',e=>requestAnimationFrame(()=>requestAnimationFrame(()=>window.__lag=performance.now()-e.timeStamp)),{once:true,capture:true})});await click(sel);await until(()=>window.__lag!==null,25000).catch(()=>{});const v=await js(()=>window.__lag);if(v===null){say('note | no frame after pressing '+sel);await shot('no-response')}return v===null?99999:Math.round(v)};
 
 const GAMES=[['arena','[data-j="start"]'],['pool','[data-p="start"]'],['ludo','[data-l="start"]'],['chess','[data-c="start"]'],['mafia','[data-m="begin"]']];
 
@@ -73,9 +73,11 @@ setTimeout(()=>{check(false,'device test finished in time');finish()},13*60000);
  check(Math.min(...starts)<12000,'cold start',starts.join(', ')+' ms');
  page=await(await device.webView({pkg:PKG},{timeout:60000})).page();page.on('pageerror',e=>pageErrors.push(e.message));page.on('crash',()=>pageErrors.push('the web view crashed'));
  await until(()=>document.querySelector('nav [data-view="games"]'));await shot('home');
- say('info | page ready '+await js(()=>{const n=performance.getEntriesByType('navigation')[0];return n?Math.round(n.domContentLoadedEventEnd):0})+' ms after it started loading');
+ const boot=await js(()=>{const n=performance.getEntriesByType('navigation')[0],paint=performance.getEntriesByType('paint').find(e=>e.name==='first-contentful-paint');return{received:Math.round(n.responseEnd),interactive:Math.round(n.domInteractive),ready:Math.round(n.domContentLoadedEventEnd),paint:paint?Math.round(paint.startTime):null}});
+ check(boot.ready<8000,'page ready after launch',`${boot.ready} ms (file read ${boot.received}, scripts run ${boot.interactive}, first paint ${boot.paint})`);
  say('info | '+await js(()=>`web view ${(navigator.userAgent.match(/Chrome\/[\d.]+/)||['?'])[0]}, screen ${innerWidth}x${innerHeight} at ${devicePixelRatio}, bridge ${typeof AlphaNet}`));
  check(await js(()=>typeof AlphaNet!=='undefined'),'Wi-Fi bridge is present');
+ const home1=await frames();say(`info | home screen ${home1.fps} fps, slow frames ${home1.p95} ms, worst ${home1.worst} ms`);
  await calibrate();
  const lag=await response('nav [data-view="games"]');check(lag<700,'menu press to next frame',lag+' ms');await shot('games');
  await games();

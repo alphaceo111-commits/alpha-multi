@@ -3,7 +3,8 @@ const INFO={chess:['Chess','3D table',['AI','Same phone','Wi-Fi','Online']],ludo
  mafia:['Mafia','Find them before nightfall',['AI','Same phone']],spy:['Spy Game','One of you is lying',['Same phone']],word:['Word Guess','Crack the word',['Solo']],arena:['Jackpot Arena','Fly, aim, survive',['AI','Same phone','Wi-Fi','Online']],penalty:['Penalty Shootout','Beat the keeper',['AI']],pool:['Pool','Line up the shot',['AI','Same phone','Wi-Fi','Online']],memory:['Memory Match','Find the pairs',['Solo']],reaction:['Reaction Speed','How fast are you?',['Solo']]};
 const SHELVES=[['Core games','wide',['ludo','mafia','arena','pool']],['Board games','tall',['chess','checkers','ttt','c4','mancala','dominoes']],['Social games','wide',['spy','word']],['Party and quick play','round',['penalty','reaction','memory']]];
 const FEATURED=['ludo','mafia','arena','pool','chess'];
-const artCache={};
+// posters are painted ahead of time (tools/art.js): painting them at start-up held the app up
+const artCache=typeof ARTDATA==='object'?{...ARTDATA}:{};
 function chessStill(w,h){try{const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(w,h);r.shadowMap.enabled=true;r.outputEncoding=THREE.sRGBEncoding;const sc=new THREE.Scene(),cm=new THREE.PerspectiveCamera(32,w/h,.1,100);buildWorld(sc,'lounge');
   CH.start('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 w kq -').b.forEach((c,i)=>{if(!c)return;const p=makePiece(c,'lounge'),[x,z]=sqPos(i);p.position.set(x,0,z);sc.add(p)});
   cm.position.set(5.6,4.4,8.2);cm.lookAt(0,-.2,.6);r.render(sc,cm);const url=r.domElement.toDataURL('image/jpeg',.86);r.dispose();r.forceContextLoss();return url}catch(e){return null}}

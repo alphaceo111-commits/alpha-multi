@@ -4,7 +4,7 @@ import re
 
 root = pathlib.Path(__file__).parent
 read = lambda p: (root / p).read_text(encoding="utf-8")
-PARTS = ["chess3d", "ludo3d", "mafia3d", "arena", "arena-art", "arena-ui", "net", "pool", "pool-ui", "shell"]
+PARTS = ["chess3d", "ludo3d", "mafia3d", "arena", "arena-art", "arena-ui", "net", "pool", "pool-ui", "art", "shell"]
 
 page = read("src/base.html")
 three = read("vendor/three.min.js")
