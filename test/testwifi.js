@@ -12,7 +12,7 @@ const enter=async p=>{await p.tap('nav [data-view="games"]');await p.tap('.list 
 (async()=>{br=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});let ok=false;
  try{const h=await phone('Abebe'),g=await phone('Sara');await enter(h);await h.tap('[data-n="host"]');await h.waitForFunction(()=>/\d+\.\d+/.test(document.querySelector('.net-code')?.textContent||''),null,{timeout:15000});const address=await h.textContent('.net-code');
   await enter(g);const near=await g.waitForSelector('[data-n^="near:"]',{timeout:5000}).catch(()=>null);console.log('host shows',address,'| found by search:',!!near);
-  if(near)await near.tap();else{await g.fill('[data-n-in]',address);await g.tap('[data-n="join"]')}
+  if(near)await g.tap('[data-n^="near:"]');else{await g.fill('[data-n-in]',address);await g.tap('[data-n="join"]')}
   await h.waitForSelector('[data-n="start"]:not([disabled])',{timeout:15000});await h.tap('[data-n="start"]');
   for(const p of[h,g])await p.waitForFunction(()=>document.querySelector('#stage')._pool.screen()==='play'&&document.querySelector('#stage')._pool.phase()==='aim',null,{timeout:30000});
   for(const p of[h,g])await p.evaluate(()=>document.querySelector('#stage')._pool.speed(6));
