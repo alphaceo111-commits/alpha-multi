@@ -1,0 +1,20 @@
+name: Server test
+on:
+  push:
+    branches: [server-test]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Server settings and email domains
+        run: node test/probe.js
+      - name: Real-server test
+        run: node test/testserver.js

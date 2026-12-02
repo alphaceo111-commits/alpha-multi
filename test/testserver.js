@@ -4,7 +4,7 @@ const out=[],bad=[];const check=(ok,what,d='')=>{const l=`${ok?'PASS':'FAIL'} | 
 async function call(path,{method='GET',body,token,headers}={}){const r=await fetch(U+path,{method,headers:{apikey:K,...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{}),...headers},body:body?JSON.stringify(body):undefined});const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}return{ok:r.ok,status:r.status,j,t}}
 const same=(a,b)=>JSON.stringify(Object.entries(a).sort())===JSON.stringify(Object.entries(b).sort());
 const made=[];
-async function player(tag,character){const user='ci'+tag+Math.random().toString(36).slice(2,6),email=`am-ci-${user}@example.com`,password='Ci-'+user+'-pw1';
+async function player(tag,character){const user='ci'+tag+Math.random().toString(36).slice(2,6),email=`am-ci-${user}@${process.env.AM_TEST_DOMAIN||'mailinator.com'}`,password='Ci-'+user+'-pw1';
  const r=await call('/auth/v1/signup',{method:'POST',body:{email,password,data:{username:user,display_name:'CI '+tag,character}}});return{user,email,password,r}}
 async function main(){
  const a=await player('a',{hair:1,top:1,topc:2});
