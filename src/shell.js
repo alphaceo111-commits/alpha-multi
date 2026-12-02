@@ -68,7 +68,7 @@ EXT.pool=['Pool',pool3dGame];EXT.chess=['Chess',chess3dGame];EXT.ludo=['Ludo',lu
 view='home';render();
 
 // the Android back button: close what is open, then open the game menu, then go home
-function amBack(){if(document.getElementById('splash'))return true;const gate=document.getElementById('gate');if(gate){if(amStep==='login'){amGate('register','');return true}return false}
+function amBack(){if(document.getElementById('splash'))return true;if(document.getElementById('editor')){amEdBack();return true}const gate=document.getElementById('gate');if(gate){if(amStep==='login'){amGate('register','');return true}return false}
  const seen=re=>[...document.querySelectorAll('button')].find(b=>b.getClientRects().length&&!b.disabled&&re.test(b.textContent.trim()));
  const b=seen(/^(back|close|resume|keep playing|done)$/i)||seen(/^(menu|pause)$/i);if(b){b.click();return true}
  if(view!=='home'){const h=document.querySelector('nav [data-view="home"]');if(h){h.click();return true}}return false}

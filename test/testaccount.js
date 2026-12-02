@@ -22,12 +22,17 @@ const U='https://vosquzjdskvtxhknufqp.supabase.co';
  // validation and a taken name
  await p.click('#gate [type=submit]');const v1=await p.textContent('.g-note');
  await p.fill('#g-show','Muhammad');await p.fill('#g-user','taken');await p.fill('#g-mail','m@example.com');await p.fill('#g-pass','secret123');await p.click('#gate [type=submit]');await p.waitForTimeout(300);const v2=await p.textContent('.g-note');
- await p.fill('#g-user','muhammad23');await p.click('#gate [type=submit]');await p.waitForSelector('#am-3d',{timeout:8000});await p.waitForTimeout(900);
+ await p.fill('#g-user','muhammad23');await p.click('#gate [type=submit]');await p.waitForSelector('#editor #ed-grid .ed-pic img',{timeout:15000});await p.waitForTimeout(1500);
  const inert=await p.evaluate(()=>document.getElementById('app').inert);
- await p.screenshot({path:shots+'/profile.png'});
- await p.click('[data-look="hair:3"]');await p.click('[data-look="top:3"]');await p.click('[data-look="extra:2"]');await p.click('[data-am=save-look]');await p.waitForTimeout(700);
+ await p.screenshot({path:shots+'/editor-hair.png'});
+ await p.click('#ed-rail [data-cat="3"]');await p.waitForTimeout(1800);await p.screenshot({path:shots+'/editor-top.png'});
+ await p.click('#editor [data-item="4"]');const lockedNote=await p.textContent('#editor .ed-note');
+ await p.click('#editor [data-item="2"]');await p.click('#editor #ed-colors [data-col="1"]');
+ await p.click('#ed-rail [data-cat="1"]');await p.waitForTimeout(300);await p.click('#editor [data-item="3"]');
+ await p.click('#ed-rail [data-cat="6"]');await p.waitForTimeout(300);await p.click('#editor [data-item="2"]');await p.waitForTimeout(1500);await p.screenshot({path:shots+'/editor-gear.png'});
+ await p.click('#editor [data-ed=save]');await p.waitForSelector('#editor',{state:'detached'});await p.waitForSelector('#am-3d');await p.waitForTimeout(900);
  const saved=JSON.stringify(db.profile.character);await p.screenshot({path:shots+'/profile-saved.png'});
- const locked=await p.evaluate(()=>document.querySelector('[data-look="extra:4"]').disabled);
+ const locked=lockedNote;
  await p.click('[data-am=logout]');await p.waitForSelector('#gate form');const kept=await p.evaluate(()=>[localStorage.getItem('am-session'),localStorage.getItem('am-name')]);
  // log in again: wrong, then right
  await p.fill('#g-mail','m@example.com');await p.fill('#g-pass','nope');await p.click('#gate [type=submit]');await p.waitForTimeout(300);const bad=await p.textContent('.g-note');
