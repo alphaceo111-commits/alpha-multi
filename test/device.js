@@ -27,6 +27,61 @@ const frames=()=>js(()=>new Promise(done=>{setTimeout(()=>done({fps:0,p95:0,wors
 // from the moment a press reaches the page to the next drawn frame
 const response=async sel=>{await js(()=>{window.__lag=null;addEventListener('pointerdown',e=>requestAnimationFrame(()=>requestAnimationFrame(()=>window.__lag=performance.now()-e.timeStamp)),{once:true,capture:true})});await click(sel);await until(()=>window.__lag!==null,25000).catch(()=>{});const v=await js(()=>window.__lag);if(v===null){say('note | no frame after pressing '+sel);await shot('no-response')}return v===null?99999:Math.round(v)};
 
+
+// ---- accounts and the character, on the real server and the real app ----
+const same=(a,b)=>JSON.stringify(Object.entries(a||{}).sort())===JSON.stringify(Object.entries(b||{}).sort());
+const who={tag:Math.random().toString(36).slice(2,8)};who.user='ci'+who.tag;who.mail=`am-ci-${who.tag}@example.com`;who.pass='Ci-'+who.tag+'-pw1';
+const fillGate=(login)=>js(([u,m,p,l])=>{const set=(i,v)=>{const e=document.querySelector(i);if(e)e.value=v};if(!l){set('#g-show','CI Player');set('#g-user',u)}set('#g-mail',m);set('#g-pass',p)},[who.user,who.mail,who.pass,login]);
+async function attach(){for(let attempt=1;;attempt++){try{page=await(await device.webView({pkg:PKG},{timeout:60000})).page();page.on('pageerror',e=>pageErrors.push(e.message));await until(()=>document.querySelector('nav [data-view="games"]'));return}
+ catch(e){say(`note | attempt ${attempt} to reach the app failed: ${e.message.split('\n')[0]}`);if(attempt>=3)throw e;adb('shell','am','force-stop',PKG);await sleep(3000);adb('shell','am','start','-W','-n',PKG+'/.MainActivity');await sleep(8000)}}}
+async function account(){
+ try{
+  await until(()=>document.querySelector('#gate form'),60000);await shot('gate');
+  check(true,'a signed-out app shows the sign-up screen and no guest play');
+  await fillGate(false);await press('#gate [type=submit]');
+  try{await until(()=>document.querySelector('#editor #ed-grid .ed-pic img'),90000)}catch(e){const n=await js(()=>(document.querySelector('.g-note')||{}).textContent);throw new Error('sign-up did not reach the dress-up screen: '+n)}
+  check(true,'sign-up on the real server opens the dress-up screen');await sleep(3000);await shot('editor');
+  const draw=await js(()=>({calls:amEd&&amEd.s?amEd.s.r.info.render.calls:-1,tiles:document.querySelectorAll('#ed-grid .ed-pic img').length,fallback:!!document.querySelector('.ed-view p')}));
+  check(draw.calls>0&&!draw.fallback,'the 3D character is drawn by the phone graphics',`${draw.calls} draw calls`);check(draw.tiles>=8,'item pictures are drawn for every hairstyle',draw.tiles+' tiles');
+  // a real finger drag across the character
+  const c=await place('#ed-3d');const t0=await js(()=>amEd.turn);adb('shell','input','swipe',...px(c.x-90,c.y),...px(c.x+90,c.y),'600');await sleep(900);const t1=await js(()=>amEd.turn);
+  check(Math.abs(t1-t0)>1.2,'dragging the character with a finger turns it',`turned ${(t1-t0).toFixed(2)} rad`);
+  // equip by tapping; every category
+  const tap=async(cat,item)=>{await click(`#ed-rail [data-cat="${cat}"]`);if(item!==null){await click(`#editor [data-item="${item}"]`)}};
+  await tap(0,null);await click('#editor [data-col="3"]');await tap(1,1);await tap(2,2);await tap(3,1);await tap(4,1);await tap(6,1);await click('#ed-rail [data-cat="3"]');await click('#editor #ed-colors [data-col="2"]');
+  const want=await js(()=>({...amDraft}));
+  check(want.skin===3&&want.hair===1&&want.face===2&&want.top===1&&want.legs===1&&want.gear===1&&want.topc===2,'tapping items in Skin, Hair, Face, Top, Bottom and Gear selects them',JSON.stringify(want));
+  check(await js(()=>JSON.stringify(amEd.s.figure.userData.look)===JSON.stringify(amDraft)),'the 3D character on screen matches the selection');
+  await tap(5,0);check(await js(()=>amDraft.shoes===0),'Shoes category works');await shot('editor-picked');
+  // a locked item
+  await click('#ed-rail [data-cat="3"]');await click('#editor [data-item="4"]');const note=await js(()=>document.querySelector('#editor .ed-note').textContent);
+  check(/level 5/.test(note)&&await js(()=>amDraft.top===1),'a locked item shows its level and does not equip',note);
+  // back asks first when there are unsaved changes
+  adb('shell','input','keyevent','4');await sleep(1200);const n2=await js(()=>document.querySelector('#editor .ed-note')&&document.querySelector('#editor .ed-note').textContent);
+  check(/unsaved/i.test(n2||'')&&await js(()=>!!document.getElementById('editor'))&&adb('shell','dumpsys','activity','activities').includes(PKG),'Back with unsaved changes asks first and the app stays open',n2);
+  // save
+  await click('[data-ed=save]');await until(()=>!document.getElementById('editor'),30000);await sleep(800);
+  const server=await js(async()=>(await amAuthed('/rest/v1/profiles?select=character&id=eq.'+amSession.id))[0].character);
+  check(same(server,want),'Save stores the character on the account (read back from the server)');
+  const portrait=await js(()=>{const h=document.querySelector('.who-bar img');return amUser&&amGet('am-portrait')&&amGet('am-portrait').key===JSON.stringify(amClean(amUser.character))});
+  await js(()=>{view='home';render()});await sleep(800);
+  const head=await js(()=>{const i=document.querySelector('.who-bar img.am-face');return !!i&&i.src===amPortrait&&amPortrait.length>500});
+  check(head&&portrait,'the Home header shows a picture made from the saved character');await shot('home-saved');
+  // the server refuses locked items even when the app is bypassed
+  const bypass=await js(async()=>{const go=async b=>{try{await amAuthed('/rest/v1/profiles?id=eq.'+amSession.id,{method:'PATCH',body:b});return 'allowed'}catch(e){return e.message}};return{armor:await go({character:{top:4}}),xp:await go({xp:99999})}});
+  check(/locked/i.test(bypass.armor)&&!/allowed/.test(bypass.xp),'the server refuses a locked item and a direct XP change even from inside the app',JSON.stringify(bypass));
+  // restart the app
+  adb('shell','am','force-stop',PKG);await sleep(1500);adb('shell','am','start','-W','-n',PKG+'/.MainActivity');await sleep(5000);await attach();
+  await until(()=>window.amReady&&!document.getElementById('gate'),60000);await sleep(4000);
+  check(await js(()=>amSession&&amUser&&JSON.stringify(Object.entries(amUser.character).sort())).then(v=>v===JSON.stringify(Object.entries(want).sort())),'after restarting the app the player is still signed in with the same character');
+  // a new phone or a reinstall: nothing stored locally, only email and password
+  await js(()=>{localStorage.clear()});await within(page.reload(),60000,'reload');await until(()=>document.querySelector('#gate form'),60000);
+  await press('#gate [data-go="login"]');await fillGate(true);await press('#gate [type=submit]');await until(()=>!document.getElementById('gate')&&window.amUser!==undefined&&amUser,60000).catch(()=>{});await sleep(4000);
+  check(await js(()=>amUser&&JSON.stringify(Object.entries(amUser.character).sort())).then(v=>v===JSON.stringify(Object.entries(want).sort())),'after clearing all local data and logging in again, the character comes back from the server');
+  await shot('relogin');
+ }catch(e){check(false,'account and character checks',e.message.split('\n')[0]);await shot('account-fail')}}
+async function deleteAccount(){try{const ok=await js(async()=>{try{await amAuthed('/rest/v1/rpc/delete_my_account',{method:'POST',body:{}});return true}catch(e){return e.message}});check(ok===true,'the test account was deleted afterwards',ok===true?'':String(ok))}catch(e){say('note | could not delete the test account: '+e.message.split('\n')[0])}}
+
 const GAMES=[['arena','[data-j="start"]'],['pool','[data-p="start"]'],['ludo','[data-l="start"]'],['chess','[data-c="start"]'],['mafia','[data-m="start"]']];
 
 async function games(){
@@ -65,7 +120,7 @@ async function room(br,via){const procs=[];let g;try{
 const finish=()=>{fs.writeFileSync(path.join(outDir,'report.txt'),report.join('\n')+'\n');
  for(const l of report)console.log(`::${l.startsWith('FAIL')?'error':'notice'} title=device::${l}`);
  process.exit(failed.length?1:0)};
-setTimeout(()=>{check(false,'device test finished in time');finish()},14*60000);
+setTimeout(()=>{check(false,'device test finished in time');finish()},22*60000);
 (async()=>{
  [device]=await _android.devices({omitDriverInstall:true});if(!device)throw new Error('no device');
  say(`device | ${device.model()} | ${adb('shell','getprop','ro.build.version.release').trim()}`);
@@ -89,6 +144,7 @@ setTimeout(()=>{check(false,'device test finished in time');finish()},14*60000);
  const home1=await frames();say(`info | home screen ${home1.fps} fps, slow frames ${home1.p95} ms, worst ${home1.worst} ms`);
  // the same measurement with nothing on screen shows what the emulator itself can do
  await js(()=>{document.body.style.visibility='hidden'});const blank=await frames();await js(()=>{document.body.style.visibility=''});say(`info | blank screen ${blank.fps} fps`);
+ await account();
  await calibrate();
  const lag=await response('nav [data-view="games"]');check(lag<700,'menu press to next frame',lag+' ms');await shot('games');
  await games();
@@ -98,6 +154,7 @@ setTimeout(()=>{check(false,'device test finished in time');finish()},14*60000);
  const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
  for(const via of['wifi','online']){say('info | trying the '+via+' room');await within(room(br,via),240000,via+' room').catch(e=>check(false,via+' room',e.message))}
  await within(br.close(),20000,'the browser to close').catch(()=>{});
+ await deleteAccount();
  check(pageErrors.length===0,'no script errors',pageErrors.slice(0,3).join(' / '));
  const crashes=adb('logcat','-d','-b','crash');check(!crashes.includes(PKG),'no app crash in the device log');
  const mem=adb('shell','dumpsys','meminfo',PKG).match(/TOTAL(?: PSS)?:?\s+(\d+)/);if(mem)say(`info | memory in use ${Math.round(mem[1]/1024)} MB`);

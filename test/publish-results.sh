@@ -3,7 +3,7 @@
 set -e
 [ -d test-out ] || exit 0
 dir=$(mktemp -d)
-cp test-out/* "$dir"/
+cp test-out/* "$dir"/ 2>/dev/null || true
 # the very file that was tested
 [ -f alpha-multi.apk ] && cp alpha-multi.apk "$dir"/
 cd "$dir"
