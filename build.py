@@ -4,12 +4,18 @@ import re
 
 root = pathlib.Path(__file__).parent
 read = lambda p: (root / p).read_text(encoding="utf-8")
-PARTS = ["tune", "chess3d", "ludo3d", "mafia3d", "arena", "arena-art", "arena-ui", "net", "pool", "pool-ui", "art", "shell"]
+PARTS = ["tune", "chess3d", "ludo3d", "mafia3d", "arena", "arena-art", "arena-ui", "net", "pool", "pool-ui", "art", "shell", "account"]
 
 page = read("src/base.html")
 three = read("vendor/three.min.js")
 assert "</script" not in three and page.count("<script>") == 1
 page = page.replace("<script>", "<script>" + three + '</script>\n<script id="main">')
+# the opening screen goes in front of the scripts so it can be drawn while they load
+assert page.count("<!--splash-->") == 1
+splash = read("src/splash.html")
+page = page.replace("<!--splash-->", "")
+first = page.index("<script>")
+page = page[:first] + splash + page[first:]
 end = page.rindex("</script>")
 page = page[:end] + "".join(read(f"src/{name}.js") for name in PARTS) + page[end:]
 page = page.replace("</style>", read("src/style.css") + "</style>", 1)
