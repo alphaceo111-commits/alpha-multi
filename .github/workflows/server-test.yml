@@ -17,4 +17,4 @@ jobs:
       - name: Server settings and email domains
         run: node test/probe.js
       - name: Real-server test
-        run: node test/testserver.js
+        run: node test/testsocialserver.js
