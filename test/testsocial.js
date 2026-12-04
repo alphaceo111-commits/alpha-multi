@@ -1,0 +1,34 @@
+// Friends screens against a pretend server: lists, search, profile card, chat send, badge.
+const {chromium}=require('playwright');const path=require('path');const shots=process.argv[2]||'.';
+const U='https://vosquzjdskvtxhknufqp.supabase.co';
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+ const p=await b.newPage({viewport:{width:390,height:800}});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));
+ const me={id:'u1',player_id:'AM1',username:'me',display_name:'Me',character:{},xp:0};
+ const pal={id:'u2',username:'sara',display_name:'Sara',character:{},xp:250,online:true,activity:'Playing Pool'};
+ const msgs=[];const calls=[];
+ await p.route(U+'/**',async r=>{const q=new URL(r.request().url()),m=r.request().method(),body=r.request().postData()?JSON.parse(r.request().postData()):{};
+  const ok=o=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(o)});
+  if(m==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'}});
+  const n=q.pathname.split('/').pop();calls.push(n);
+  if(n==='token')return ok({access_token:'a',refresh_token:'r',expires_in:3600,user:{id:'u1',email:'m@x.com'}});
+  if(n==='profiles'&&q.search.includes('id=in'))return ok([pal]);
+  if(n==='profiles')return ok([me]);if(n==='player_data')return ok([]);
+  if(n==='people')return ok(body.kind==='friends'?[pal]:[]);
+  if(n==='search_players')return ok([pal]);
+  if(n==='unread_counts')return ok({alerts:1,messages:2,requests:0});
+  if(n==='profile_card')return ok({...pal,player_id:'AM2',friends:1,followers:0,following:0,relation:'friends',i_follow:false,follows_me:false,me:false,blocked_by_me:false});
+  if(n==='conversations')return ok([{other:'u2',last_body:'hi',last_mine:false,unread:2}]);
+  if(n==='chat_messages')return ok(msgs.filter(x=>x.id>body.after_id));
+  if(n==='send_message'){msgs.push({id:msgs.length+1,sender:'u1',body:body.body,created_at:new Date().toISOString()});return ok(1)}
+  return ok({})});
+ await p.goto('file://'+path.resolve('index.html'));await p.waitForSelector('#gate form',{timeout:8000});
+ await p.click('#gate [data-go=login]');await p.fill('#g-mail','m@x.com');await p.fill('#g-pass','secret123');
+ await p.click('#gate [type=submit]');await p.waitForFunction(()=>!document.getElementById('gate'),null,{timeout:8000});
+ await p.click('#nav [data-view=friends]');await p.waitForSelector('.soc-row');const friend=await p.textContent('.soc-row');
+ await p.waitForTimeout(500);await p.screenshot({path:shots+'/friends.png'});
+ await p.click('[data-tab=find]');await p.fill('#soc-q','sa');await p.click('.soc-find [type=submit]');await p.waitForSelector('#soc-results .soc-row');
+ await p.click('#soc-results [data-open]');await p.waitForSelector('#pcard .soc-card h1');const card=await p.textContent('#pcard h1');await p.screenshot({path:shots+'/card.png'});
+ await p.click('#pcard [data-act=message]');await p.waitForSelector('#chat-form');await p.fill('#chat-in','hello');await p.click('#chat-form button');await p.waitForSelector('.msg.mine');const sent=await p.textContent('.msg.mine');await p.screenshot({path:shots+'/chat.png'});
+ const back=await p.evaluate(()=>{amBack();return[!!document.getElementById('chat'),!!document.getElementById('pcard')]});
+ const badge=await p.evaluate(()=>document.querySelector('#nav .badge')?.textContent);
+ console.log(JSON.stringify({friend:friend.slice(0,30),card,sent:sent.slice(0,8),backAfterOne:back,badge,errs},null,1));await b.close()})().catch(e=>{console.error('FAIL',e);process.exit(1)});

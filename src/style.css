@@ -174,3 +174,27 @@ img.am-face{object-fit:cover;background:#151a2e}
 .ed-actions{display:flex;gap:10px;padding:4px max(14px,env(safe-area-inset-right,0px)) 12px max(14px,env(safe-area-inset-left,0px))}.ed-actions button{min-height:50px;border-radius:14px}.ed-actions .play{flex:1}
 #editor button:focus-visible{outline:3px solid #38e8ff;outline-offset:2px}
 #app [data-am=edit]{width:100%}
+
+/* friends, profiles of other players, messages */
+.badge{display:inline-block;min-width:20px;height:20px;line-height:20px;margin-left:6px;padding:0 6px;border-radius:10px;background:#e0384a;color:#fff;font:700 12px/20px var(--body);font-style:normal;text-align:center;vertical-align:middle}
+#nav button{position:relative}#nav .badge{position:absolute;top:2px;right:6px;margin:0}
+.soc-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}.soc-tabs button{flex:0 0 auto;min-height:42px;padding:6px 16px;border-radius:21px}
+.soc-tabs button.on{background:linear-gradient(180deg,#f7d58a,#d59a2f);color:#1b1204;border-color:#f7d58a}
+.soc-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.soc-row.new{background:#f7d58a14}
+.soc-who{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;background:none;border:0;color:var(--fg);padding:4px;min-height:56px}
+.soc-who span:last-child{display:flex;flex-direction:column;min-width:0}.soc-who small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.soc-on{color:#4ade80!important}
+.face{flex:0 0 52px;width:52px;height:52px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 30%,#2b3a73,#151a2e);display:inline-block}.face img{width:100%;height:100%;object-fit:cover;display:block}
+.face.big{width:120px;height:120px;flex-basis:120px}
+.soc-row button:not(.soc-who){min-height:42px;padding:6px 14px}
+.soc-empty{color:var(--muted);text-align:center;padding:18px 8px}.soc-link{background:none;border:0;color:#9fe9ff;margin-top:12px}
+.soc-find .row{display:flex;gap:8px}.soc-find input,.soc-sheet input,#app select{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:8px 14px;font:400 16px var(--body)}.soc-find input{flex:1;min-width:0}
+.soc-sheet{position:fixed;top:0;left:0;right:0;bottom:0;z-index:75;display:flex;flex-direction:column;overflow:auto;background:radial-gradient(ellipse at 30% 0,#1d2550,#080a16 65%);color:var(--fg);--fg:#f4f7fb;--muted:#a8b2d0;--panel:#151a2e;--line:#2b3352;padding:calc(10px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(14px,env(safe-area-inset-left,0px))}
+#chat{z-index:76}.soc-sheet header{display:flex;align-items:center;gap:12px;padding-bottom:8px}.soc-sheet header b{flex:1;text-align:center;font-size:18px}.soc-sheet header span{min-width:64px;text-align:right;color:#4ade80;font-size:13px}.soc-sheet header button{min-height:40px;padding:6px 16px;border-radius:20px}
+.soc-card{text-align:center;max-width:420px;margin:0 auto;width:100%}.soc-card p{margin:0 0 6px}.soc-counts{display:flex;justify-content:center;gap:28px;margin:14px 0}.soc-counts b{display:block;font-size:22px}.soc-counts small{color:var(--muted)}
+.soc-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}.soc-actions button{min-height:46px;padding:8px 18px;border-radius:14px}
+#soc-report{margin-top:10px;display:flex;flex-direction:column;gap:8px;text-align:left}#soc-report[hidden]{display:none}
+.soc-list{display:flex;flex-direction:column}.soc-chat .soc-msgs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:6px 2px}
+.msg{max-width:78%;padding:8px 12px;border-radius:16px;background:#232a4a;align-self:flex-start;word-wrap:break-word;overflow-wrap:anywhere}.msg.mine{align-self:flex-end;background:linear-gradient(180deg,#f7d58a,#d59a2f);color:#1b1204}
+.msg small{display:block;font-size:11px;opacity:.7;margin-top:2px}
+#chat-form{display:flex;gap:8px;padding:8px 0 12px}#chat-form input{flex:1;min-width:0}#chat-form button{min-height:48px;padding:6px 20px;border-radius:14px}
+.am-check{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:15px}.am-check input{width:22px;height:22px;min-height:0}
