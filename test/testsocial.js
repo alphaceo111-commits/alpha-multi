@@ -17,6 +17,7 @@ const U='https://vosquzjdskvtxhknufqp.supabase.co';
   if(n==='search_players')return ok([pal]);
   if(n==='unread_counts')return ok({alerts:1,messages:2,requests:0});
   if(n==='profile_card')return ok({...pal,player_id:'AM2',friends:1,followers:0,following:0,relation:'friends',i_follow:false,follows_me:false,me:false,blocked_by_me:false});
+  if(n==='my_invites')return ok([{id:7,from_user:'u2',username:'sara',display_name:'Sara',character:{},xp:0,game:'chess',code:'ABC234',created_at:new Date().toISOString()}]);
   if(n==='conversations')return ok([{other:'u2',last_body:'hi',last_mine:false,unread:2}]);
   if(n==='chat_messages')return ok(msgs.filter(x=>x.id>body.after_id));
   if(n==='send_message'){msgs.push({id:msgs.length+1,sender:'u1',body:body.body,created_at:new Date().toISOString()});return ok(1)}
@@ -29,6 +30,8 @@ const U='https://vosquzjdskvtxhknufqp.supabase.co';
  await p.click('[data-tab=find]');await p.fill('#soc-q','sa');await p.click('.soc-find [type=submit]');await p.waitForSelector('#soc-results .soc-row');
  await p.click('#soc-results [data-open]');await p.waitForSelector('#pcard .soc-card h1');const card=await p.textContent('#pcard h1');await p.screenshot({path:shots+'/card.png'});
  await p.click('#pcard [data-act=message]');await p.waitForSelector('#chat-form');await p.fill('#chat-in','hello');await p.click('#chat-form button');await p.waitForSelector('.msg.mine');const sent=await p.textContent('.msg.mine');await p.screenshot({path:shots+'/chat.png'});
+ const inv=await p.evaluate(()=>{amBack();amBack();return document.querySelector('#soc-invites')?.textContent});
+ await p.click('[data-joininv]');await p.waitForTimeout(1500);const lobby=await p.evaluate(()=>({pending:NET.pending,text:document.body.innerText.includes('Chess room')||document.body.innerText.includes('Looking for the room')||document.body.innerText.includes('Could not reach')}));
  const back=await p.evaluate(()=>{amBack();return[!!document.getElementById('chat'),!!document.getElementById('pcard')]});
  const badge=await p.evaluate(()=>document.querySelector('#nav .badge')?.textContent);
- console.log(JSON.stringify({friend:friend.slice(0,30),card,sent:sent.slice(0,8),backAfterOne:back,badge,errs},null,1));await b.close()})().catch(e=>{console.error('FAIL',e);process.exit(1)});
+ console.log(JSON.stringify({friend:friend.slice(0,30),card,sent:sent.slice(0,8),backAfterOne:back,inv:(inv||'').slice(0,60),lobby,badge,errs},null,1));await b.close()})().catch(e=>{console.error('FAIL',e);process.exit(1)});

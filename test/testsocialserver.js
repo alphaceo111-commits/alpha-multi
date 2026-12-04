@@ -44,10 +44,19 @@ async function login(c){const r=await call('/auth/v1/token?grant_type=password',
  r=await rpc(A,'follow',{target:B.id});check(r.ok,'A follows B');r=await rpc(B,'people',{kind:'followers'});check(r.ok&&r.j.some(p=>p.id===A.id),'B has A as a follower');r=await rpc(A,'unfollow',{target:B.id});check(r.ok,'A unfollows');
  // report
  r=await rpc(A,'report_user',{target:B.id,reason:'CI test report'});check(r.ok,'report accepted');r=await call('/rest/v1/reports?select=*',{token:A.t});check(!r.ok||r.j.length===0,'reports cannot be read by players');
+ // invites
+ r=await rpc(A,'send_invite',{target:B.id,p_game:'pool',p_code:'ABC234'});check(r.ok,'A invites friend B to a Pool room',r.t);
+ r=await rpc(B,'my_invites');check(r.ok&&r.j.some(i=>i.from_user===A.id&&i.game==='pool'&&i.code==='ABC234'),'B sees the invite');
+ r=await rpc(A,'send_invite',{target:B.id,p_game:'pool',p_code:'abc12'});check(!r.ok,'bad room code refused');r=await rpc(A,'send_invite',{target:B.id,p_game:'poker',p_code:'ABC234'});check(!r.ok,'unknown game refused');
+ r=await call('/rest/v1/invites?select=*',{token:B.t});check(!r.ok||r.j.length===0,'invites table is not readable directly',r.status);
+ const iid=(await rpc(B,'my_invites')).j[0].id;r=await rpc(A,'dismiss_invite',{p_id:iid});r=await rpc(B,'my_invites');check(r.j.length===1,'another player cannot dismiss B\'s invite');r=await rpc(B,'dismiss_invite',{p_id:iid});r=await rpc(B,'my_invites');check(r.j.length===0,'B dismisses the invite');
+ await rpc(A,'send_invite',{target:B.id,p_game:'chess',p_code:'XYZ234'});
  // block
  r=await rpc(B,'block_user',{target:A.id});check(r.ok,'B blocks A');
  r=await rpc(B,'people',{kind:'friends'});check(r.ok&&!r.j.some(p=>p.id===A.id),'block removes the friendship');
  r=await rpc(A,'send_message',{target:B.id,body:'after block'});check(!r.ok,'A cannot message B after block');
+ r=await rpc(B,'my_invites');check(r.ok&&r.j.length===0,'invites from a blocked player disappear');
+ r=await rpc(A,'send_invite',{target:B.id,p_game:'pool',p_code:'ABC234'});check(!r.ok,'cannot invite after block / not friends');
  r=await rpc(A,'search_players',{q:pb.username});check(r.ok&&!r.j.some(p=>p.id===B.id),'A no longer finds B');
  r=await rpc(A,'friend_request',{target:B.id});check(!r.ok,'A cannot send a request to B');r=await rpc(A,'follow',{target:B.id});check(!r.ok,'A cannot follow B');
  r=await rpc(B,'unblock_user',{target:A.id});check(r.ok,'B unblocks');r=await rpc(A,'search_players',{q:pb.username});check(r.ok&&r.j.some(p=>p.id===B.id),'A finds B again');

@@ -63,7 +63,7 @@ function netLobby(box,{game,title,max,min=2,name,options,onStart,onBack}){let R=
    ${wifi&&found.length?`<p class="sys">Rooms nearby</p><div class="row">${found.map(f=>`<button data-n="near:${f.address}">${esc(f.address)}</button>`).join('')}</div>`:''}`;
   else body=`${R.host?`<p class="sys">${wifi?'Friends see this room under “Rooms nearby”, or type':'Friends join with the code'}</p><p class="net-code">${esc(R.shown||'…')}</p>`:'<p class="sys">Waiting for the host to start.</p>'}
    <ul class="net-list">${R.players.map(p=>`<li><i class="${p.on?'on':''}"></i>${esc(p.name)}${p.seat===0?' <small>host</small>':''}${p.seat===R.seat?' <small>you</small>':''}</li>`).join('')}${Array.from({length:Math.max(0,max-R.players.length)},()=>'<li class="empty"><i></i>Open seat</li>').join('')}</ul>
-   ${R.host?`<button data-n="start" class="on" ${R.players.length<min?'disabled':''}>${R.players.length<min?'Waiting for players':'Start the match'}</button>`:''}`;
+   ${R.host&&via==='online'&&R.shown&&typeof socInvitePicker==='function'&&amUser?`<button data-n="invite">Invite friends</button>`:''}${R.host?`<button data-n="start" class="on" ${R.players.length<min?'disabled':''}>${R.players.length<min?'Waiting for players':'Start the match'}</button>`:''}`;
   const typed=box.querySelector('[data-n-in]')?.value||'';
   box.innerHTML=`<div class="ch3-top"><button data-n="back">Back</button><h1>${title}</h1><span></span></div><div class="net-panel">${body}<p class="net-status" role="status">${esc(status)}</p></div>`;
   const input=box.querySelector('[data-n-in]');if(input)input.value=typed}
@@ -81,6 +81,8 @@ function netLobby(box,{game,title,max,min=2,name,options,onStart,onBack}){let R=
   if(a==='host')return make(true);
   if(a==='join'){const code=box.querySelector('[data-n-in]').value.trim();if(code.length<(via==='wifi'?7:6)){status=via==='wifi'?'Type the address shown on the host phone':'Type the 6-letter code';return draw()}return make(false,code)}
   if(a==='near')return make(false,v+(w?':'+w:''));
+  if(a==='invite')return socInvitePicker(game,R.shown);
   if(a==='start')R.start(options(R.players))};
+ if(NET.pending&&NET.pending.game===game){const c=NET.pending.code;NET.pending=null;via='online';make(false,c)}
  draw();search();
  return()=>{stopSearch();if(R&&!R.started){R.leave();box.onclick=before}}}
