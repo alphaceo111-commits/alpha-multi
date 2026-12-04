@@ -42,6 +42,10 @@ jobs:
         run: gradle -p android assembleDebug --no-daemon
       - name: Name the APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk alpha-multi.apk
+      - name: Publish the built APK right away
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mkdir -p test-out && echo "APK built from $GITHUB_SHA" > test-out/build.txt && ./test/publish-results.sh
       - uses: actions/upload-artifact@v4
         with:
           name: alpha-multi-apk
