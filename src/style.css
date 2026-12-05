@@ -200,3 +200,7 @@ img.am-face{object-fit:cover;background:#151a2e}
 .am-check{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:15px}.am-check input{width:22px;height:22px;min-height:0}
 .net-chat{margin:12px 0}.net-chat ul{list-style:none;margin:0 0 8px;padding:8px 10px;max-height:28vh;overflow-y:auto;background:#ffffff0a;border-radius:10px;min-height:44px}.net-chat li{padding:2px 0;overflow-wrap:anywhere}.net-chat li b{color:#f7d58a;margin-right:4px}
 .net-chat .row{display:flex;gap:8px}.net-chat input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1px solid #2b3352;background:#151a2e;color:#f4f7fb;padding:6px 12px;font:400 16px inherit}.net-chat button{min-height:44px;padding:6px 16px}
+#roomcards{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));right:max(6px,env(safe-area-inset-right,0px));z-index:60;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#roomcards .rc{display:block;border-radius:50%;padding:2px;background:#080a16b3}#roomcards .rc.me{outline:2px solid #f7d58a}#roomcards small{display:none}
+#roomcards .face{flex:0 0 34px;width:34px;height:34px;display:block}
+.net-list .face{flex:0 0 32px;width:32px;height:32px}

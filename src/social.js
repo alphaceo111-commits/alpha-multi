@@ -131,3 +131,11 @@ const socActivity=()=>view==='ext'&&typeof EXT!=='undefined'&&EXT[ext]?'Playing 
 const socBeat=()=>{if(amSession&&amUser&&!document.hidden)rpc('heartbeat',{p_activity:socActivity()}).catch(()=>{})};
 setInterval(socBeat,45000);setInterval(socCountsLoad,20000);setTimeout(()=>{socBeat();socCountsLoad()},4000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){socBeat();socCountsLoad()}});
+
+// ---- your character in the rooms: shared with the other players and shown on a small strip while a game runs ----
+NET.look=()=>amUser&&amUser.character?amClean(amUser.character):null;
+NET.clean=c=>c&&typeof c==='object'?amClean(c):null;
+let socCardsTimer=0;
+function socCards(R){let e=document.getElementById('roomcards');if(!e){e=document.createElement('div');e.id='roomcards';e.setAttribute('aria-hidden','true');document.body.append(e)}
+ const mine=R.seat;e.innerHTML=R.players.filter(p=>p.on!==false).map(p=>`<span class="rc${p.seat===mine?' me':''}">${p.ch?socFace(p.ch):''}<small>${safe(p.name)}</small></span>`).join('');socFaces(e);
+ clearInterval(socCardsTimer);socCardsTimer=setInterval(()=>{if(R.closed||document.querySelector('.net-panel')||!document.getElementById('roomcards')){clearInterval(socCardsTimer);const x=document.getElementById('roomcards');if(x)x.remove()}},1500)}
