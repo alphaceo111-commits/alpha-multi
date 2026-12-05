@@ -290,6 +290,8 @@ img.am-face{object-fit:cover;background:#151a2e}
 .msg small{display:block;font-size:11px;opacity:.7;margin-top:2px}
 #chat-form{display:flex;gap:8px;padding:8px 0 12px}#chat-form input{flex:1;min-width:0}#chat-form button{min-height:48px;padding:6px 20px;border-radius:14px}
 .am-check{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:15px}.am-check input{width:22px;height:22px;min-height:0}
+.net-chat{margin:12px 0}.net-chat ul{list-style:none;margin:0 0 8px;padding:8px 10px;max-height:28vh;overflow-y:auto;background:#ffffff0a;border-radius:10px;min-height:44px}.net-chat li{padding:2px 0;overflow-wrap:anywhere}.net-chat li b{color:#f7d58a;margin-right:4px}
+.net-chat .row{display:flex;gap:8px}.net-chat input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1px solid #2b3352;background:#151a2e;color:#f4f7fb;padding:6px 12px;font:400 16px inherit}.net-chat button{min-height:44px;padding:6px 16px}
 </style>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -2059,17 +2061,20 @@ const NET={
   const R={via,host,code:room,game,seat:host?0:-1,players:host?[{id:me,name,seat:0,on:true}]:[],started:null,closed:false,max};let link,beat,round=0,heard=Date.now(),welcomed=false;
   const clean=s=>String(s||'Player').replace(/[<>&"]/g,'').slice(0,16)||'Player';
   const post=(d,to)=>{if(link&&!R.closed)link.send(theirs,JSON.stringify({g:game,from:me,to:to||null,...d}))};
+  const say=(n,x,seat)=>{post({t:'chat',n,x,s:seat});cb.chat&&cb.chat(n,x,seat)};
   const roster=()=>{const list=R.players.map(({id,name,seat,on})=>({id,name,seat,on}));post({t:'players',list});cb.players&&cb.players(list)};
   const drop=p=>{if(!p.on)return;p.on=false;if(!R.started)R.players=R.players.filter(q=>q!==p);cb.gone&&cb.gone(p.seat,'left');roster()};
   function got(text){let m;try{m=JSON.parse(text)}catch(e){return}if(!m||m.g!==game||m.from===me||(m.to&&m.to!==me))return;
    if(host){let p=R.players.find(q=>q.id===m.from);
     if(m.t==='join'){if(!p){if(R.started||R.players.length>=max)return post({t:'full'},m.from);let seat=1;while(R.players.some(q=>q.seat===seat))seat++;p={id:m.from,name:clean(m.name),seat,on:true,at:Date.now()};R.players.push(p)}const was=p.on;p.on=true;p.at=Date.now();post({t:'welcome',seat:p.seat},m.from);roster();if(R.started){post({t:'start',o:R.started,n:round},m.from);if(!was)cb.back&&cb.back(p.seat)}return}
     if(!p)return;p.at=Date.now();if(!p.on&&m.t!=='bye'){p.on=true;cb.back&&cb.back(p.seat);roster()}
+    if(m.t==='c'){const x=String(m.x||'').trim().slice(0,200);if(x&&Date.now()-(p.said||0)>500){p.said=Date.now();say(p.name,x,p.seat)}return}
     if(m.t==='bye')drop(p);else if(m.t==='d')cb.data&&cb.data(m.d,p.seat)}
    else{heard=Date.now();
     if(m.t==='welcome'){R.seat=m.seat;welcomed=true}else if(m.t==='full'&&!welcomed)end('That room is full or already playing');
     else if(m.t==='players'){R.players=m.list;cb.players&&cb.players(m.list)}
     else if(m.t==='start'){if(m.n!==round){round=m.n;R.started=m.o;cb.start&&cb.start(m.o)}}
+    else if(m.t==='chat'){cb.chat&&cb.chat(clean(m.n),String(m.x||'').slice(0,200),m.s)}
     else if(m.t==='bye')end('The host closed the room');else if(m.t==='d')cb.data&&cb.data(m.d,0)}}
   function end(why){if(R.closed)return;R.closed=true;clearInterval(beat);link&&link.close();cb.error&&cb.error(why)}
   function open(info){if(R.closed)return;cb.ready&&cb.ready(room,info);if(!host)post({t:'join',name});heard=Date.now();let ticks=0;
@@ -2077,12 +2082,13 @@ const NET={
      else{if(!welcomed){post({t:'join',name});if(ticks>6)end('No room answered. Check the code and that the host is waiting')}else{post({t:'ping'});if(Date.now()-heard>12000)end('Lost contact with the host')}}},1500)}
   R.start=o=>{if(!host)return;R.started=o;post({t:'start',o,n:++round});cb.start&&cb.start(o)};
   R.send=d=>post({t:'d',d});
+  R.say=x=>{x=String(x||'').trim().slice(0,200);if(!x||R.closed)return;if(host)say(clean(name),x,0);else post({t:'c',x})};
   R.leave=()=>{if(R.closed)return;post({t:'bye'});R.closed=true;clearInterval(beat);const l=link;setTimeout(()=>l&&l.close(),150)};
   const hooks={open,msg:got,close:end};
   link=transport?transport(mine,hooks):via==='wifi'?NET.wifi(host,address,hooks):NET.relay({topic:mine},hooks);
   R.cb=cb;return R}};
 // ---- the waiting room every game shows ----
-function netLobby(box,{game,title,max,min=2,name,options,onStart,onBack}){let R=null,via=NET.wifiReady()?'wifi':'online',found=[],status='';const before=box.onclick;
+function netLobby(box,{game,title,max,min=2,name,options,onStart,onBack}){let log=[],R=null,via=NET.wifiReady()?'wifi':'online',found=[],status='';const before=box.onclick;
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const stopSearch=()=>{NET.onFound=null;if(NET.wifiReady())try{AlphaNet.stopFind()}catch(e){}};
  function draw(){const wifi=via==='wifi';let body;
@@ -2093,15 +2099,17 @@ function netLobby(box,{game,title,max,min=2,name,options,onStart,onBack}){let R=
    ${wifi&&found.length?`<p class="sys">Rooms nearby</p><div class="row">${found.map(f=>`<button data-n="near:${f.address}">${esc(f.address)}</button>`).join('')}</div>`:''}`;
   else body=`${R.host?`<p class="sys">${wifi?'Friends see this room under “Rooms nearby”, or type':'Friends join with the code'}</p><p class="net-code">${esc(R.shown||'…')}</p>`:'<p class="sys">Waiting for the host to start.</p>'}
    <ul class="net-list">${R.players.map(p=>`<li><i class="${p.on?'on':''}"></i>${esc(p.name)}${p.seat===0?' <small>host</small>':''}${p.seat===R.seat?' <small>you</small>':''}</li>`).join('')}${Array.from({length:Math.max(0,max-R.players.length)},()=>'<li class="empty"><i></i>Open seat</li>').join('')}</ul>
+   <div class="net-chat"><ul id="net-log" aria-live="polite">${log.map(([n,t])=>`<li><b>${esc(n)}</b> ${esc(t)}</li>`).join('')}</ul><div class="row"><input data-n-chat maxlength="200" placeholder="Message the room" aria-label="Message the room"><button data-n="say">Send</button></div></div>
    ${R.host&&via==='online'&&R.shown&&typeof socInvitePicker==='function'&&amUser?`<button data-n="invite">Invite friends</button>`:''}${R.host?`<button data-n="start" class="on" ${R.players.length<min?'disabled':''}>${R.players.length<min?'Waiting for players':'Start the match'}</button>`:''}`;
-  const typed=box.querySelector('[data-n-in]')?.value||'';
+  const typed=box.querySelector('[data-n-in]')?.value||'',typedChat=box.querySelector('[data-n-chat]')?.value||'';
   box.innerHTML=`<div class="ch3-top"><button data-n="back">Back</button><h1>${title}</h1><span></span></div><div class="net-panel">${body}<p class="net-status" role="status">${esc(status)}</p></div>`;
-  const input=box.querySelector('[data-n-in]');if(input)input.value=typed}
+  const input=box.querySelector('[data-n-in]');if(input)input.value=typed;const ci=box.querySelector('[data-n-chat]');if(ci)ci.value=typedChat;const lg=box.querySelector('#net-log');if(lg)lg.scrollTop=lg.scrollHeight}
  function leave(why){if(R){R.leave();R=null}status=why||'';draw();search()}
  function search(){stopSearch();if(via==='wifi'&&NET.wifiReady()&&!R){found=[];window.__alphaNet=(k,d)=>{if(k!=='found')return;const f=JSON.parse(d);if(f.game===game&&!found.some(x=>x.address===f.address)){found.push(f);if(!R)draw()}};AlphaNet.find()}}
  function make(host,code){stopSearch();status=host?'Creating the room…':'Looking for the room…';
   const room=NET.room({via,host,game,code,address:code,name,max,cb:{
    ready:(c,info)=>{room.shown=via==='wifi'?(info||'this phone'):c;status='';if(via==='wifi'&&host)AlphaNet.advertise(game);if(R===room)draw()},
+   chat:(n,t)=>{log.push([n,t]);if(log.length>50)log.shift();const lg=box.querySelector('#net-log');if(lg&&R&&!R.started){lg.insertAdjacentHTML('beforeend',`<li><b>${esc(n)}</b> ${esc(t)}</li>`);lg.scrollTop=lg.scrollHeight}},
    players:()=>{status='';if(R===room&&!room.started)draw()},
    start:o=>{box.onclick=before;stopSearch();onStart(room,o)},
    gone:()=>{},error:why=>{if(R===room){R=null;status=why;draw();search()}}}});R=room;draw()}
@@ -2111,8 +2119,10 @@ function netLobby(box,{game,title,max,min=2,name,options,onStart,onBack}){let R=
   if(a==='host')return make(true);
   if(a==='join'){const code=box.querySelector('[data-n-in]').value.trim();if(code.length<(via==='wifi'?7:6)){status=via==='wifi'?'Type the address shown on the host phone':'Type the 6-letter code';return draw()}return make(false,code)}
   if(a==='near')return make(false,v+(w?':'+w:''));
+  if(a==='say'){const i=box.querySelector('[data-n-chat]');if(R&&i&&i.value.trim()){R.say(i.value);i.value=''}return}
   if(a==='invite')return socInvitePicker(game,R.shown);
   if(a==='start')R.start(options(R.players))};
+ box.onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('[data-n-chat]')){e.preventDefault();box.querySelector('[data-n=say]').click()}};
  if(NET.pending&&NET.pending.game===game){const c=NET.pending.code;NET.pending=null;via='online';make(false,c)}
  draw();search();
  return()=>{stopSearch();if(R&&!R.started){R.leave();box.onclick=before}}}
