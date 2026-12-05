@@ -38,7 +38,8 @@ function jarenaGame(el){
  const group=(title,key,list,cur)=>`<fieldset><legend>${title}</legend>${list.map(([v,l])=>btn(`o:${key}:${v}`,l,String(cur)===String(v),`aria-pressed="${String(cur)===String(v)}"`)).join('')}</fieldset>`;
  const swatches=(title,key,list)=>`<fieldset><legend>${title}</legend>${list.map(([v,label])=>`<button data-j="look:${key}:${v}" class="ja-sw ${String(opt.look[key])===String(v)?'sel':''}" style="background:${key==='skin'?JASKINS[v]:v}" aria-label="${title} ${label}" aria-pressed="${String(opt.look[key])===String(v)}"></button>`).join('')}</fieldset>`;
  let tab='match';
- function lobbyHtml(){const md=JAMODES[opt.mode],rec=record(),scroll=ui.querySelector('.ja-setup')?.scrollTop||0;
+ let lookTouched=false;
+ function lobbyHtml(){if(!lookTouched&&typeof amUser!=='undefined'&&amUser&&amUser.character)opt.look={...opt.look,...amFighterLook(amUser.character)};const md=JAMODES[opt.mode],rec=record(),scroll=ui.querySelector('.ja-setup')?.scrollTop||0;
   const match=`${group('Mode','mode',Object.entries(JAMODES).map(([k,v])=>[k,v.name]),opt.mode)}<p class="sys">${md.goal}.</p>${group('Map','map',Object.entries(JAMAPS).map(([k,v])=>[k,v.name]),opt.map)}${opt.mode==='survival'||opt.mode==='training'?'':group('Fighters','n',[4,6,8].map(v=>[v,String(v)]),opt.n)}${opt.mode==='training'?'':group('AI skill','diff',[['easy','Easy'],['normal','Normal'],['hard','Hard']],opt.diff)}`;
   const fighter=`${swatches('Outfit','body',[['#3f7be0','blue'],['#d9534f','red'],['#3f9a62','green'],['#7a54b8','purple'],['#2b2f3d','black'],['#d8d3c4','white']])}${swatches('Trim','trim',[['#f2b84b','gold'],['#38e8ff','cyan'],['#ff4fb8','pink'],['#b5f23d','lime'],['#f4f2ee','white']])}${swatches('Skin','skin',[[0,'1'],[1,'2'],[2,'3'],[3,'4']])}${group('Headgear','hat',['helmet','cap','bandana','goggles','hood','mohawk'].map(v=>[v,v[0].toUpperCase()+v.slice(1)]),opt.look.hat).replace(/o:hat:/g,'look:hat:')}${swatches('Jetpack','pack',[['#59627a','steel'],['#a4573a','copper'],['#3c6e68','teal'],['#8a2f55','wine'],['#c9a23f','brass']])}<p class="sys">Team modes colour your vest blue.</p>`;
   ui.innerHTML=`<div class="ch3-top">${btn('exit','Back')}<h1>Jackpot Arena</h1>${btn('sound',muted?'Sound off':'Sound on')}</div><div class="ja-setup"><div class="row">${btn('duo','2 players, 1 phone')}${btn('online','Wi-Fi or online')}</div><div class="row ja-tabs">${btn('tab:match','Match',tab==='match')}${btn('tab:fighter','Fighter',tab==='fighter')}${btn('controls','Controls')}</div>${tab==='match'?match:fighter}<p class="sys">Enter the arena to play AI on your own. Record: ${rec.w} won, ${rec.l} lost, ${rec.kills} takedowns.</p>${btn('start','Enter the arena',true)}</div>`;
@@ -140,7 +141,7 @@ function jarenaGame(el){
   i.reload=edge.reload;i.nade=edge.nade;i.swap=edge.swap;i.emote=edge.emote;for(const k in edge)delete edge[k];return i}
  ui.onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;const[a,k,v]=b.dataset.j.split(':');sfx('tap');
   if(a==='o'){opt[k]=k==='n'?+v:v;store();ensure();return lobbyHtml()}
-  if(a==='look'){opt.look[k]=k==='skin'?+v:v;store();return lobbyHtml()}
+  if(a==='look'){lookTouched=true;opt.look[k]=k==='skin'?+v:v;store();return lobbyHtml()}
   if(a==='tab'){tab=k;return lobbyHtml()}
   if(a==='start')return start();if(a==='lobby')return lobby();if(a==='duo')return startDuo();if(a==='online')return openLobby();
   if(a==='sound'){muted=!muted;return screen==='lobby'?lobbyHtml():sheetHtml()}

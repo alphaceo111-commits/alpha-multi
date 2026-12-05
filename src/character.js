@@ -13,6 +13,8 @@ const AM_CAT=[
 const AM_SIZE={};for(const c of AM_CAT){if(c.key)AM_SIZE[c.key]=c.items.length;if(c.ckey)AM_SIZE[c.ckey]=c.colors.length}
 const amDefault=()=>({skin:2,hair:0,hairc:0,face:0,top:0,topc:3,legs:0,legsc:6,shoes:0,shoec:5,gear:0,gearc:0});
 const amClean=c=>{const d=amDefault();for(const k in d)if(c&&Number.isInteger(c[k])&&c[k]>=0&&c[k]<AM_SIZE[k])d[k]=c[k];return d};
+// the 2D arena fighter wears this player's colours, skin and a hat that matches the hairstyle
+const amFighterLook=c=>{c=amClean(c);return{body:AM_CLOTH[c.topc],trim:AM_CLOTH[c.legsc],skin:[0,1,2,3,3][c.skin],hat:['cap','bandana','hood','mohawk','goggles','helmet','cap','mohawk'][c.hair],pack:AM_HAIRC[c.hairc]}};
 const amHue=c=>AM_HUE[amClean(c).topc];
 const AM_FOCUS={full:{y:1.85,d:9.6},head:{y:2.95,d:4.3},top:{y:1.95,d:6.4},legs:{y:.95,d:6.4},feet:{y:.3,d:4.8}};
 const AM_SHOT={head:{y:2.95,d:3.7},top:{y:1.95,d:5.8},legs:{y:.95,d:5.8},feet:{y:.3,d:3.7},back:{y:2.2,d:5.8}};
