@@ -108,3 +108,4 @@ main,#app{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 @media(prefers-reduced-motion:reduce){.sp-ring{display:none}}
 .invites small,.notice .soc-who small{white-space:normal}.invites .soc-row{flex-wrap:wrap}.invites .soc-row button:not(.soc-who){min-height:40px;padding:6px 16px}
 .goal small{grid-column:3;grid-row:1;white-space:nowrap}.goal .ic{grid-row:1}.goal b{grid-row:1}.gbar{grid-row:2}
+.pal{color:var(--fg)}.pal b{color:var(--fg)}
