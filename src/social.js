@@ -30,11 +30,11 @@ async function socInvitePicker(game,code){let e=document.getElementById('invpick
 // ---- the Friends page ----
 function socPage(){const app=document.getElementById('app');if(!app||view!=='friends')return;const play=app.innerHTML;
  const n=k=>socCounts[k]?`<i class="badge">${socCounts[k]}</i>`:'';
- app.innerHTML=`<h1>Friends</h1><div class="row"><button class="play" data-soc="inbox">Messages${n('messages')}</button></div>
+ app.innerHTML=`<div class="pagehead"><h1>Friends</h1><button class="play" data-soc="inbox">Messages${n('messages')}</button></div>
  <div class="soc-tabs" role="tablist">${SOC_TABS.map(([k,l])=>`<button role="tab" aria-selected="${k===socTab}" data-tab="${k}" class="${k===socTab?'on':''}">${l}${k==='requests'?n('requests'):k==='alerts'?n('alerts'):''}</button>`).join('')}</div>
  <div id="soc-invites">${socInviteHtml()}</div><div id="soc-body" aria-live="polite"></div><p class="am-note" id="soc-note">${safe(socNote)}</p>
  <section class="notice"><h2>Play together</h2><p>Pool, Ludo, Chess and Jackpot Arena have rooms: over the same Wi-Fi or a hotspot, or online with a room code.</p><div class="row">${['pool','ludo','chess','arena'].map(k=>`<button data-play="${k}">${INFO[k][0]}</button>`).join('')}</div></section>`;
- socFill()}
+ socFill();socFaces(document.getElementById('soc-invites'))}
 const socSay=t=>{socNote=t;const e=document.getElementById('soc-note');if(e)e.textContent=t};
 async function socFill(){const body=document.getElementById('soc-body');if(!body)return;const id=++socLoadId;
  const show=h=>{if(id!==socLoadId||!document.getElementById('soc-body'))return;body.innerHTML=h;socFaces(body)};
@@ -89,11 +89,11 @@ async function socChatPoll(first){const c=socChat,box=document.getElementById('c
   if(fresh.length){box.scrollTop=box.scrollHeight;if(fresh.some(r=>r.sender===c.id)){await rpc('mark_read',{other:c.id});socCountsLoad()}}else if(first)await rpc('mark_read',{other:c.id}).then(()=>socCountsLoad())}
  catch(x){const n=document.getElementById('chat-note');if(n&&socChat===c)n.textContent=x.message}}
 async function socSend(f){const c=socChat,input=f.querySelector('#chat-in'),text=input.value.trim(),note=document.getElementById('chat-note'),btn=f.querySelector('button');if(!c||!text)return;
- btn.disabled=true;note.textContent='';try{await rpc('send_message',{target:c.id,body:text});input.value='';await socChatPoll(false)}catch(x){note.textContent=amDead(x)?'Please log in again.':x.message}finally{btn.disabled=false;input.focus()}}
+ btn.disabled=true;note.textContent='';try{await rpc('send_message',{target:c.id,body:text});if(typeof dailyBump==='function')dailyBump();input.value='';await socChatPoll(false)}catch(x){note.textContent=amDead(x)?'Please log in again.':x.message}finally{btn.disabled=false;input.focus()}}
 function socCloseTop(){for(const id of['invpick','chat','pcard','inbox']){const e=document.getElementById(id);if(e){if(id==='chat'&&socChat){clearInterval(socChat.timer);socChat=null}if(id==='pcard')socCard=null;e.remove();if(view==='friends')socCountsLoad();return true}}return false}
 
 // ---- clicks ----
-document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||!amSession)return;const d=t.dataset;
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||!amSession)return;const d=t.dataset;if(d.tabgo)socTab=d.tabgo;
  if(d.sheet==='close')return socCloseTop();
  if(d.tab&&view==='friends'){socTab=d.tab;socNote='';return render()}
  if(d.soc==='inbox')return socInbox();
@@ -139,3 +139,13 @@ let socCardsTimer=0;
 function socCards(R){let e=document.getElementById('roomcards');if(!e){e=document.createElement('div');e.id='roomcards';e.setAttribute('aria-hidden','true');document.body.append(e)}
  const mine=R.seat;e.innerHTML=R.players.filter(p=>p.on!==false).map(p=>`<span class="rc${p.seat===mine?' me':''}">${p.ch?socFace(p.ch):''}<small>${safe(p.name)}</small></span>`).join('');socFaces(e);
  clearInterval(socCardsTimer);socCardsTimer=setInterval(()=>{if(R.closed||document.querySelector('.net-panel')||!document.getElementById('roomcards')){clearInterval(socCardsTimer);const x=document.getElementById('roomcards');if(x)x.remove()}},1500)}
+
+// ---- the social part of the Home screen: invitations, friends online and recent activity ----
+async function socHome(){const box=document.getElementById('home-social');if(!box||!amSession||!amUser)return;
+ const inv=socInviteHtml();box.innerHTML=inv.replace('<section class="notice">','<section class="invites">');socFaces(box);
+ try{const[f,a]=await Promise.all([rpc('people',{kind:'friends'}),rpc('alerts')]);if(!box.isConnected||view!=='home')return;
+  const on=f.filter(p=>p.online),off=f.filter(p=>!p.online),text={friend_request:'sent you a friend request',friend_accept:'accepted your friend request',follow:'started following you'};
+  const pals=[...on,...off].slice(0,12).map(p=>`<button class="pal${p.online?' on':''}" data-open="${p.id}">${socFace(p.character)}<b>${safe(p.display_name)}</b><small>${p.online?(p.activity?safe(p.activity):'Online'):'Offline'}</small></button>`).join('');
+  box.innerHTML=inv.replace('<section class="notice">','<section class="invites">')+`<div class="sec"><h2>Friends online</h2><button class="more" data-view="friends">${on.length?on.length+' online':'All friends'}</button></div>`+(f.length?`<div class="pals">${pals}</div>`:`<div class="panel empty"><p>No friends yet. Find players by username or Player ID.</p><button data-view="friends" data-tabgo="find">Find players</button></div>`)
+   +(a.length?`<div class="sec"><h2>Recent activity</h2></div><div class="feed">${a.slice(0,3).map(x=>`<button class="soc-who" data-open="${x.from_user}">${socFace(x.character)}<span><b>${safe(x.display_name)}</b><small>${text[x.kind]||''}, ${socTime(x.created_at)}</small></span></button>`).join('')}</div>`:'');socFaces(box)}
+ catch(x){}}

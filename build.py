@@ -4,7 +4,7 @@ import re
 
 root = pathlib.Path(__file__).parent
 read = lambda p: (root / p).read_text(encoding="utf-8")
-PARTS = ["tune", "chess3d", "ludo3d", "mafia3d", "arena", "arena-art", "arena-ui", "net", "pool", "pool-ui", "art", "shell", "character", "account", "social"]
+PARTS = ["tune", "chess3d", "ludo3d", "mafia3d", "arena", "arena-art", "arena-ui", "net", "pool", "pool-ui", "art", "brand", "shell", "character", "account", "social", "home"]
 
 page = read("src/base.html")
 three = read("vendor/three.min.js")
@@ -18,7 +18,7 @@ first = page.index("<script>")
 page = page[:first] + splash + page[first:]
 end = page.rindex("</script>")
 page = page[:end] + "".join(read(f"src/{name}.js") for name in PARTS) + page[end:]
-page = page.replace("</style>", read("src/style.css") + "</style>", 1)
+page = page.replace("</style>", read("src/fonts.css") + read("src/style.css") + read("src/theme.css") + "</style>", 1)
 head = '<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
 (root / "index.html").write_text(head + page, encoding="utf-8")
 
