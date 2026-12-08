@@ -435,6 +435,15 @@ main,#app{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .man{border:0;box-shadow:inset 0 -4px 6px #0007,0 3px 6px #0009;color:#fff}.man.r{background:radial-gradient(circle at 35% 30%,#ffc2e0,#ff4fa3 50%,#a3205f)}.man.b{background:radial-gradient(circle at 35% 30%,#b6f6ff,#2de2ff 50%,#0a86a8);color:#04101f}
 #app::after{content:"Powered by Alpha";display:block;text-align:center;font:600 11px var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--muted);opacity:.7;padding:26px 0 96px}
 body.playing #app::after{display:none}
+/* in-game chat and voice */
+.comm{position:fixed;left:max(8px,env(safe-area-inset-left));top:34%;z-index:95;display:flex;flex-direction:column;gap:8px;align-items:flex-start;pointer-events:none}.comm>*{pointer-events:auto}
+.comm-bar{display:flex;flex-direction:column;gap:8px}.comm-b{position:relative;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:#0e1127dd;border:1.5px solid var(--line);color:var(--fg);touch-action:none;-webkit-user-select:none;user-select:none}
+.comm-b svg{width:22px;height:22px}.comm-b i{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--hot);color:#fff;font:700 11px/18px var(--display);text-align:center;font-style:normal}
+.comm-b.mic.on{border-color:var(--lime);color:var(--lime)}.comm-b.mic.talk{background:var(--lime);color:#06210f;box-shadow:0 0 0 6px #b8ff5c33;animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 12px #b8ff5c11}}
+.comm-say,.comm-hint,.comm-toast{max-width:60vw;background:#0e1127ee;border:1px solid var(--line);border-radius:12px;padding:6px 10px;font:600 12px var(--body);color:var(--fg)}.comm-say{color:var(--lime)}.comm-hint{color:var(--muted)}.comm-hint.warn{color:var(--amber)}.comm-toast b{color:var(--accent)}
+.comm-panel{position:fixed;left:0;right:0;bottom:0;max-height:62vh;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:auto;box-shadow:0 -20px 40px #000a}
+.comm-head{display:flex;justify-content:space-between;align-items:center}.comm-panel ul{list-style:none;margin:0;padding:0;overflow:auto;max-height:26vh;display:grid;gap:4px;font-size:14px}.comm-panel li b{color:var(--accent)}.comm-panel li.none{color:var(--muted)}
+.comm-q{display:flex;gap:6px;flex-wrap:wrap}.comm-q button{min-height:34px;padding:4px 12px;font-size:13px}.comm-in{display:flex;gap:8px}.comm-in input{flex:1;min-width:0}
 </style>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -2202,35 +2211,38 @@ const NET={
  // ---- the room itself ----
  // via: 'online' or 'wifi'. cb: ready(code), players(list), start(options), data(d, seat), gone(seat, why), back(seat), error(text)
  room({via,host,game,code,address,name,max,cb,transport}){const me=NET.id(),room=host?(code||NET.code()):String(code||'').toUpperCase().trim(),base=`alphamulti1/${game}/${room}`,mine=base+(host?'/h':'/g'),theirs=base+(host?'/g':'/h');
-  const me_ch=NET.look?NET.look():null,R={via,host,code:room,game,seat:host?0:-1,players:host?[{id:me,name,seat:0,on:true,ch:me_ch}]:[],started:null,closed:false,max};let link,beat,round=0,heard=Date.now(),welcomed=false;
+  const me_ch=NET.look?NET.look():null,R={id:me,via,host,code:room,game,seat:host?0:-1,players:host?[{id:me,name,seat:0,on:true,ch:me_ch}]:[],started:null,closed:false,max};let link,beat,round=0,heard=Date.now(),welcomed=false;
   const clean=s=>String(s||'Player').replace(/[<>&"]/g,'').slice(0,16)||'Player';
   const post=(d,to)=>{if(link&&!R.closed)link.send(theirs,JSON.stringify({g:game,from:me,to:to||null,...d}))};
-  const say=(n,x,seat)=>{post({t:'chat',n,x,s:seat});cb.chat&&cb.chat(n,x,seat)};
+  const say=(n,x,seat)=>{post({t:'chat',n,x,s:seat});cb.chat&&cb.chat(n,x,seat);NET.onChat&&NET.onChat(n,x,seat)};
   const roster=()=>{const list=R.players.map(({id,name,seat,on,ch})=>({id,name,seat,on,ch}));post({t:'players',list});cb.players&&cb.players(list)};
   const drop=p=>{if(!p.on)return;p.on=false;if(!R.started)R.players=R.players.filter(q=>q!==p);cb.gone&&cb.gone(p.seat,'left');roster()};
-  function got(text){let m;try{m=JSON.parse(text)}catch(e){return}if(!m||m.g!==game||m.from===me||(m.to&&m.to!==me))return;
+  function got(text){let m;try{m=JSON.parse(text)}catch(e){return}if(!m||m.g!==game||m.from===me||(m.to&&m.to!==me&&!(host&&m.t==='v')))return;
    if(host){let p=R.players.find(q=>q.id===m.from);
     if(m.t==='join'){if(!p){if(R.started||R.players.length>=max)return post({t:'full'},m.from);let seat=1;while(R.players.some(q=>q.seat===seat))seat++;p={id:m.from,name:clean(m.name),seat,on:true,at:Date.now(),ch:NET.clean?NET.clean(m.ch):null};R.players.push(p)}const was=p.on;p.on=true;p.at=Date.now();post({t:'welcome',seat:p.seat},m.from);roster();if(R.started){post({t:'start',o:R.started,n:round},m.from);if(!was)cb.back&&cb.back(p.seat)}return}
     if(!p)return;p.at=Date.now();if(!p.on&&m.t!=='bye'){p.on=true;cb.back&&cb.back(p.seat);roster()}
+    if(m.t==='v'){if(m.to&&m.to!==me)post({t:'v',d:m.d,f:m.from},m.to);else NET.onVoice&&NET.onVoice(m.from,m.d);return}
     if(m.t==='c'){const x=String(m.x||'').trim().slice(0,200);if(x&&Date.now()-(p.said||0)>500){p.said=Date.now();say(p.name,x,p.seat)}return}
     if(m.t==='bye')drop(p);else if(m.t==='d')cb.data&&cb.data(m.d,p.seat)}
    else{heard=Date.now();
     if(m.t==='welcome'){R.seat=m.seat;welcomed=true}else if(m.t==='full'&&!welcomed)end('That room is full or already playing');
     else if(m.t==='players'){R.players=m.list.map(p=>({...p,ch:NET.clean?NET.clean(p.ch):null}));cb.players&&cb.players(m.list)}
     else if(m.t==='start'){if(m.n!==round){round=m.n;R.started=m.o;cb.start&&cb.start(m.o);typeof socCards==='function'&&socCards(R)}}
-    else if(m.t==='chat'){cb.chat&&cb.chat(clean(m.n),String(m.x||'').slice(0,200),m.s)}
+    else if(m.t==='chat'){cb.chat&&cb.chat(clean(m.n),String(m.x||'').slice(0,200),m.s);NET.onChat&&NET.onChat(clean(m.n),String(m.x||'').slice(0,200),m.s)}
+    else if(m.t==='v'){NET.onVoice&&NET.onVoice(m.f||m.from,m.d)}
     else if(m.t==='bye')end('The host closed the room');else if(m.t==='d')cb.data&&cb.data(m.d,0)}}
-  function end(why){if(R.closed)return;R.closed=true;clearInterval(beat);link&&link.close();cb.error&&cb.error(why)}
+  function end(why){if(R.closed)return;R.closed=true;if(NET.active===R)NET.active=null;clearInterval(beat);link&&link.close();cb.error&&cb.error(why)}
   function open(info){if(R.closed)return;cb.ready&&cb.ready(room,info);if(!host)post({t:'join',name,ch:me_ch});heard=Date.now();let ticks=0;
    beat=setInterval(()=>{ticks++;if(host){post({t:'ping'});const now=Date.now();for(const p of R.players)if(p.seat&&p.on&&now-p.at>9000)drop(p)}
      else{if(!welcomed){post({t:'join',name,ch:me_ch});if(ticks>6)end('No room answered. Check the code and that the host is waiting')}else{post({t:'ping'});if(Date.now()-heard>12000)end('Lost contact with the host')}}},1500)}
   R.start=o=>{if(!host)return;R.started=o;post({t:'start',o,n:++round});cb.start&&cb.start(o);typeof socCards==='function'&&socCards(R)};
   R.send=d=>post({t:'d',d});
   R.say=x=>{x=String(x||'').trim().slice(0,200);if(!x||R.closed)return;if(host)say(clean(name),x,0);else post({t:'c',x})};
-  R.leave=()=>{if(R.closed)return;post({t:'bye'});R.closed=true;clearInterval(beat);const l=link;setTimeout(()=>l&&l.close(),150)};
+  R.sig=(to,d)=>{if(R.closed)return;if(host)post({t:'v',d,f:me},to);else post({t:'v',d},to)};
+  R.leave=()=>{if(R.closed)return;post({t:'bye'});R.closed=true;if(NET.active===R)NET.active=null;clearInterval(beat);const l=link;setTimeout(()=>l&&l.close(),150)};
   const hooks={open,msg:got,close:end};
   link=transport?transport(mine,hooks):via==='wifi'?NET.wifi(host,address,hooks):NET.relay({topic:mine},hooks);
-  R.cb=cb;return R}};
+  R.cb=cb;NET.active=R;return R}};
 // ---- the waiting room every game shows ----
 function netLobby(box,{game,title,max,min=2,name,options,onStart,onBack}){let log=[],R=null,via=NET.wifiReady()?'wifi':'online',found=[],status='';const before=box.onclick;
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -2270,6 +2282,69 @@ function netLobby(box,{game,title,max,min=2,name,options,onStart,onBack}){let lo
  if(NET.pending&&NET.pending.game===game){const c=NET.pending.code;NET.pending=null;via='online';make(false,c)}
  draw();search();
  return()=>{stopSearch();if(R&&!R.started){R.leave();box.onclick=before}}}
+/*VOICE + IN-GAME CHAT*/
+// A small overlay on every game that has a room: quick chat, a text box, and push-to-talk voice.
+// Voice goes straight between phones (WebRTC); the room link only carries the set-up messages.
+const COMM=(()=>{
+ const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+ const S={log:[],unread:0,open:false,mic:null,joined:false,peers:{},greeted:new Set(),talking:new Set(),held:false,toastAt:0,room:null,note:''};
+ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ let box=null;
+ const R=()=>NET.active&&!NET.active.closed?NET.active:null;
+ const others=r=>r.players.filter(p=>p.on&&p.id&&p.id!==r.id);
+ const nameOf=(r,id)=>(r.players.find(p=>p.id===id)||{}).name||'Player';
+ const QUICK=['Good luck!','Nice one!','GG','Rematch?'];
+ // ---- text ----
+ NET.onChat=(n,x)=>{S.log.push([n,x]);if(S.log.length>40)S.log.shift();if(!S.open)S.unread++;S.toastAt=Date.now();S.toast=[n,x];draw()};
+ // ---- voice ----
+ function peer(r,id){let p=S.peers[id];if(p)return p;const pc=new RTCPeerConnection(ICE);p=S.peers[id]={pc,queue:[],ready:false};
+  for(const t of S.mic.getTracks())pc.addTrack(t,S.mic);
+  pc.onicecandidate=e=>{if(e.candidate)r.sig(id,{k:'ice',c:e.candidate})};
+  pc.ontrack=e=>{let a=p.audio;if(!a){a=p.audio=new Audio();a.autoplay=true}a.srcObject=e.streams[0];const go=()=>a.play().catch(()=>{});go()};
+  pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState)){hang(id);S.note='Voice could not connect to '+nameOf(r,id)+'. Their network may block it.';draw()}};return p}
+ function hang(id){const p=S.peers[id];if(!p)return;try{p.pc.close()}catch(e){}if(p.audio){p.audio.srcObject=null}delete S.peers[id];S.greeted.delete(id)}
+ async function call(r,id){const p=peer(r,id);const o=await p.pc.createOffer();await p.pc.setLocalDescription(o);r.sig(id,{k:'offer',s:p.pc.localDescription})}
+ async function flush(p){p.ready=true;for(const c of p.queue.splice(0))try{await p.pc.addIceCandidate(c)}catch(e){}}
+ NET.onVoice=async(from,d)=>{const r=R();if(!r||!d)return;
+  try{
+   if(d.k==='hi'){if(!S.joined)return;if(!S.greeted.has(from)){S.greeted.add(from);r.sig(from,{k:'hi'})}if(r.id<from&&!S.peers[from])await call(r,from)}
+   else if(d.k==='offer'&&S.joined){const p=peer(r,from);await p.pc.setRemoteDescription(d.s);await flush(p);const a=await p.pc.createAnswer();await p.pc.setLocalDescription(a);r.sig(from,{k:'answer',s:p.pc.localDescription})}
+   else if(d.k==='answer'){const p=S.peers[from];if(p){await p.pc.setRemoteDescription(d.s);await flush(p)}}
+   else if(d.k==='ice'){const p=S.peers[from];if(p){if(p.ready)await p.pc.addIceCandidate(d.c);else p.queue.push(d.c)}}
+   else if(d.k==='talk'){d.on?S.talking.add(from):S.talking.delete(from);draw()}
+  }catch(e){}};
+ async function join(){const r=R();if(!r||S.joined||S.joining)return;S.joining=true;draw();
+  try{S.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){S.joining=false;S.note='Microphone is blocked. Allow it in the phone settings to use voice.';draw();return}
+  S.mic.getAudioTracks().forEach(t=>t.enabled=false);S.joined=true;S.joining=false;S.note='';greet();draw()}
+ function greet(){const r=R();if(!r||!S.joined)return;for(const p of others(r)){if(!S.peers[p.id]){r.sig(p.id,{k:'hi'})}}}
+ function talk(on){const r=R();if(!r||!S.joined||S.held===on)return;S.held=on;S.mic.getAudioTracks().forEach(t=>t.enabled=on);for(const p of others(r))r.sig(p.id,{k:'talk',on});draw()}
+ function reset(){for(const id of Object.keys(S.peers))hang(id);if(S.mic)S.mic.getTracks().forEach(t=>t.stop());Object.assign(S,{mic:null,joined:false,joining:false,held:false,room:null,note:'',unread:0,open:false,log:[],toast:null});S.talking.clear();S.greeted.clear()}
+ // ---- screen ----
+ const icon=(d)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+ const CHAT=icon('<path d="M4 5h16v11H9l-5 4z"/>'),MIC=icon('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>');
+ function draw(){const r=R();
+  if(!r||!r.started){if(box){box.remove();box=null}if(S.room&&!r)reset();return}
+  if(!box){box=document.createElement('div');box.id='comm';box.className='comm';document.body.append(box);
+   box.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=b.dataset.c;
+    if(k==='mic'){e.preventDefault();if(!S.joined)join();else talk(true)}});
+   const up=()=>{if(S.held)talk(false)};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);box.addEventListener('pointerleave',e=>{if(e.target.closest&&e.target.closest('[data-c="mic"]'))up()});
+   box.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=b.dataset.c;
+    if(k==='chat'){S.open=!S.open;S.unread=0;draw();if(S.open)setTimeout(()=>box&&box.querySelector('input')?.focus(),50)}
+    else if(k==='close'){S.open=false;draw()}
+    else if(k==='send'){const i=box.querySelector('input');if(i&&i.value.trim()){r.say(i.value);i.value=''}}
+    else if(k==='q'){R()?.say(b.dataset.t)}});
+   box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input'))box.querySelector('[data-c="send"]').click()})}
+  S.room=r;const typed=box.querySelector('input')?.value||'';const speaking=[...S.talking].map(id=>nameOf(r,id));
+  const toast=!S.open&&S.toast&&Date.now()-S.toastAt<4500?`<div class="comm-toast"><b>${esc(S.toast[0])}</b> ${esc(S.toast[1])}</div>`:'';
+  const html=`<div class="comm-bar"><button class="comm-b${S.unread?' hot':''}" data-c="chat" aria-label="Chat">${CHAT}${S.unread?`<i>${S.unread}</i>`:''}</button><button class="comm-b mic${S.joined?' on':''}${S.held?' talk':''}" data-c="mic" aria-label="${S.joined?'Hold to talk':'Join voice chat'}">${MIC}</button></div>
+   ${speaking.length?`<div class="comm-say">${speaking.map(esc).join(', ')} talking</div>`:''}${S.held?'<div class="comm-say me">You are talking</div>':''}${S.joined?'':'<div class="comm-hint">Tap the mic to join voice</div>'}${S.note?`<div class="comm-hint warn">${esc(S.note)}</div>`:''}${toast}
+   ${S.open?`<div class="comm-panel" role="dialog" aria-label="Room chat"><div class="comm-head"><b>Room chat</b><button data-c="close" aria-label="Close chat">Close</button></div><ul>${S.log.slice(-14).map(([n,x])=>`<li><b>${esc(n)}</b> ${esc(x)}</li>`).join('')||'<li class="none">No messages yet.</li>'}</ul><div class="comm-q">${QUICK.map(q=>`<button data-c="q" data-t="${esc(q)}">${esc(q)}</button>`).join('')}</div><div class="comm-in"><input maxlength="200" placeholder="Message the room" aria-label="Message the room"><button class="play" data-c="send">Send</button></div></div>`:''}`;
+  if(html===S.last)return;S.last=html;box.innerHTML=html;
+  const i=box.querySelector('input');if(i){i.value=typed}
+  const ul=box.querySelector('.comm-panel ul');if(ul)ul.scrollTop=ul.scrollHeight}
+ setInterval(()=>{const r=R();if(S.joined&&r)greet();if(S.toast&&Date.now()-S.toastAt>4600){S.toast=null}if(!S.held)draw()},1200);
+ return S})();
 /*POOL*/
 // ---- table physics, rules and the computer player: no drawing, so it can be tested on its own ----
 const PX={
