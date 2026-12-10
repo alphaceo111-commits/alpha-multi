@@ -444,6 +444,19 @@ body.playing #app::after{display:none}
 .comm-panel{position:fixed;left:0;right:0;bottom:0;max-height:62vh;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:auto;box-shadow:0 -20px 40px #000a}
 .comm-head{display:flex;justify-content:space-between;align-items:center}.comm-panel ul{list-style:none;margin:0;padding:0;overflow:auto;max-height:26vh;display:grid;gap:4px;font-size:14px}.comm-panel li b{color:var(--accent)}.comm-panel li.none{color:var(--muted)}
 .comm-q{display:flex;gap:6px;flex-wrap:wrap}.comm-q button{min-height:34px;padding:4px 12px;font-size:13px}.comm-in{display:flex;gap:8px}.comm-in input{flex:1;min-width:0}
+/* wallet and shop */
+.coinpill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;z-index:40;display:flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px 4px 8px;border-radius:18px;background:#0e1127ee;border:1.5px solid var(--line);color:var(--amber);font:700 14px var(--display)}.coinpill svg{width:20px;height:20px}.coinpill b{color:var(--fg)}
+.vipdot{width:8px;height:8px;border-radius:50%;background:var(--amber)}.vipdot.silver{background:#c8d0ee}.vipdot.bronze{background:#d98a52}.vipdot.gold{background:var(--amber)}
+.shop{z-index:80;overflow:auto;padding:14px 16px calc(24px + env(safe-area-inset-bottom))}.bal{background:linear-gradient(135deg,#1a1f4e,#0e1127);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:6px 0 12px}
+.bal-n{display:flex;align-items:center;gap:8px;color:var(--amber)}.bal-n svg{width:28px;height:28px}.bal-n b{font:700 34px var(--display);color:var(--fg)}.bal-s{display:flex;gap:14px;color:var(--muted);font-size:13px;margin-top:2px}
+.bal-v{margin-top:8px;font:700 13px var(--display);padding:4px 10px;border-radius:10px;display:inline-block;background:#ffb54722;color:var(--amber)}.bal-v.silver{background:#c8d0ee22;color:#c8d0ee}.bal-v.bronze{background:#d98a5222;color:#d98a52}
+.tabs3{display:flex;gap:8px;margin-bottom:12px}.tabs3 button{flex:1}.tabs3 button.on{background:var(--accent);color:#04101f}
+.packs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pack{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:84px;padding:12px 14px;text-align:left}.pk-c{display:flex;align-items:center;gap:6px;font:700 20px var(--display);color:var(--amber)}.pk-c svg{width:22px;height:22px}.pk-p{color:var(--fg);font-weight:700}
+.vips{display:grid;gap:12px}.vip{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:16px;padding:14px}.vip.silver{border-left-color:#c8d0ee}.vip.bronze{border-left-color:#d98a52}.vip-h{display:flex;justify-content:space-between;align-items:baseline}.vip-h b{font:700 20px var(--display)}.vip-h span{color:var(--muted);font-size:13px}.vip ul{margin:8px 0;padding-left:18px;color:var(--fg);font-size:14px;display:grid;gap:3px}
+.pay{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}.pay h2{margin:0}.pay-a{font:700 30px var(--display);margin:0;color:var(--accent)}.pay-a small{font-size:14px;color:var(--muted)}.pay.ok h2{color:var(--lime)}
+.pay-f{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}.pay-f small{grid-column:1/3;color:var(--muted)}.pay-f code{word-break:break-all;font-size:12px;color:var(--fg)}
+.hist{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.hist li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}.hist small{display:block;color:var(--muted);font-size:11px}.plus{color:var(--lime)}.minus{color:var(--hot)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.kpis div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}.kpis small{color:var(--muted)}.kpis b{display:block;font:700 18px var(--display)}.notice-s{color:var(--amber)}
 </style>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -3035,7 +3048,7 @@ async function socChatPoll(first){const c=socChat,box=document.getElementById('c
  catch(x){const n=document.getElementById('chat-note');if(n&&socChat===c)n.textContent=x.message}}
 async function socSend(f){const c=socChat,input=f.querySelector('#chat-in'),text=input.value.trim(),note=document.getElementById('chat-note'),btn=f.querySelector('button');if(!c||!text)return;
  btn.disabled=true;note.textContent='';try{await rpc('send_message',{target:c.id,body:text});if(typeof dailyBump==='function')dailyBump();input.value='';await socChatPoll(false)}catch(x){note.textContent=amDead(x)?'Please log in again.':x.message}finally{btn.disabled=false;input.focus()}}
-function socCloseTop(){for(const id of['invpick','chat','pcard','inbox']){const e=document.getElementById(id);if(e){if(id==='chat'&&socChat){clearInterval(socChat.timer);socChat=null}if(id==='pcard')socCard=null;e.remove();if(view==='friends')socCountsLoad();return true}}return false}
+function socCloseTop(){for(const id of['invpick','chat','pcard','inbox','shop']){const e=document.getElementById(id);if(e){if(id==='chat'&&socChat){clearInterval(socChat.timer);socChat=null}if(id==='pcard')socCard=null;e.remove();if(view==='friends')socCountsLoad();return true}}return false}
 
 // ---- clicks ----
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||!amSession)return;const d=t.dataset;if(d.tabgo)socTab=d.tabgo;
@@ -3094,6 +3107,75 @@ async function socHome(){const box=document.getElementById('home-social');if(!bo
   box.innerHTML=inv.replace('<section class="notice">','<section class="invites">')+`<div class="sec"><h2>Friends online</h2><button class="more" data-view="friends">${on.length?on.length+' online':'All friends'}</button></div>`+(f.length?`<div class="pals">${pals}</div>`:`<div class="panel empty"><p>No friends yet. Find players by username or Player ID.</p><button data-view="friends" data-tabgo="find">Find players</button></div>`)
    +(a.length?`<div class="sec"><h2>Recent activity</h2></div><div class="feed">${a.slice(0,3).map(x=>`<button class="soc-who" data-open="${x.from_user}">${socFace(x.character)}<span><b>${safe(x.display_name)}</b><small>${text[x.kind]||''}, ${socTime(x.created_at)}</small></span></button>`).join('')}</div>`:'');socFaces(box)}
  catch(x){}}
+/*WALLET, SHOP, VIP (backend: supabase/migrations 005-007, edge function "shop")*/
+const WAL={w:null,vip:null,st:{sales_open:false,role:null},products:[],tab:'coins',order:null,timer:null,tx:[],orders:[],admin:null,adminOrders:[],msg:''};
+const wesc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const wnum=n=>Number(n||0).toLocaleString('en-US'),wusd=c=>'$'+(c/100).toFixed(2);
+const COIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 16l4-8 4 8M9.6 13h4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const TIERS={bronze:['Bronze',['VIP badge on your profile','Exclusive avatars','Premium profile customization','Monthly cosmetic reward']],silver:['Silver',['Everything in Bronze','Silver badge','More exclusive cosmetics','Premium room themes','No ads in menus and between games']],gold:['Gold',['Everything in Silver','Animated Gold badge','Exclusive character collections','Premium animations','Profile decorations','Monthly Gold package']]};
+const wRpc=n=>rpc(n);
+async function walLoad(){if(typeof amSession==='undefined'||!amSession)return;
+ try{const[w,v,s]=await Promise.all([wRpc('my_wallet'),wRpc('vip_status'),wRpc('shop_status')]);WAL.w=w;WAL.vip=v;WAL.st=s;walPill()}catch(e){}}
+async function walCatalog(){try{WAL.products=await amAuthed('/rest/v1/products?select=*&order=sort.asc')}catch(e){WAL.products=[]}}
+function walPill(){const app=document.getElementById('app');if(!app)return;let p=document.getElementById('coinpill');
+ if(!(typeof view!=='undefined'&&(view==='home'||view==='profile'))||!WAL.w){if(p)p.remove();return}
+ if(!p){p=document.createElement('button');p.id='coinpill';p.className='coinpill';p.dataset.shop='1';p.setAttribute('aria-label','Open wallet');document.body.append(p)}
+ const h=`${COIN}<b>${wnum(WAL.w.balance)}</b>${WAL.vip&&WAL.vip.active?`<i class="vipdot ${WAL.vip.tier}"></i>`:''}`;if(p.innerHTML!==h)p.innerHTML=h}
+function walSheet(){let e=document.getElementById('shop');if(!e){e=document.createElement('div');e.id='shop';e.className='soc-sheet shop';document.body.append(e)}return e}
+async function walOpen(tab){WAL.tab=tab||'coins';WAL.order=null;WAL.msg='';walPaint();await Promise.all([walLoad(),walCatalog()]);walPaint();walTabLoad()}
+function walTabLoad(){if(WAL.tab==='history')walHistory();if(WAL.tab==='admin')walAdmin()}
+async function walHistory(){try{[WAL.tx,WAL.orders]=await Promise.all([amAuthed('/rest/v1/coin_transactions?select=*&order=created_at.desc&limit=40'),amAuthed('/rest/v1/orders?select=*&order=created_at.desc&limit=20')]);walPaint()}catch(e){}}
+async function walAdmin(){try{[WAL.admin,WAL.adminOrders]=await Promise.all([wRpc('admin_overview'),wRpc('admin_orders')]);walPaint()}catch(e){WAL.msg='Admin data could not load.';walPaint()}}
+const pname=id=>(WAL.products.find(p=>p.id===id)||{}).name||id;
+function walCoinCard(p){return `<button class="pack" data-buy="${p.id}"><span class="pk-c">${COIN}${wnum(p.coins)}</span><span class="pk-p">${wusd(p.price_usd_cents)}</span></button>`}
+function walVipCard(t){const [name,perks]=TIERS[t],p=WAL.products.find(x=>x.tier===t);const cur=WAL.vip&&WAL.vip.active&&WAL.vip.tier===t;
+ return `<div class="vip ${t}"><div class="vip-h"><b>${name}</b><span>${p?wusd(p.price_usd_cents)+' / 30 days':''}</span></div><ul>${perks.map(x=>`<li>${wesc(x)}</li>`).join('')}</ul>${cur?`<p class="sys">Active until ${new Date(WAL.vip.ends_at).toLocaleDateString()}</p>`:''}<button class="play" data-buy="${p?p.id:''}" ${p?'':'disabled'}>${cur?'Add 30 days':'Get '+name}</button></div>`}
+function walOrderHtml(o){const left=Math.max(0,Math.round((new Date(o.expires_at)-Date.now())/1000));
+ if(o.status==='paid')return `<div class="pay ok"><h2>Payment received</h2><p>${wesc(pname(o.product_id))} added to your account.</p><button class="play" data-wal="close-order">Done</button></div>`;
+ if(o.status==='expired'||left===0&&o.status==='pending')return `<div class="pay"><h2>Order expired</h2><p>Start again to get a fresh price.</p><button data-wal="close-order">Back</button></div>`;
+ return `<div class="pay"><h2>Pay with TON</h2><p class="pay-a">${o.amount_ton.toFixed(4)} TON <small>${wusd(o.usd_cents)}</small></p>
+ <a class="play" href="${wesc(o.link)}" data-wal="open">Open Tonkeeper</a>
+ <p class="sys">Or send exactly that amount in TON to this address, and put this code in the comment. Without the code we cannot match your payment.</p>
+ <div class="pay-f"><small>Address</small><code>${wesc(o.treasury)}</code><button data-copy="${wesc(o.treasury)}">Copy</button></div>
+ <div class="pay-f"><small>Code (comment)</small><code>${wesc(o.memo)}</code><button data-copy="${wesc(o.memo)}">Copy</button></div>
+ <p class="sys" role="status">Waiting for the payment to appear on the TON network… ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} left</p><button data-wal="close-order">Cancel</button></div>`}
+function walBody(){const t=WAL.tab,w=WAL.w||{balance:0,earned:0,purchased:0};
+ if(WAL.order)return walOrderHtml(WAL.order);
+ const closed=!WAL.st.sales_open&&!WAL.st.role?'<p class="sys notice-s">Purchases open soon. Until then you earn coins by playing.</p>':!WAL.st.sales_open?'<p class="sys notice-s">Sales are closed to players. You can still test with your owner account.</p>':'';
+ let b='';
+ if(t==='coins')b=`${closed}<div class="packs">${WAL.products.filter(p=>p.kind==='coins').map(walCoinCard).join('')}</div><p class="sys">Coins can't be withdrawn or sent to other players, and they never give an advantage in a match. Payments are in TON and are confirmed on the TON network by our server.</p>`;
+ else if(t==='vip')b=`${closed}<div class="vips">${['bronze','silver','gold'].map(walVipCard).join('')}</div><p class="sys notice-s">Live today: the VIP badge and an ad-free app. Cosmetic items, avatars and themes in the lists arrive with the marketplace.</p><p class="sys">VIP never gives a competitive advantage. Each purchase adds 30 days and does not renew by itself.</p>`;
+ else if(t==='history')b=`<h3>Coins</h3><ul class="hist">${WAL.tx.map(x=>`<li><span>${wesc(x.source.replace('reward:','Reward: ').replace(/_/g,' '))}<small>${new Date(x.created_at).toLocaleString()}</small></span><b class="${x.coins>0?'plus':'minus'}">${x.coins>0?'+':''}${wnum(x.coins)}</b></li>`).join('')||'<li class="soc-empty">No coin activity yet.</li>'}</ul><h3>Purchases</h3><ul class="hist">${WAL.orders.map(o=>`<li><span>${wesc(pname(o.product_id))}<small>${new Date(o.created_at).toLocaleString()}</small></span><b>${wesc(o.status)}</b></li>`).join('')||'<li class="soc-empty">No purchases yet.</li>'}</ul>`;
+ else if(t==='admin'){const a=WAL.admin;b=!a?'<p class="soc-empty">Loading…</p>':`<div class="kpis">${[['Gross',wusd(a.gross_usd_cents)],['Coin sales',wusd(a.coin_sales_usd_cents)],['VIP sales',wusd(a.vip_sales_usd_cents)],['Paid orders',a.orders_paid],['Pending',a.orders_pending],['Refunded',a.orders_refunded],['Coins earned',wnum(a.coins_earned)],['Coins bought',wnum(a.coins_purchased)],['Coins spent',wnum(a.coins_spent)],['Coins held',wnum(a.coins_outstanding)],['Active VIP',a.vip_active]].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+  ${WAL.st.role==='owner'?`<button data-wal="sales" class="${WAL.st.sales_open?'on':''}">${WAL.st.sales_open?'Sales are open. Tap to close':'Sales are closed. Tap to open'}</button>`:''}<h3>Recent orders</h3><ul class="hist">${WAL.adminOrders.map(o=>`<li><span>${wesc(o.username||'?')} · ${wesc(pname(o.product_id))}<small>${new Date(o.created_at).toLocaleString()} · ${wesc(o.status)}</small></span>${o.status==='paid'&&['owner','finance'].includes(WAL.st.role)?`<button data-refund="${o.id}">Refund</button>`:`<b>${wusd(o.usd_cents)}</b>`}</li>`).join('')||'<li class="soc-empty">No orders yet.</li>'}</ul>`}
+ return b}
+function walPaint(){const e=walSheet(),w=WAL.w||{balance:0,earned:0,purchased:0},v=WAL.vip;const tabs=[['coins','Coins'],['vip','VIP'],['history','History']].concat(WAL.st.role?[['admin','Admin']]:[]);
+ const keep=e.querySelector('.shop-body')?.scrollTop||0;
+ e.innerHTML=`<header><button data-sheet="close">Back</button><b>Wallet</b><span></span></header>
+ <div class="bal"><div class="bal-n">${COIN}<b>${wnum(w.balance)}</b></div><div class="bal-s"><span>Earned ${wnum(w.earned)}</span><span>Bought ${wnum(w.purchased)}</span></div>${v&&v.active?`<div class="bal-v ${v.tier}">${wesc(TIERS[v.tier][0])} VIP until ${new Date(v.ends_at).toLocaleDateString()}</div>`:''}</div>
+ <div class="tabs3">${tabs.map(([k,n])=>`<button data-wtab="${k}" class="${WAL.tab===k?'on':''}">${n}</button>`).join('')}</div>
+ ${WAL.msg?`<p class="sys warn" role="alert">${wesc(WAL.msg)}</p>`:''}<div class="shop-body">${walBody()}</div>`;
+ e.querySelector('.shop-body').scrollTop=keep}
+async function walBuy(id){if(!id)return;WAL.msg='';try{const o=await amAuthed('/functions/v1/shop',{method:'POST',body:{action:'create',product:id}});WAL.order=o;walPaint();walWatch()}catch(e){WAL.msg=(e&&e.message)||'Could not start the payment.';walPaint()}}
+function walWatch(){clearInterval(WAL.timer);let n=0;WAL.timer=setInterval(async()=>{const o=WAL.order;if(!o||!document.getElementById('shop')){clearInterval(WAL.timer);return}
+ if(o.status==='paid'||new Date(o.expires_at)<Date.now()){if(o.status!=='paid')walPaint();clearInterval(WAL.timer);return}
+ if(++n%3===0||n===1)try{const r=await amAuthed('/functions/v1/shop',{method:'POST',body:{action:'check',order:o.order_id}});WAL.order=r;if(r.status==='paid'){clearInterval(WAL.timer);try{sfx&&sfx('win');confetti&&confetti()}catch(e){}walLoad().then(walPaint)}}catch(e){}
+ walPaint()},2000)}
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-shop],[data-buy],[data-wtab],[data-wal],[data-refund],[data-copy]');if(!t)return;
+ if(t.dataset.shop){walOpen('coins');return}
+ if(!document.getElementById('shop'))return;
+ if(t.dataset.wtab){WAL.tab=t.dataset.wtab;WAL.order=null;WAL.msg='';walPaint();walTabLoad()}
+ else if(t.dataset.buy)walBuy(t.dataset.buy);
+ else if(t.dataset.copy){try{await navigator.clipboard.writeText(t.dataset.copy);t.textContent='Copied'}catch(x){t.textContent='Select and copy'}}
+ else if(t.dataset.refund){if(t.dataset.sure!==t.dataset.refund){t.dataset.sure=t.dataset.refund;t.textContent='Tap again to refund';return}
+  try{const r=await rpc('admin_refund',{p_order:t.dataset.refund,p_note:'refunded from the app'});WAL.msg='Refund: '+r;await walAdmin();walLoad()}catch(x){WAL.msg=(x&&x.message)||'Refund failed';walPaint()}}
+ else if(t.dataset.wal==='close-order'){WAL.order=null;clearInterval(WAL.timer);walLoad().then(walPaint)}
+ else if(t.dataset.wal==='sales'){try{await rpc('admin_set_sales',{p_open:!WAL.st.sales_open});await walLoad();await walAdmin()}catch(x){WAL.msg='Could not change sales.';walPaint()}}
+ else if(t.dataset.wal==='open'){/* the ton:// link is handed to Tonkeeper by the app */}});
+// match rewards: coins come from the server's rules; the phone only reports that a match ended
+(function(){const r0=reward;let last=0;reward=n=>{r0(n);if(n>0&&typeof amSession!=='undefined'&&amSession&&Date.now()-last>20000){last=Date.now();
+ rpc('claim_reward',{p_rule:'match_complete',p_ref:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}).then(r=>{if(r&&r.granted)walLoad()}).catch(()=>{})}}})();
+setInterval(()=>{walPill()},800);setInterval(()=>{if(typeof amSession!=='undefined'&&amSession&&!document.hidden)walLoad()},45000);setTimeout(walLoad,2500);
 // The new look of the menus: home, games library, party and the profile statistics. Real data only.
 const GAME = {
   ludo:['Race four tokens home. Roll, capture and block.','#ffb547','Party table'], mafia:['Hidden roles. Talk, bluff and vote before dawn.','#ff4fa3','Pass the phone'],
