@@ -272,7 +272,7 @@ function arenaGame(el){const W=1600,H=900,WIN=10,R=Math.random;
   return{x:Math.abs(dx)>(see?200:30)||goal===item?Math.sign(dx)*.75:Math.sin(time*2+u.color.charCodeAt(2))*.6,up:dy<-40||(!see&&Math.sin(time+u.score)>0.3),fire:see&&d<520}}
  const burst=(x,y,c,n)=>{for(let i=0;i<n;i++){const a=R()*7,s=60+R()*260;Q.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.25+R()*.35,c})}};
  function hurt(u,dmg,by){if(u.dead||u.shield>0)return;u.hp-=dmg;burst(u.x,u.y,u.color,5);if(u===U[0]){shake=8;buzz(20)}if(u.hp<=0){u.dead=2.5;burst(u.x,u.y,u.color,30);if(by!==u){by.score++;feed.unshift({t:`${by.name} knocked out ${u.name}`,life:3})}if(by===U[0])sfx('good');if(by.score>=WIN)end()}}
- function end(){if(over)return;over=U.slice().sort((a,b)=>b.score-a.score)[0];sfx(over===U[0]?'win':'lose');if(over===U[0])reward(50)}
+ function end(){if(over)return;over=U.slice().sort((a,b)=>b.score-a.score)[0];sfx(over===U[0]?'win':'lose');if(over===U[0])reward(50);try{matchDone('fighter',over===U[0])}catch(e){}}
  function boom(b){burst(b.x,b.y,'#ffb020',40);shake=12;sfx('boom');for(const u of U){const d=Math.hypot(u.x-b.x,u.y-b.y);if(d<b.g.blast&&u!==b.by)hurt(u,b.g.dmg*(1-d/b.g.blast/2),b.by)}}
  function step(dt){for(const q of Q){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=500*dt;q.life-=dt}Q=Q.filter(q=>q.life>0);shake*=.86;feed.forEach(f=>f.life-=dt);feed=feed.filter(f=>f.life>0).slice(0,3);
   if(over)return;time-=dt;if(time<=0){time=0;return end()}
@@ -503,5 +503,5 @@ render();
 // sound on every in-game tap; celebrate when a status line announces a result
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#app button'))sfx('tap')});
 let lastResult='';new MutationObserver(()=>{const el=document.querySelector('.status,#status'),t=el?el.textContent:'';if(t===lastResult)return;lastResult=t;
- if(/wins|You win|You got it|All pairs|Checkmate/.test(t)){const lost=/Bot wins|Out of/.test(t);sfx(lost?'lose':'win');if(!lost){confetti();buzz(80);if(view==='ext')reward(25)}}}).observe($('app'),{childList:true,subtree:true,characterData:true});
+ if(/wins|You win|You got it|All pairs|Checkmate/.test(t)){const lost=/Bot wins|Out of/.test(t);sfx(lost?'lose':'win');if(!lost){confetti();buzz(80);if(view==='ext'){reward(25);try{matchDone('casual',true)}catch(e){}}}}}).observe($('app'),{childList:true,subtree:true,characterData:true});
 </script>

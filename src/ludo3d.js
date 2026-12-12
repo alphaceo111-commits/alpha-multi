@@ -129,7 +129,7 @@ function ludo3dGame(el){
    if(r.again){if(die!==6)sixes=0;msg+=msg.includes('rolled')?'. Roll again':', and rolls again'}else nextTurn();step='roll';hud();auto()},r.captured.length?760:220)}
  function finish(winner){phase='over';step='done';save();const ranking=seats.slice().sort((a,b)=>a===winner?-1:b===winner?1:LR.progress(t[b])-LR.progress(t[a]));
   const mine=net?(owner[winner]===net.seat?'w':'l'):opt.humans===1?(winner===humanSeats()[0]?'w':'l'):null;let gained=0;
-  if(mine){try{const r=JSON.parse(localStorage.getItem('am-ludo-record'))||{w:0,l:0,d:0};r[mine]++;localStorage.setItem('am-ludo-record',JSON.stringify(r))}catch(e){}gained=mine==='w'?60:10;reward(gained)}
+  if(mine){try{const r=JSON.parse(localStorage.getItem('am-ludo-record'))||{w:0,l:0,d:0};r[mine]++;localStorage.setItem('am-ludo-record',JSON.stringify(r))}catch(e){}gained=mine==='w'?60:10;reward(gained);try{matchDone('ludo',mine==='w')}catch(e){}}
   result={winner,ranking,gained,secs:Math.round((Date.now()-started)/1000)};sfx(mine==='l'?'lose':'win');if(mine!=='l')confetti();for(let k=0;k<4;k++)later(()=>burst((Math.random()-.5)*8,(Math.random()-.5)*8,LTHEMES[opt.theme].col[winner],40),k*350);cam.goal.phi=.75;hud()}
  const btn=(a,text,on,extra='')=>`<button data-l="${a}" class="${on?'on':''}" ${extra}>${text}</button>`;
  function badge(p){if(!seats.includes(p))return'<span></span>';const th=LTHEMES[opt.theme],home=t[p].filter(n=>n===56).length,active=turn===p&&phase==='play';

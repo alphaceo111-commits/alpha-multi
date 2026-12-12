@@ -87,7 +87,7 @@ function jarenaGame(el){
   if(opt.mode==='training'){const M=JAMAPS[opt.map];[1,3,4,5].forEach((s,i)=>players.push({name:`Target ${i+1}`,dummy:true,team:1,spot:M.spawns[s%M.spawns.length],look:{body:'#c9b27a',hat:'cap',skin:0}}))}
   else if(opt.mode!=='survival')for(let i=1;i<opt.n;i++)players.push(bot(i-1,md.teams?i%2:null));
   world=JA.create({mode:opt.mode,map:opt.map,players,difficulty:opt.diff});enter()}
- function finish(){screen='over';const w=world,p=w.p[ME],won=JA.won(w,p),xp=p.k*10+p.a*4+(p.caps||0)*25+(won?40:0)+(w.mode==='survival'?w.wave*10:0);reward(xp);
+ function finish(){screen='over';const w=world,p=w.p[ME],won=JA.won(w,p),xp=p.k*10+p.a*4+(p.caps||0)*25+(won?40:0)+(w.mode==='survival'?w.wave*10:0);reward(xp);try{matchDone('arena',won)}catch(e){}
   const r=record();if(w.mode!=='survival')r[!w.winner?'d':won?'w':'l']++;r.kills+=p.k;r.bestWave=Math.max(r.bestWave||0,w.wave||0);r.games=[{at:Date.now(),mode:w.mode,map:w.map,k:p.k,d:p.d,a:p.a,won},...r.games].slice(0,20);try{localStorage.setItem('am-arena-record',JSON.stringify(r))}catch(e){}
   result={won,xp};sheet=null;clearInput();resultHtml();sfx(won?'win':'lose');if(won)confetti()}
  function pause(on){if(screen!=='play')return;paused=on&&!net;sheet=on?'pause':null;clearInput();sheetHtml()}

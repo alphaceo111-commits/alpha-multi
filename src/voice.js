@@ -9,7 +9,7 @@ const COMM=(()=>{
  const R=()=>NET.active&&!NET.active.closed?NET.active:null;
  const others=r=>r.players.filter(p=>p.on&&p.id&&p.id!==r.id);
  const nameOf=(r,id)=>(r.players.find(p=>p.id===id)||{}).name||'Player';
- const QUICK=['Good luck!','Nice one!','GG','Rematch?'];
+ const quickList=()=>['Good luck!','Nice one!','GG','Rematch?'].concat((typeof WAL!=='undefined'&&WAL.cos&&WAL.cos.emote&&WAL.cos.emote.data&&WAL.cos.emote.data.phrases)||[]).slice(0,9);
  // ---- text ----
  NET.onChat=(n,x)=>{S.log.push([n,x]);if(S.log.length>40)S.log.shift();if(!S.open)S.unread++;S.toastAt=Date.now();S.toast=[n,x];draw()};
  // ---- voice ----
@@ -55,7 +55,7 @@ const COMM=(()=>{
   const toast=!S.open&&S.toast&&Date.now()-S.toastAt<4500?`<div class="comm-toast"><b>${esc(S.toast[0])}</b> ${esc(S.toast[1])}</div>`:'';
   const html=`<div class="comm-bar"><button class="comm-b${S.unread?' hot':''}" data-c="chat" aria-label="Chat">${CHAT}${S.unread?`<i>${S.unread}</i>`:''}</button><button class="comm-b mic${S.joined?' on':''}${S.held?' talk':''}" data-c="mic" aria-label="${S.joined?'Hold to talk':'Join voice chat'}">${MIC}</button></div>
    ${speaking.length?`<div class="comm-say">${speaking.map(esc).join(', ')} talking</div>`:''}${S.held?'<div class="comm-say me">You are talking</div>':''}${S.joined?'':'<div class="comm-hint">Tap the mic to join voice</div>'}${S.note?`<div class="comm-hint warn">${esc(S.note)}</div>`:''}${toast}
-   ${S.open?`<div class="comm-panel" role="dialog" aria-label="Room chat"><div class="comm-head"><b>Room chat</b><button data-c="close" aria-label="Close chat">Close</button></div><ul>${S.log.slice(-14).map(([n,x])=>`<li><b>${esc(n)}</b> ${esc(x)}</li>`).join('')||'<li class="none">No messages yet.</li>'}</ul><div class="comm-q">${QUICK.map(q=>`<button data-c="q" data-t="${esc(q)}">${esc(q)}</button>`).join('')}</div><div class="comm-in"><input maxlength="200" placeholder="Message the room" aria-label="Message the room"><button class="play" data-c="send">Send</button></div></div>`:''}`;
+   ${S.open?`<div class="comm-panel" role="dialog" aria-label="Room chat"><div class="comm-head"><b>Room chat</b><button data-c="close" aria-label="Close chat">Close</button></div><ul>${S.log.slice(-14).map(([n,x])=>`<li><b>${esc(n)}</b> ${esc(x)}</li>`).join('')||'<li class="none">No messages yet.</li>'}</ul><div class="comm-q">${quickList().map(q=>`<button data-c="q" data-t="${esc(q)}">${esc(q)}</button>`).join('')}</div><div class="comm-in"><input maxlength="200" placeholder="Message the room" aria-label="Message the room"><button class="play" data-c="send">Send</button></div></div>`:''}`;
   if(html===S.last)return;S.last=html;box.innerHTML=html;
   const i=box.querySelector('input');if(i){i.value=typed}
   const ul=box.querySelector('.comm-panel ul');if(ul)ul.scrollTop=ul.scrollHeight}

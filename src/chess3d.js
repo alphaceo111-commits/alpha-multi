@@ -120,7 +120,7 @@ function chess3dGame(el){
   if(worker){worker.onmessage=e=>answer(e.data);worker.onerror=ev=>{ev.preventDefault();worker=null;local()};worker.postMessage({s,d:depth})}else local()}
  function finish(winner,text){if(phase!=='play')return;phase='over';job++;thinking=false;sheet=null;sel=-1;mark();
   const mine=net?(winner==='d'?'d':winner===(myColour()?'w':'b')?'w':'l'):opt.foe==='ai'?(winner==='d'?'d':winner===opt.side?'w':'l'):null;let gained=0;
-  if(mine){try{const r=JSON.parse(localStorage.getItem('am-chess-record'))||{w:0,l:0,d:0};r[mine]++;localStorage.setItem('am-chess-record',JSON.stringify(r))}catch(e){}gained=mine==='w'?[0,40,70,110][opt.level]:mine==='d'?15:5;reward(gained)}
+  if(mine){try{const r=JSON.parse(localStorage.getItem('am-chess-record'))||{w:0,l:0,d:0};r[mine]++;localStorage.setItem('am-chess-record',JSON.stringify(r))}catch(e){}gained=mine==='w'?[0,40,70,110][opt.level]:mine==='d'?15:5;reward(gained);try{matchDone('chess',mine==='w')}catch(e){}}
   result={winner,text,mine,gained,secs:Math.round((Date.now()-started)/1000),moves:Math.ceil(sans.length/2),checks:sans.filter(x=>/[+#]/.test(x.n)).length};
   if(winner!=='d'){const k=pieces[st().b.indexOf(winner==='w'?'k':'K')];if(k&&/Checkmate/.test(text))tween(900,t=>{k.rotation.z=1.45*t*t;k.position.y=.2*t})}
   const from=cam.theta;cam.orbit=true;sfx(mine==='l'?'lose':'win');if(mine==='w'||(opt.foe==='two'&&winner!=='d'))confetti();ui.innerHTML='';later(()=>{if(phase==='over')hud()},1600)}

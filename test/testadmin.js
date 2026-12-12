@@ -1,0 +1,51 @@
+const {chromium}=require('playwright');const path=require('path');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+const ctx=await b.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true});
+const me={id:'u1',player_id:'AM7K2Q9',username:'me',display_name:'Me',character:{skin:1,hair:3,hairc:2,face:1,top:3,topc:4,legs:2,legsc:1,shoes:2,shoec:3,gear:0,gearc:0},xp:0,who_can_message:'everyone',show_activity:true};
+const p=await ctx.newPage();let fails=0;const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m);if(!c)fails++};p.on('pageerror',e=>{console.log('ERR',e.message);fails++});
+let dailyDone=false,bought=new Set(),paid=false,sales=true,calls=[];
+const CAT=[{id:'p_gear_visor',kind:'part',slot:'gear',value:3,name:'Visor',descr:'Glowing sport visor.',price:600,rarity:'rare',data:{}},{id:'frame_neon',kind:'frame',name:'Neon frame',descr:'Cyan glow.',price:40,rarity:'common',data:{style:'neon'}},{id:'theme_sunset',kind:'theme',name:'Sunset theme',descr:'Warm.',price:700,rarity:'rare',data:{accent:'#ff8a3d',accent2:'#ff4fa3'}},{id:'p_gear_crown',kind:'part',slot:'gear',value:5,name:'Crown',descr:'Gold VIP.',price:null,vip_tier:'gold',included:true,rarity:'legendary',data:{}}];
+const prods=[{id:'coins_500',kind:'coins',name:'500 coins',coins:500,price_usd_cents:99,sort:1},{id:'coins_1200',kind:'coins',name:'1200 coins',coins:1200,price_usd_cents:199,sort:2},{id:'vip_gold',kind:'vip',tier:'gold',name:'Gold VIP',price_usd_cents:999,sort:9},{id:'vip_silver',kind:'vip',tier:'silver',name:'Silver VIP',price_usd_cents:499,sort:8},{id:'vip_bronze',kind:'vip',tier:'bronze',name:'Bronze VIP',price_usd_cents:199,sort:7}];
+await p.route(/supabase\.co/,async r=>{const u=r.request().url(),m=r.request().method();const j=o=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(o)});
+ if(m==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'}});
+ calls.push(u.split('.co')[1]);
+ if(u.includes('rpc/my_wallet'))return j({balance:paid?1250:50,earned:50,purchased:paid?1200:0});
+ if(u.includes('rpc/vip_status'))return j({active:false});
+ if(u.includes('rpc/admin_overview'))return j({gross_usd_cents:99,coin_sales_usd_cents:99,vip_sales_usd_cents:0,orders_paid:1,orders_pending:0,orders_refunded:0,coins_earned:50,coins_purchased:500,coins_spent:10,coins_outstanding:540,vip_active:0});
+ if(u.includes('rpc/admin_orders'))return j([{id:'o1',username:'bob',product_id:'coins_500',status:'paid',usd_cents:99,created_at:new Date().toISOString()}]);
+ if(u.includes('rpc/admin_economy'))return j({players:21,items_bought:2,coins_spent_on_items:1000,daily_claims_today:1,matches_today:2,events_live:1,vip:{}});
+ if(u.includes('rpc/admin_items'))return j(CAT.map(i=>Object.assign({},i,{price_coins:i.price,active:true,owners:1,sold:1})));
+ if(u.includes('rpc/admin_events'))return j({events:[{id:'e1',title:'Chess cup',status:'live',players:3,prize_coins:1000,sponsor:'Acme',ends_at:new Date().toISOString()}],sponsors:[{id:'s1',name:'Acme'}]});
+ if(u.includes('rpc/admin_rules'))return j([{key:'match_complete',coins:10,daily_limit:10,active:true},{key:'rewarded_ad',coins:25,daily_limit:5,active:true}]);
+ if(u.includes('rpc/admin_audit'))return j([{id:1,action:'refund',at:new Date().toISOString(),detail:{order:'x'}}]);
+ if(u.includes('rpc/admin_find_user'))return j({id:'u2',username:'bob',display_name:'Bob',level:3,balance:120,tier:null,items:1});
+ if(u.includes('rpc/admin_save_item'))return j('saved');
+ if(u.includes('rpc/my_cosmetics'))return j({tier:null,frame:null,theme:null,emote:null});
+ if(u.includes('rpc/daily_status'))return j({can_claim:!dailyDone,streak:2,next_coins:40,claimed_coins:40});
+ if(u.includes('rpc/claim_daily')){dailyDone=true;return j({granted:true,coins:40,streak:3})}
+ if(u.includes('rpc/fix_character'))return j(me.character);
+ if(u.includes('rpc/catalog'))return j(CAT.map(i=>Object.assign({},i,{owned:bought.has(i.id),usable:bought.has(i.id)||i.included&&false,equipped:false})));
+ if(u.includes('rpc/buy_item')){const id=JSON.parse(r.request().postData()).p_item;bought.add(id);return j({balance:50})}
+ if(u.includes('rpc/missions'))return j([{id:'play3',title:'Play 3 matches',target:3,coins:30,progress:3,claimed:false},{id:'win1',title:'Win a match',target:1,coins:30,progress:0,claimed:false}]);
+ if(u.includes('rpc/achievements'))return j([{id:'first_match',title:'First match',descr:'Finish your first match.',target:1,coins:30,progress:1,claimed:false,item:null}]);
+ if(u.includes('rpc/vip_monthly_status'))return j({active:false});
+ if(u.includes('rpc/leaderboard'))return j({rows:[{rank:1,id:'u9',username:'zed',display_name:'Zed',character:me.character,value:12}],me:{rank:4,value:2}});
+ if(u.includes('rpc/events_list'))return j([{id:'e1',title:'Chess cup',descr:'Win games.',kind:'sponsored',game:'chess',starts_at:new Date().toISOString(),ends_at:new Date(Date.now()+864e5).toISOString(),prize_coins:1000,prize_item:'Flare frame',status:'live',max_players:50,sponsor:{name:'Acme',url:'https://example.com'},players:3,joined:false}]);
+ if(u.includes('rpc/join_event'))return j({joined:true});
+ if(u.includes('rpc/track_match'))return j({tracked:true,coins:10});
+ if(u.includes('rpc/shop_status'))return j({sales_open:sales,role:'owner'});
+ if(u.includes('/products'))return j(prods);
+ if(u.includes('/functions/v1/shop')){const body=JSON.parse(r.request().postData()||'{}');const o={order_id:'o1',status:paid?'paid':'pending',product_id:'coins_1200',amount_ton:2.5,usd_cents:199,memo:'AM-TEST12',treasury:'UQtreasury',link:'ton://transfer/UQtreasury?amount=1&text=AM-TEST12',expires_at:new Date(Date.now()+18e5).toISOString()};return j(o)}
+ if(u.includes('coin_transactions'))return j([{source:'reward:match_complete',coins:10,created_at:new Date().toISOString()}]);
+ if(u.includes('/orders'))return j([]);
+ if(u.includes('/rest/v1/profiles'))return j([me]);
+ if(u.includes('player_data'))return j([]);
+ return j([])});
+await p.addInitScript(m=>{localStorage.setItem('am-session',JSON.stringify({access:'a',refresh:'r',until:Date.now()+36e5,id:'u1',email:'m@x.com'}));localStorage.setItem('am-account',JSON.stringify(m))},me);
+await p.goto('file://'+path.resolve('index.html'));await p.waitForFunction(()=>!document.getElementById('splash'),null,{timeout:15000});await p.waitForTimeout(3500);
+await p.tap('#coinpill');await p.waitForTimeout(800);ok(await p.locator('[data-wtab=admin]').count()===1,'owner sees Admin tab');
+await p.tap('[data-wtab=admin]');await p.waitForTimeout(800);ok((await p.textContent('#shop')).includes('Coin sales are closed')||(await p.textContent('#shop')).includes('Coin sales are open'),'overview with sales switch');ok((await p.textContent('#shop')).includes('Spent on items'),'economy numbers shown');
+for(const [k,txt] of [['catalog','Visor'],['events','Create event'],['users','Find player'],['rules','match complete'],['audit','refund']]){await p.tap('[data-wal=atab][data-k='+k+']');await p.waitForTimeout(500);ok((await p.textContent('#shop')).includes(txt),'admin '+k+' renders');}
+await p.tap('[data-wal=atab][data-k=users]');await p.fill('#au-name','bob');await p.tap('[data-wal=finduser]');await p.waitForTimeout(400);ok((await p.textContent('#shop')).includes('Give coins'),'user lookup shows owner tools');await p.screenshot({path:'test-out/admin-users.png'});
+ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal scroll');
+console.log(fails?'FAILED':'ALL PASSED');await b.close();process.exit(fails?1:0)})();

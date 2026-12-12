@@ -126,7 +126,7 @@ function pool3dGame(el){
   if(s.over)return end();hud();turnStart();drain()}
  function end(){screen='over';phase='aim';const solo=s.game==='practice',mine=room?room.seat:0,won=solo?true:opt.foe==='two'?null:s.winner===mine;let delta=null;
   const r=record();if(!solo&&won!==null){r[won?'w':'l']++;if(!room){const foe={easy:800,normal:1100,hard:1400}[level],expect=1/(1+10**((foe-r.rating)/400));delta=Math.round(28*((won?1:0)-expect));r.rating+=delta}}r.potted+=s.potted[mine].filter(n=>n).length;r.games=[{at:Date.now(),game:s.game,won},...r.games].slice(0,20);try{localStorage.setItem('am-pool-record',JSON.stringify(r))}catch(e){}
-  result={won,delta};reward(solo?15:won?50:15);sfx(won===false?'lose':'win');if(won!==false)confetti();later(()=>{if(screen==='over')resultHtml()},700)}
+  result={won,delta};reward(solo?15:won?50:15);if(!solo)try{matchDone('pool',won===true)}catch(e){}sfx(won===false?'lose':'win');if(won!==false)confetti();later(()=>{if(screen==='over')resultHtml()},700)}
  // ---- touch ----
  const ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-R);
  function onTable(e){const r=dom.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},camera);const p=new THREE.Vector3();return ray.ray.intersectPlane(plane,p)?p:null}

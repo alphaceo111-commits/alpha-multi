@@ -246,7 +246,7 @@ function mafia3dGame(el){
  function countVote(){if(screen!=='vote')return;queue=[];const t=MX.resolveVote(s);MA.learn(s,m);screen='verdict';sel=null;
   if(t.out!==null){msg=`${t.out===0?'You are':s.p[t.out].name+' is'} voted out.${s.reveal?` ${t.out===0?'You':'They'} were ${article(s.p[t.out].role)}.`:''}`;later(()=>{fall(t.out,true);sfx('boom');buzz(80)},1300);cam.focus=t.out}else{msg=t.list.length?'The vote is tied. Nobody leaves.':'Nobody voted. Nobody leaves.'}
   chat.push({sys:`Vote ${s.log.filter(e=>e.time==='day').length}. ${msg}`});labels();save();hud();later(s.phase==='over'?finish:night,6000)}
- function finish(){screen='over';queue=[];cam.focus=null;const won=(you().role==='Mafia')===(s.winner==='Mafia'),sc=MX.scores(s),mvp=sc.indexOf(Math.max(...sc)),gained=won?70:20;reward(gained);
+ function finish(){screen='over';queue=[];cam.focus=null;const won=(you().role==='Mafia')===(s.winner==='Mafia'),sc=MX.scores(s),mvp=sc.indexOf(Math.max(...sc)),gained=won?70:20;reward(gained);try{matchDone('mafia',won)}catch(e){}
   let rec={w:0,l:0,d:0,games:[]};try{rec={...rec,...JSON.parse(localStorage.getItem('am-mafia-record'))}}catch(e){}rec[won?'w':'l']++;rec.games=[{at:Date.now(),role:you().role,won,rounds:s.round},...rec.games].slice(0,20);try{localStorage.setItem('am-mafia-record',JSON.stringify(rec))}catch(e){}
   result={won,mvp,gained,rec};save();labels();s.p.forEach((p,i)=>p.alive||fall(i,false));sfx(won?'win':'lose');if(won)confetti();hud()}
  // ---- screen ----
