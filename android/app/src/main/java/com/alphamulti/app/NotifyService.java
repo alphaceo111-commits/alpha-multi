@@ -22,7 +22,7 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Real remote notifications without Google Play Services: this service asks the Alpha Multi server for new
- * notifications every ~45 seconds using a per-device secret (no account token is stored on the phone).
+ * notifications every ~15 seconds using a per-device secret (no account token is stored on the phone).
  * The server decides what to send (preferences, blocks, duplicates); this only shows what it returns.
  */
 public class NotifyService extends Service {
@@ -78,7 +78,7 @@ public class NotifyService extends Service {
     }
 
     private void loop() {
-        long wait = 45000;
+        long wait = 15000;
         while (run) {
             try {
                 SharedPreferences p = prefs(this);
@@ -114,7 +114,7 @@ public class NotifyService extends Service {
                     show(it);
                 }
                 p.edit().putLong("cursor", cur).apply();
-                wait = 45000;
+                wait = 15000;
             } catch (Exception e) {
                 wait = Math.min(wait * 2, 300000);
             }
