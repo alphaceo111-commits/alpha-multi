@@ -50,11 +50,11 @@ jobs:
           if [ -n "$ALPHA_KS_B64" ]; then
             echo "$ALPHA_KS_B64" | base64 -d > "$RUNNER_TEMP/alpha-release.jks"
             export ALPHA_KEYSTORE="$RUNNER_TEMP/alpha-release.jks"
-            gradle -p android assembleRelease --no-daemon -Pvc=$vc -Pvn=$vn
+            gradle -p android assembleRelease --no-daemon --stacktrace -Pvc=$vc -Pvn=$vn
             cp android/app/build/outputs/apk/release/app-release.apk alpha-multi.apk
             echo "signed with the Alpha Multi release key, versionCode $vc, version $vn" > sign-info.txt
           else
-            gradle -p android assembleDebug --no-daemon -Pvc=$vc -Pvn=$vn
+            gradle -p android assembleDebug --no-daemon --stacktrace -Pvc=$vc -Pvn=$vn
             cp android/app/build/outputs/apk/debug/app-debug.apk alpha-multi.apk
             echo "signed with a THROWAWAY debug key (release key secrets are not set), versionCode $vc, version $vn" > sign-info.txt
           fi

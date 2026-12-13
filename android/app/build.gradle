@@ -1,5 +1,10 @@
 plugins { id "com.android.application" }
 
+// CI passes -Pvc and -Pvn so every build has a higher versionCode than the last one.
+def vcodeValue = (project.hasProperty("vc") ? project.property("vc").toString() : "2").toInteger()
+def vnameValue = project.hasProperty("vn") ? project.property("vn").toString() : "0.2.0"
+def ksPath = System.getenv("ALPHA_KEYSTORE")
+
 android {
     namespace "com.alphamulti.app"
     compileSdk 34
@@ -7,16 +12,14 @@ android {
         applicationId "com.alphamulti.app"
         minSdk 24
         targetSdk 34
-        // Every release must raise versionCode: CI passes it (-Pvc=...), so an update is always newer than the install.
-        versionCode (project.findProperty("vc") ?: "2").toInteger()
-        versionName (project.findProperty("vn") ?: "0.2.0")
+        versionCode = vcodeValue
+        versionName = vnameValue
     }
-    signingConfigs {
-        // The release key lives only in CI secrets. Without it the build is signed with a throwaway debug key and cannot update a real install.
-        release {
-            def ks = System.getenv("ALPHA_KEYSTORE")
-            if (ks) {
-                storeFile file(ks)
+    // The release key lives only in CI secrets; without it only the throwaway debug build is produced.
+    if (ksPath) {
+        signingConfigs {
+            release {
+                storeFile file(ksPath)
                 storePassword System.getenv("ALPHA_KS_PASS")
                 keyAlias System.getenv("ALPHA_KEY_ALIAS")
                 keyPassword System.getenv("ALPHA_KEY_PASS")
@@ -25,8 +28,7 @@ android {
     }
     buildTypes {
         release {
-            if (System.getenv("ALPHA_KEYSTORE")) signingConfig signingConfigs.release
-            else signingConfig signingConfigs.debug
+            if (ksPath) signingConfig signingConfigs.release
             minifyEnabled false
         }
     }

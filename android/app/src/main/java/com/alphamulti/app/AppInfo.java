@@ -22,7 +22,7 @@ public class AppInfo {
     public int code() {
         try {
             PackageInfo p = act.getPackageManager().getPackageInfo(act.getPackageName(), 0);
-            return (int) p.getLongVersionCode();
+            return android.os.Build.VERSION.SDK_INT >= 28 ? (int) p.getLongVersionCode() : p.versionCode;
         } catch (Exception e) {
             return 0;
         }
