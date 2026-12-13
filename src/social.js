@@ -90,7 +90,7 @@ async function socChatPoll(first){const c=socChat,box=document.getElementById('c
  catch(x){const n=document.getElementById('chat-note');if(n&&socChat===c)n.textContent=x.message}}
 async function socSend(f){const c=socChat,input=f.querySelector('#chat-in'),text=input.value.trim(),note=document.getElementById('chat-note'),btn=f.querySelector('button');if(!c||!text)return;
  btn.disabled=true;note.textContent='';try{await rpc('send_message',{target:c.id,body:text});if(typeof dailyBump==='function')dailyBump();input.value='';await socChatPoll(false)}catch(x){note.textContent=amDead(x)?'Please log in again.':x.message}finally{btn.disabled=false;input.focus()}}
-function socCloseTop(){for(const id of['invpick','chat','pcard','inbox','shop']){const e=document.getElementById(id);if(e){if(id==='chat'&&socChat){clearInterval(socChat.timer);socChat=null}if(id==='pcard')socCard=null;e.remove();if(view==='friends')socCountsLoad();return true}}return false}
+function socCloseTop(){for(const id of['invpick','chat','pcard','inbox','ntfs','shop']){const e=document.getElementById(id);if(e){if(id==='chat'&&socChat){clearInterval(socChat.timer);socChat=null}if(id==='pcard')socCard=null;e.remove();if(view==='friends')socCountsLoad();return true}}return false}
 
 // ---- clicks ----
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||!amSession)return;const d=t.dataset;if(d.tabgo)socTab=d.tabgo;

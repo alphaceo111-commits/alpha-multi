@@ -37,7 +37,7 @@ async function amPush(){if(!amSession||!amUser)return;const keys=amSnapshot(),pr
 async function amSync(){const rows=await amAuthed('/rest/v1/player_data?select=data'),remote=(rows[0]||{}).data||{},mark=amGet('am-sync')||{};
  if(remote.keys&&(mark.id!==amSession.id||remote.at>mark.at)){amApply(remote.keys);amPut('am-sync',{id:amSession.id,at:remote.at,print:JSON.stringify(amSnapshot())})}else await amPush()}
 function amForget(){amSession=amUser=null;for(const k of['am-session','am-account','am-sync','am-name','am-hue','am-portrait'])amRaw(k,null);amApply({});amPortrait='';playerName='Player';playerHue=210}
-async function amSignOut(){try{await amPush()}catch(e){}try{await amCall('/auth/v1/logout?scope=local',{method:'POST',token:amSession.access})}catch(e){}amForget();view='home';render();amGate('login','')}
+async function amSignOut(){try{await amPush()}catch(e){}try{if(typeof ntfLogout==='function')await ntfLogout()}catch(e){}try{await amCall('/auth/v1/logout?scope=local',{method:'POST',token:amSession.access})}catch(e){}amForget();view='home';render();amGate('login','')}
 setInterval(()=>{amPush().catch(()=>{})},30000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)amPush().catch(()=>{})});
 

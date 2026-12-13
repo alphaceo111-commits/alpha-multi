@@ -27,6 +27,32 @@ public class MainActivity extends Activity {
     private AlphaNet net;
     private PermissionRequest pendingMic;
     private static final int MIC_CODE = 77;
+    static volatile boolean visible;
+    static volatile String pendingRoute;
+    private static MainActivity instance;
+
+    /** Hands a notification to the page while the app is open. Returns false if the page cannot take it. */
+    static boolean deliver(org.json.JSONObject it) {
+        final MainActivity a = instance;
+        if (a == null || a.web == null) return false;
+        final String js = "typeof ntfIn==='function'&&ntfIn([" + it.toString().replace("\u2028", " ").replace("\u2029", " ") + "])";
+        a.runOnUiThread(() -> a.web.evaluateJavascript(js, null));
+        return true;
+    }
+
+    private void route(Intent i) {
+        if (i == null || i.getStringExtra("route") == null) return;
+        pendingRoute = i.getStringExtra("route");
+        i.removeExtra("route");
+        if (web != null) web.evaluateJavascript("typeof ntfOpen==='function'&&ntfOpen(AlphaNotify.takeRoute())", null);
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        route(i);
+    }
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -46,6 +72,10 @@ public class MainActivity extends Activity {
         net = new AlphaNet(this, web);
         web.addJavascriptInterface(net, "AlphaNet");
         web.addJavascriptInterface(new AppInfo(this), "AppInfo");
+        web.addJavascriptInterface(new AlphaNotify(this), "AlphaNotify");
+        instance = this;
+        NotifyService.channels(this);
+        if (getIntent() != null && getIntent().getStringExtra("route") != null) pendingRoute = getIntent().getStringExtra("route");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -117,16 +147,19 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         web.onPause();
+        visible = false;
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         web.onResume();
+        visible = true;
     }
 
     @Override
     protected void onDestroy() {
+        if (instance == this) instance = null;
         net.shutdown();
         web.destroy();
         super.onDestroy();

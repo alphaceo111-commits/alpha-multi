@@ -181,3 +181,14 @@ body.playing #app::after{display:none}
 .upd-card{background:linear-gradient(180deg,#14183a,#0b0e22);border:1px solid var(--line);border-radius:22px;padding:20px;max-width:420px;width:100%;display:grid;gap:10px;box-shadow:0 20px 60px #000a}.upd-card h2{margin:0;font:700 22px var(--display)}.upd-card h3{margin:4px 0 0;font:700 15px var(--display)}
 .upd-mark{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 0 24px #2de2ff55}.upd-lead{margin:0;color:var(--fg)}.upd-v{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}.upd-v div{background:#ffffff0d;border-radius:12px;padding:8px 10px}.upd-v dt{color:var(--muted);font-size:12px}.upd-v dd{margin:0;font-weight:700}
 .upd-n{margin:0;padding-left:18px;display:grid;gap:3px;font-size:14px;max-height:30vh;overflow:auto}.upd-b{display:grid;gap:8px}.upd-pre{margin:0;color:var(--amber);font-weight:700}.upd-help{word-break:break-all;color:var(--amber);margin:0}
+/* notifications */
+label.ntf-row{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.ntf-row span{display:flex;flex-direction:column;min-width:0}.ntf-row small,.ntf-hint{color:var(--muted,#9aa3b8);font-size:12px}
+.ntf-row input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.ntf-msg{color:var(--accent);font-size:13px}
+.ntf-item{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid transparent}
+.ntf-item.unread{border-color:var(--accent)}.ntf-item span{font-size:13px;color:#cfd6e6}.ntf-item small{opacity:.6;font-size:11px}
+#ntoast{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.ntoast-i{pointer-events:auto;display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;background:#12142080;backdrop-filter:blur(14px);border:1px solid var(--accent);color:#fff;box-shadow:0 8px 30px #0008}
+.ntoast-i span{font-size:13px;opacity:.85}
+#ntf-card label.ntf-row{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important}#ntf-card label.ntf-row input{margin:0!important;flex:none}
