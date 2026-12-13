@@ -50,6 +50,8 @@ function amProfileHtml(record){const u=amUser||{display_name:playerName,username
  <h2>Account</h2><label for="am-name">Display name</label><input id="am-name" maxlength="24" value="${safe(u.display_name)}"><button data-am="save-name">Save name</button><p class="am-small">Signed in as ${safe(amSession?amSession.email:'')}</p>
  <h2>Privacy</h2><label for="am-msg">Who can message me</label><select id="am-msg" data-priv="who_can_message">${[['everyone','Everyone'],['friends','Friends only'],['nobody','Nobody']].map(([v,t])=>`<option value="${v}" ${(u.who_can_message||'everyone')===v?'selected':''}>${t}</option>`).join('')}</select><label class="am-check"><input type="checkbox" data-priv="show_activity" ${u.show_activity===false?'':'checked'}> Show what I am playing to others</label>
  <label for="am-newpass">New password</label><input id="am-newpass" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"><button data-am="password">Change password</button>
+ ${typeof ntfCardHtml==='function'?ntfCardHtml():''}
+ ${typeof updCardHtml==='function'?updCardHtml():''}
  <div class="row"><button data-am="logout">Log out</button><button data-am="delete" class="am-danger">Delete account</button></div>`}
 const amSay=t=>{amNote=t;const n=document.querySelector('.am-note');if(n){n.textContent=t;n.scrollIntoView({block:'nearest'})}};
 let amSure=0;

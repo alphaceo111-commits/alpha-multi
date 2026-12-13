@@ -39,13 +39,30 @@ jobs:
         continue-on-error: true
         run: node test/testserver.js
       - name: Build the APK
-        run: gradle -p android assembleDebug --no-daemon
-      - name: Name the APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk alpha-multi.apk
+        env:
+          ALPHA_KS_B64: ${{ secrets.ALPHA_KEYSTORE_B64 }}
+          ALPHA_KS_PASS: ${{ secrets.ALPHA_KS_PASS }}
+          ALPHA_KEY_ALIAS: ${{ secrets.ALPHA_KEY_ALIAS }}
+          ALPHA_KEY_PASS: ${{ secrets.ALPHA_KEY_PASS }}
+        run: |
+          # versionCode rises with every CI run, so each build is newer than the last one
+          vc=$((100 + GITHUB_RUN_NUMBER)); vn="1.0.$GITHUB_RUN_NUMBER"
+          if [ -n "$ALPHA_KS_B64" ]; then
+            echo "$ALPHA_KS_B64" | base64 -d > "$RUNNER_TEMP/alpha-release.jks"
+            export ALPHA_KEYSTORE="$RUNNER_TEMP/alpha-release.jks"
+            gradle -p android assembleRelease --no-daemon -Pvc=$vc -Pvn=$vn
+            cp android/app/build/outputs/apk/release/app-release.apk alpha-multi.apk
+            echo "signed with the Alpha Multi release key, versionCode $vc, version $vn" > sign-info.txt
+          else
+            gradle -p android assembleDebug --no-daemon -Pvc=$vc -Pvn=$vn
+            cp android/app/build/outputs/apk/debug/app-debug.apk alpha-multi.apk
+            echo "signed with a THROWAWAY debug key (release key secrets are not set), versionCode $vc, version $vn" > sign-info.txt
+          fi
+          cat sign-info.txt
       - name: Publish the built APK right away
         env:
           GH_TOKEN: ${{ github.token }}
-        run: mkdir -p test-out && echo "APK built from $GITHUB_SHA" > test-out/build.txt && ./test/publish-results.sh
+        run: mkdir -p test-out && { echo "APK built from $GITHUB_SHA"; cat sign-info.txt; } > test-out/build.txt && ./test/publish-results.sh
       - uses: actions/upload-artifact@v4
         with:
           name: alpha-multi-apk

@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         net = new AlphaNet(this, web);
         web.addJavascriptInterface(net, "AlphaNet");
+        web.addJavascriptInterface(new AppInfo(this), "AppInfo");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
