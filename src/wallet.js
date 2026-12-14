@@ -6,7 +6,7 @@ const COIN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" 
 const TIERS={bronze:['Bronze',['VIP badge on your player card','Bronze avatar frame','Exclusive styles: Mohawk, Racer suit, Hi-tops','Every month: 250 coins and the Ember frame']],
  silver:['Silver',['Everything in Bronze','Silver avatar frame','Exclusive styles: Wings, Armor top, Armor legs','Aurora app theme and Pro quick-chat phrases','Every month: 600 coins and the Lime theme']],
  gold:['Gold',['Everything in Silver','Animated Gold avatar frame','Exclusive collection: Crown and Royal robe','Royal app theme and Royal quick-chat phrases','Every month: 1,500 coins and the Flare frame']]};
-const KINDS=[['all','All'],['part','Character'],['frame','Frames'],['theme','Themes'],['emote','Phrases']];
+const KINDS=[['all','All'],['part','Character'],['frame','Frames'],['theme','Themes'],['emote','Phrases'],['hero','Heroes']];
 const call=(n,b)=>rpc(n,b);
 const wTrim=x=>String(x==null?'':x).trim();
 function walToast(m){let t=document.getElementById('wtoast');if(!t){t=document.createElement('div');t.id='wtoast';t.setAttribute('role','status');document.body.append(t)}t.textContent=m;t.className='on';clearTimeout(walToast.t);walToast.t=setTimeout(()=>t.className='',2600)}
@@ -27,13 +27,14 @@ async function walAdminLoad(){const t=WAL.aTab,r=WAL.st.role;try{await walCatalo
 async function walOpen(tab){WAL.tab=tab||WAL.tab||'shop';WAL.order=null;WAL.prev=null;WAL.msg='';walPaint();await walLoad();walPaint();await walTabLoad();walPaint()}
 async function walTabLoad(){const f=needTab[WAL.tab];if(f)await f()}
 // ---------- cosmetics applied everywhere ----------
-function walApply(){const r=document.documentElement.style,th=WAL.cos&&WAL.cos.theme;
+function walApply(){const r=document.documentElement.style,th=WAL.cos&&WAL.cos.theme;const hk=amHeroKey(WAL.cos&&WAL.cos.hero);if(hk!==(WAL._hk||'')){WAL._hk=hk;try{amMakePortrait();if(view==='profile'&&!document.getElementById('editor'))render()}catch(e){}}
  if(th&&th.data){r.setProperty('--accent',th.data.accent);r.setProperty('--accent2',th.data.accent2);r.setProperty('--win',th.data.accent)}else{r.removeProperty('--accent');r.removeProperty('--accent2');r.removeProperty('--win')}}
 const frameStyle=id=>{const i=WAL.cat.find(x=>x.id===id);return i&&i.data&&i.data.style||({frame_neon:'neon',frame_flame:'flame',frame_bronze:'bronze',frame_silver:'silver',frame_gold:'gold',frame_ember:'flame',frame_flare:'gold'})[id]||''};
 function walFrames(){const fr=WAL.cos&&WAL.cos.frame?frameStyle(WAL.cos.frame):'';for(const e of document.querySelectorAll('.hex.am-face'))if((e.dataset.fr||'')!==fr){if(fr)e.dataset.fr=fr;else delete e.dataset.fr}}
 // player cards show the other player's frame and VIP badge
 async function walCard(){const e=document.getElementById('pcard');if(!e)return;const f=e.querySelector('.soc-card .face.big');if(!f||f.dataset.cosdone===e.dataset.id)return;f.dataset.cosdone=e.dataset.id||'x';
  try{const r=await call('public_cosmetics',{p_ids:[e.dataset.id]}),c=r&&r[0];if(!c)return;const st=c.frame?frameStyle(c.frame):'';if(st)f.dataset.fr=st;
+  const hk=amHeroKey(c.hero);if(hk){try{f.innerHTML=`<img src="${amShot(Object.assign({},JSON.parse(f.dataset.ch||'{}'),{hero:hk}),'head',.3)}" alt="">`}catch(z){}}
   if(c.tier&&!e.querySelector('.vipbadge')){const h=e.querySelector('.soc-card h1');if(h)h.insertAdjacentHTML('afterend',`<span class="vipbadge ${c.tier}">${TIERS[c.tier][0]} VIP</span>`)}}catch(x){}}
 function walPill(){const app=document.getElementById('app');if(!app)return;let p=document.getElementById('coinpill');
  if(!(typeof view!=='undefined'&&(view==='home'||view==='profile'))||!WAL.w){if(p)p.remove();return}
@@ -43,6 +44,7 @@ function walSheet(){let e=document.getElementById('shop');if(!e){e=document.crea
 // ---------- item pictures ----------
 function walPic(i){const big=arguments[1];
  if(i.kind==='part'){try{const c=Object.assign({},amUser&&amUser.character||{}),cat=AM_CAT.find(x=>x.id===i.slot);c[i.slot]=i.value;const it=cat.items[i.value];return `<img class="ipic" alt="" src="${amShot(c,cat.shot||'head',it&&it[2]==='back'?3.14:.35)}">`}catch(e){return '<span class="ipic"></span>'}}
+ if(i.kind==='hero'){try{const k=amHeroKey(i.id);return `<img class="ipic hero-pic" alt="" src="${amShot(Object.assign({},amUser&&amUser.character||{},{hero:k}),'full',arguments[2]||.35)}">`}catch(e){return '<span class="ipic"></span>'}}
  if(i.kind==='frame')return `<span class="ipic fr-demo"><span class="hex am-face" data-fr="${wesc(i.data.style)}">${amPortrait?`<img src="${amPortrait}" alt="">`:''}</span></span>`;
  if(i.kind==='theme')return `<span class="ipic th-demo" style="background:linear-gradient(135deg,${wesc(i.data.accent)},${wesc(i.data.accent2)})"></span>`;
  return `<span class="ipic em-demo">${(i.data.phrases||[]).slice(0,big?5:2).map(p=>`<i>${wesc(p)}</i>`).join('')}</span>`}
@@ -68,8 +70,8 @@ function walOrderHtml(o){const left=Math.max(0,Math.round((new Date(o.expires_at
  <p class="sys" role="status">Waiting for the payment to appear on the TON network… ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} left</p><button data-wal="close-order">Cancel</button></div>`}
 const notice=()=>!WAL.st.sales_open&&!WAL.st.role?'<p class="sys notice-s">Buying coins opens soon. Until then you earn coins by playing, and you can spend them in the Shop.</p>':!WAL.st.sales_open?'<p class="sys notice-s">Coin sales are closed to players. You can still test with your owner account.</p>':'';
 function walPreview(){const i=WAL.cat.find(x=>x.id===WAL.prev);if(!i)return '';
- const turn=i.kind==='part'?`<button data-wal="turn" data-item="${i.id}">Turn</button>`:'';
- return `<div class="prev" role="dialog" aria-label="Preview"><div class="prev-in"><div class="prev-pic">${walPic(i,1)}</div><h2>${wesc(i.name)}</h2><p class="sys">${wesc(i.descr)}</p><p class="rar r-${i.rarity}">${i.rarity}${i.vip_tier?' · VIP '+TIERS[i.vip_tier][0]:''}</p><div class="prev-b">${walItemBtn(i)}<button data-wal="closeprev">Close</button></div></div></div>`}
+ const turn=(i.kind==='part'||i.kind==='hero')?`<button data-wal="turn" data-item="${i.id}">Turn</button>`:'';
+ return `<div class="prev" role="dialog" aria-label="Preview"><div class="prev-in"><div class="prev-pic">${walPic(i,1,WAL.turn?3.14:.35)}</div><h2>${wesc(i.name)}</h2><p class="sys">${wesc(i.descr)}</p><p class="rar r-${i.rarity}">${i.rarity}${i.vip_tier?' · VIP '+TIERS[i.vip_tier][0]:''}</p><div class="prev-b">${turn}${walItemBtn(i)}<button data-wal="closeprev">Close</button></div></div></div>`}
 function walBody(){const t=WAL.tab;let b='';
  if(WAL.order)return walOrderHtml(WAL.order);
  if(t==='shop'){const list=WAL.cat.filter(i=>WAL.filter==='all'||i.kind===WAL.filter);
@@ -145,6 +147,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
  else if(a==='filter'){WAL.filter=d.k;walPaint()}
  else if(a==='preview'){WAL.prev=d.item;walPaint()}else if(a==='closeprev'){WAL.prev=null;walPaint()}
  else if(a==='buy'){const i=itemOf(d.item);walRun(()=>call('buy_item',{p_item:d.item}),'Bought '+(i?i.name:'item'))}
+ else if(a==='turn'){WAL.turn=!WAL.turn;walPaint()}
  else if(a==='equip'||a==='unequip'){const i=itemOf(d.item);if(!i)return;
   walRun(async()=>{if(i.kind==='part')await walSaveCharacter(i.slot,a==='equip'?i.value:(amDefault()[i.slot]||0));else{WAL.cos=await call('equip_item',{p_slot:i.kind,p_item:a==='equip'?i.id:null});walApply()}await walCatalog()},a==='equip'?'Equipped':'Removed')}
  else if(a==='daily')walRun(()=>call('claim_daily'),r=>r.granted?`+${r.coins} coins, streak ${r.streak}`:r.reason)

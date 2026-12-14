@@ -1,0 +1,26 @@
+const {chromium}=require('playwright');const path=require('path');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+const ctx=await b.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true});
+const me={id:'u1',player_id:'AM7K2Q9',username:'me',display_name:'Me',character:{skin:1,hair:3,hairc:2,face:1,top:3,topc:4,legs:2,legsc:1,shoes:2,shoec:3,gear:0,gearc:0},xp:0};
+const other={id:'u2',player_id:'AM1',username:'sam',display_name:'Sam',character:{skin:2,hair:1,hairc:0,face:0,top:0,topc:2,legs:0,legsc:6,shoes:0,shoec:5,gear:0,gearc:0},xp:0,who_can_message:'everyone',show_activity:true};
+const p=await ctx.newPage();let fails=0;const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m);if(!c)fails++};p.on('pageerror',e=>{console.log('ERR',e.message);fails++});
+await p.route(/supabase\.co/,async r=>{const req=r.request(),u=req.url(),m=req.method();const j=o=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(o)});
+ if(m==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'}});
+ const n=(u.match(/rpc\/(\w+)/)||[])[1];
+ if(n==='my_cosmetics')return j({tier:null,frame:null,theme:null,emote:null,hero:'hero_aegis'});
+ if(n==='public_cosmetics')return j([{id:'u2',tier:null,frame:null,hero:'hero_cyberwolf'}]);
+ if(n==='my_wallet')return j({balance:0,earned:0,purchased:0});if(n==='vip_status')return j({active:false});if(n==='shop_status')return j({sales_open:false,role:null});if(n==='daily_status')return j({can_claim:false});if(n==='catalog')return j([]);
+ if(n==='profile_of'||u.includes('rpc/get_profile'))return j(other);if(u.includes('/profiles'))return j([me]);return j([])});
+await p.addInitScript(m=>{localStorage.setItem('am-session',JSON.stringify({access:'a',refresh:'r',until:Date.now()+36e5,id:'u1',email:'m@x.com'}));localStorage.setItem('am-account',JSON.stringify(m))},me);
+await p.goto('file://'+path.resolve('index.html'));await p.waitForTimeout(5000);
+const r=await p.evaluate(()=>{const mine=amFighterLook(amMyLook()),plain=amFighterLook(amUser.character);const cv=document.createElement('canvas');cv.width=cv.height=160;const g=cv.getContext('2d');const draw=l=>{g.clearRect(0,0,160,160);jaFighter(g,{x:80,y:130,look:l,ground:true,face:1,id:1},0.5);return cv.toDataURL()};
+ const a=draw(plain),h=draw(mine),w=draw(amFighterLook({...amUser.character,hero:'shadow'}));
+ const box=document.createElement('div');box.id='fs';box.style.cssText='position:fixed;inset:0;z-index:99999;background:#1b2036;display:flex;gap:8px;align-items:end';for(const u of [a,h,w]){const i=new Image();i.src=u;i.style.width='110px';box.append(i)}document.body.append(box);
+ return{hero:mine.body!==plain.body&&mine.aura&&mine.trim,distinct:new Set([a,h,w]).size,mineBody:mine.body}});
+ok(r.hero,'arena fighter look wears the equipped hero colours and aura ('+r.mineBody+')');ok(r.distinct===3,'arena fighter drawing differs for plain, Aegis and Shadow (aura and cape draw without errors)');
+await p.screenshot({path:'test-out/heroes-arena.png',clip:{x:0,y:0,width:360,height:170}});await p.evaluate(()=>document.getElementById('fs').remove());
+// another player's card shows their hero
+await p.evaluate(o=>{view='friends';render()},other);await p.waitForTimeout(600);
+const card=await p.evaluate(async o=>{const e=document.createElement('div');e.id='pcard';e.dataset.id='u2';e.className='soc-sheet';e.innerHTML='<div class="soc-card"><span class="face big" data-ch=\''+JSON.stringify(o.character)+'\'></span><h1>Sam</h1></div>';document.body.append(e);socFaces(e);const before=e.querySelector('.face img')&&e.querySelector('.face img').src;await new Promise(r=>setTimeout(r,1800));const after=e.querySelector('.face img')&&e.querySelector('.face img').src;return{before:!!before,changed:before!==after}},other);
+ok(card.before&&card.changed,"another player's profile card switches to the hero they wear");
+console.log(fails?'FAILED':'ALL PASSED');await b.close();process.exit(fails?1:0)})();

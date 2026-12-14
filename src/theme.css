@@ -192,3 +192,5 @@ label.ntf-row{display:flex;flex-direction:row;align-items:center;justify-content
 .ntoast-i{pointer-events:auto;display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;background:#12142080;backdrop-filter:blur(14px);border:1px solid var(--accent);color:#fff;box-shadow:0 8px 30px #0008}
 .ntoast-i span{font-size:13px;opacity:.85}
 #ntf-card label.ntf-row{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important}#ntf-card label.ntf-row input{margin:0!important;flex:none}
+
+.icard.r-mythic{border-color:#ff4f6dcc;box-shadow:0 0 16px #ff4f6d44}.rar.r-mythic{color:#ff6b86}.rar.r-legendary{color:var(--amber)}.rar.r-epic{color:#b58bff}.rar.r-rare{color:#6aa6ff}

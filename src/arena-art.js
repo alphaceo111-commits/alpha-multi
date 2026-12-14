@@ -64,6 +64,8 @@ function jaFighter(g,p,t,o={}){const L=p.look||{},body=L.body||'#3f7be0',vest=o.
  if(o.fall!==undefined){const k=Math.min(1,o.fall*2.4);g.translate(o.dir*k*18,-Math.sin(k*Math.PI)*14);g.rotate(o.dir*k*Math.PI/2);g.globalAlpha=Math.max(0,1-(o.fall-1.4))}
  if(win)g.translate(0,-Math.abs(Math.sin(t*6))*12);if(emote)g.translate(Math.sin(t*9)*4,-Math.abs(Math.sin(t*9))*5);
  const f=p.face||1;g.scale(f,1);if(air&&o.fall===undefined)g.rotate(Math.max(-.16,Math.min(.16,(p.vx||0)*f/1700)));
+ if(L.aura){const gr=g.createRadialGradient(0,-30,4,0,-30,38);gr.addColorStop(0,L.aura+'66');gr.addColorStop(1,L.aura+'00');g.fillStyle=gr;g.beginPath();g.arc(0,-30,38,0,7);g.fill()}
+ if(L.cape){g.fillStyle=L.cape;g.beginPath();g.moveTo(-5,-42);g.lineTo(-21+Math.sin(t*3)*2,-9);g.lineTo(-3,-13);g.closePath();g.fill()}
  const line=(x0,y0,x1,y1,x2,y2,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.lineTo(x2,y2);g.stroke()};
  for(const[side,col]of[[-1,'#232735'],[1,'#343a4d']]){const ph=run+(side>0?Math.PI:0);let kx=side*4,ky=-11,fx=side*6,fy=-1;
   if(moving){kx=Math.sin(ph)*8;ky=-12-Math.max(0,Math.cos(ph))*4;fx=Math.sin(ph)*13-3;fy=-1-Math.max(0,Math.cos(ph))*9}

@@ -14,14 +14,15 @@ const AM_SIZE={};for(const c of AM_CAT){if(c.key)AM_SIZE[c.key]=c.items.length;i
 const amDefault=()=>({skin:2,hair:0,hairc:0,face:0,top:0,topc:3,legs:0,legsc:6,shoes:0,shoec:5,gear:0,gearc:0});
 const amClean=c=>{const d=amDefault();for(const k in d)if(c&&Number.isInteger(c[k])&&c[k]>=0&&c[k]<AM_SIZE[k])d[k]=c[k];return d};
 // the 2D arena fighter wears this player's colours, skin and a hat that matches the hairstyle
-const amFighterLook=c=>{c=amClean(c);return{body:AM_CLOTH[c.topc],trim:AM_CLOTH[c.legsc],skin:[0,1,2,3,3][c.skin],hat:['cap','bandana','hood','mohawk','goggles','helmet','cap','mohawk'][c.hair],pack:AM_HAIRC[c.hairc]}};
+const amFighterLook=c=>{const hk=c&&c.hero&&AM_HERO[c.hero];c=amClean(c);const l={body:AM_CLOTH[c.topc],trim:AM_CLOTH[c.legsc],skin:[0,1,2,3,3][c.skin],hat:['cap','bandana','hood','mohawk','goggles','helmet','cap','mohawk'][c.hair],pack:AM_HAIRC[c.hairc]};
+ if(hk)Object.assign(l,{body:hk.suit,trim:hk.trim,pack:hk.glow,hat:AM_HERO_HAT[hk.helm]||'helmet',aura:hk.aura,cape:hk.cape?hk.suit:''});return l};
 const amHue=c=>AM_HUE[amClean(c).topc];
 const AM_FOCUS={full:{y:1.85,d:9.6},head:{y:2.95,d:4.3},top:{y:1.95,d:6.4},legs:{y:.95,d:6.4},feet:{y:.3,d:4.8}};
-const AM_SHOT={head:{y:2.95,d:3.7},top:{y:1.95,d:5.8},legs:{y:.95,d:5.8},feet:{y:.3,d:3.7},back:{y:2.2,d:5.8}};
+const AM_SHOT={full:{y:1.85,d:10.4},head:{y:2.95,d:3.7},top:{y:1.95,d:5.8},legs:{y:.95,d:5.8},feet:{y:.3,d:3.7},back:{y:2.2,d:5.8}};
 const amFree=o=>o.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material)m.material.dispose()});
 
 function amFigure(look){
- const c=amClean(look),g=new THREE.Group(),PI=Math.PI;
+ const c=look&&look.hero?amHeroBase(look):amClean(look),g=new THREE.Group(),PI=Math.PI;
  const M=(col,r=.6,m=0)=>new THREE.MeshStandardMaterial({color:col,roughness:r,metalness:m}),sh=(col,k)=>'#'+new THREE.Color(col).multiplyScalar(k).getHexString();
  const TCOL=c.top===4?'#262b38':AM_CLOTH[c.topc],LCOL=c.legs===4?'#262b38':AM_CLOTH[c.legsc],SCOL=c.shoes===3?'#262b38':AM_CLOTH[c.shoec],GCOL=AM_CLOTH[c.gearc];
  const skin=M(AM_SKIN[c.skin],.5),hair=M(AM_HAIRC[c.hairc],.35,.1),top=M(TCOL,.65,c.top===4?.6:0),topD=M(sh(TCOL,.68)),legs=M(LCOL,.65,c.legs===4?.6:0),shoe=M(SCOL,.5,c.shoes===3?.6:0),gear=M(GCOL,.4,c.gear===4?.6:.1);
@@ -74,7 +75,8 @@ function amFigure(look){
  if(c.gear===3)put(new THREE.CylinderGeometry(.66,.66,.22,28,1,true,-1.15,2.3),new THREE.MeshStandardMaterial({color:GCOL,emissive:GCOL,emissiveIntensity:.7,roughness:.2,metalness:.3,transparent:true,opacity:.85,side:THREE.DoubleSide}),0,.05,0,head);
  if(c.gear===4){put(sph(.72),gear,0,.04,-.02,head).scale.set(1,.98,1.02);put(new THREE.CylinderGeometry(.725,.725,.34,28,1,true,-1.15,2.3),new THREE.MeshStandardMaterial({color:'#7df3ff',emissive:'#2be4ff',emissiveIntensity:1.1,roughness:.2,side:THREE.DoubleSide}),0,.03,0,head);put(box(.08,.12,.9),dark,0,.7,-.05,head);for(const s of[-1,1])put(cyl(.15,.15,.1),dark,s*.7,0,0,head).rotation.z=PI/2}
  if(c.gear===5){put(new THREE.CylinderGeometry(.3,.27,.14,24,1,true),gold,0,.66,0,head).material.side=THREE.DoubleSide;for(let i=0;i<6;i++){const a=i/6*PI*2;put(new THREE.ConeGeometry(.06,.2,8),gold,Math.sin(a)*.29,.8,Math.cos(a)*.29,head)}}
- g.userData={arms,eyes,head,look:c};return g}
+ const fx=look&&look.hero?amHero(g,head,arms,look.hero):null;
+ g.userData={arms,eyes,head,look:c,fx};return g}
 
 // ---- a live scene, used by the profile card and the dress-up screen ----
 function amStage(canvas,w,h,look,opt={}){const r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});canvas.addEventListener('webglcontextlost',e=>e.preventDefault());r.setPixelRatio(Math.min(2,devicePixelRatio||1));r.setSize(w,h,false);r.outputEncoding=THREE.sRGBEncoding;
@@ -84,20 +86,20 @@ function amStage(canvas,w,h,look,opt={}){const r=new THREE.WebGLRenderer({canvas
  const sc=document.createElement('canvas');sc.width=sc.height=64;const sx=sc.getContext('2d'),gr=sx.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(0,0,0,.6)');gr.addColorStop(1,'rgba(0,0,0,0)');sx.fillStyle=gr;sx.fillRect(0,0,64,64);const shadow=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;scene.add(shadow);
  let figure=amFigure(look);scene.add(figure);const f={y:AM_FOCUS.full.y,d:AM_FOCUS.full.d},to={...f};let bounce=-9;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
  return{r,get figure(){return figure},focus(n){Object.assign(to,AM_FOCUS[n]||AM_FOCUS.full)},set(l){const t=figure.rotation.y;scene.remove(figure);amFree(figure);figure=amFigure(l);figure.rotation.y=t;scene.add(figure);bounce=performance.now()},
-  draw(t){const k0=1-Math.pow(.0005,Math.min(.25,(t-(f.t||t))/1000));f.t=t;f.y+=(to.y-f.y)*k0;f.d+=(to.d-f.d)*k0;cam.position.set(0,f.y+.1,f.d);cam.lookAt(0,f.y,0);if(!still){const a=figure.userData.arms;a[0].rotation.z=-.1-Math.sin(t/620)*.04;a[1].rotation.z=.1+Math.sin(t/620+1)*.04;figure.position.y=Math.sin(t/700)*.025;const k=(t-bounce)/1000,u=figure.userData;figure.scale.setScalar(k<.45?1+Math.sin(k/.45*Math.PI)*.05:1);u.head.rotation.y=Math.sin(t/1500)*.1;u.head.rotation.x=Math.sin(t/1100)*.03+(k<.4?Math.sin(k/.4*Math.PI)*.12:0);const ph=t%3400,bl=ph<150?Math.max(.1,Math.abs(ph-75)/75):1;for(const e of u.eyes)e.scale.y=bl;if(sparks){sparks.rotation.y=t/5000;sparks.position.y=Math.sin(t/900)*.05}if(ringMat)ringMat.emissiveIntensity=1.3+Math.sin(t/450)*.35}r.render(scene,cam)},done(){amFree(figure);shadow.geometry.dispose();shadow.material.map.dispose();shadow.material.dispose();if(sparks){sparks.geometry.dispose();sparks.material.dispose()}r.dispose();r.forceContextLoss()}}}
+  draw(t){const k0=1-Math.pow(.0005,Math.min(.25,(t-(f.t||t))/1000));f.t=t;f.y+=(to.y-f.y)*k0;f.d+=(to.d-f.d)*k0;cam.position.set(0,f.y+.1,f.d);cam.lookAt(0,f.y,0);if(!still){const a=figure.userData.arms;a[0].rotation.z=-.1-Math.sin(t/620)*.04;a[1].rotation.z=.1+Math.sin(t/620+1)*.04;figure.position.y=Math.sin(t/700)*.025;const k=(t-bounce)/1000,u=figure.userData;if(u.fx)for(const f of u.fx)f(t);figure.scale.setScalar(k<.45?1+Math.sin(k/.45*Math.PI)*.05:1);u.head.rotation.y=Math.sin(t/1500)*.1;u.head.rotation.x=Math.sin(t/1100)*.03+(k<.4?Math.sin(k/.4*Math.PI)*.12:0);const ph=t%3400,bl=ph<150?Math.max(.1,Math.abs(ph-75)/75):1;for(const e of u.eyes)e.scale.y=bl;if(sparks){sparks.rotation.y=t/5000;sparks.position.y=Math.sin(t/900)*.05}if(ringMat)ringMat.emissiveIntensity=1.3+Math.sin(t/450)*.35}r.render(scene,cam)},done(){amFree(figure);shadow.geometry.dispose();shadow.material.map.dispose();shadow.material.dispose();if(sparks){sparks.geometry.dispose();sparks.material.dispose()}r.dispose();r.forceContextLoss()}}}
 
 // ---- small pictures of one item on the current character ----
 let amShotKit=null;const amShotCache=new Map();
-function amShot(look,shot,turn=0){const c=amClean(look),id=JSON.stringify(c)+shot+turn;if(amShotCache.has(id))return amShotCache.get(id);
+function amShot(look,shot,turn=0){const c=amClean(look),hk=look&&look.hero||'',id=JSON.stringify(c)+hk+shot+turn;if(amShotCache.has(id))return amShotCache.get(id);
  if(!amShotKit){const canvas=document.createElement('canvas'),r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(176,176,false);r.setPixelRatio(1);r.outputEncoding=THREE.sRGBEncoding;
   const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,60);scene.add(new THREE.HemisphereLight('#e4ecff','#3a2a22',.95));const k=new THREE.DirectionalLight('#fff0d8',.95);k.position.set(3,5,5);scene.add(k);const rm=new THREE.DirectionalLight('#38e8ff',.7);rm.position.set(-4,3,-4);scene.add(rm);canvas.addEventListener('webglcontextlost',e=>e.preventDefault());amShotKit={canvas,r,scene,cam}}
- const{r,scene,cam}=amShotKit,F=AM_SHOT[shot],fig=amFigure(c);fig.rotation.y=turn;scene.add(fig);cam.position.set(0,F.y+.1,F.d);cam.lookAt(0,F.y,0);r.render(scene,cam);const url=amShotKit.canvas.toDataURL('image/png');scene.remove(fig);amFree(fig);amShotCache.set(id,url);if(amShotCache.size>240)amShotCache.delete(amShotCache.keys().next().value);return url}
-function amMakePortrait(){if(!amUser)return;const key=JSON.stringify(amClean(amUser.character)),old=amGet('am-portrait');if(old&&old.key===key){amPortrait=old.url;return}
- try{amPortrait=amShot(amUser.character,'head',.3);amPut('am-portrait',{key,url:amPortrait})}catch(e){amPortrait=''}}
+ const{r,scene,cam}=amShotKit,F=AM_SHOT[shot],fig=amFigure(hk?Object.assign({},c,{hero:hk}):c);fig.rotation.y=turn;scene.add(fig);cam.position.set(0,F.y+.1,F.d);cam.lookAt(0,F.y,0);r.render(scene,cam);const url=amShotKit.canvas.toDataURL('image/png');scene.remove(fig);amFree(fig);amShotCache.set(id,url);if(amShotCache.size>240)amShotCache.delete(amShotCache.keys().next().value);return url}
+function amMakePortrait(){if(!amUser)return;const ml=amMyLook(),key=JSON.stringify(amClean(ml))+(ml.hero||''),old=amGet('am-portrait');if(old&&old.key===key){amPortrait=old.url;return}
+ try{amPortrait=amShot(ml,'head',.3);amPut('am-portrait',{key,url:amPortrait})}catch(e){amPortrait=''}}
 
 // the picture on the profile page that can be turned with a finger
 function amMount(){const canvas=document.getElementById('am-3d');if(!canvas||!amUser||document.getElementById('editor'))return;const w=canvas.clientWidth||320,h=canvas.clientHeight||340;let s;
- try{s=amStage(canvas,w,h,amUser.character,{platform:true})}catch(e){canvas.replaceWith(Object.assign(document.createElement('p'),{textContent:'3D preview is not available on this phone.'}));return}
+ try{s=amStage(canvas,w,h,amMyLook(),{platform:true})}catch(e){canvas.replaceWith(Object.assign(document.createElement('p'),{textContent:'3D preview is not available on this phone.'}));return}
  let raf=0,turn=.35,drag=null,idle=0;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const frame=t=>{raf=requestAnimationFrame(frame);if(!drag&&!still&&t>idle)turn+=.006;s.figure.rotation.y=turn;s.draw(t)};raf=requestAnimationFrame(frame);
  canvas.onpointerdown=e=>{drag={x:e.clientX,turn};try{canvas.setPointerCapture(e.pointerId)}catch(_){}};canvas.onpointermove=e=>{if(drag)turn=drag.turn+(e.clientX-drag.x)*.012};canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;idle=performance.now()+2500};
