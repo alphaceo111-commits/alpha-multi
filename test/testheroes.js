@@ -17,9 +17,9 @@ await p.route(/supabase\.co/,async r=>{const req=r.request(),u=req.url(),m=req.m
  if(u.includes('/profiles'))return j([me]);if(u.includes('/products'))return j([]);return j([])});
 await p.addInitScript(m=>{localStorage.setItem('am-session',JSON.stringify({access:'a',refresh:'r',until:Date.now()+36e5,id:'u1',email:'m@x.com'}));localStorage.setItem('am-account',JSON.stringify(m))},me);
 await p.goto('file://'+path.resolve('index.html'));await p.waitForTimeout(4500);
-// all ten designs draw without errors and look different
+// all fourteen designs draw without errors and look different
 const sheet=await p.evaluate(()=>{const ids=Object.keys(AM_HERO),urls=ids.map(k=>amShot(Object.assign({},amUser.character,{hero:k}),'full',.35));const plain=amShot(amUser.character,'full',.35);const box=document.createElement('div');box.id='sheet';box.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b0e1c;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;overflow:auto';for(const u of urls){const i=new Image();i.src=u;i.style.width='100%';box.append(i)}document.body.append(box);return{n:ids.length,distinct:new Set([...urls,plain]).size}});
-ok(sheet.n===10&&sheet.distinct===11,'ten hero designs render and each differs from the others and from the plain character');await p.setViewportSize({width:1000,height:420});await p.waitForTimeout(500);await p.screenshot({path:'test-out/heroes-sheet.png'});await p.setViewportSize({width:360,height:780});await p.evaluate(()=>document.getElementById('sheet').remove());
+ok(sheet.n===14&&sheet.distinct===15,'fourteen hero designs render and each differs from the others and from the plain character');await p.setViewportSize({width:1000,height:420});await p.waitForTimeout(500);await p.screenshot({path:'test-out/heroes-sheet.png'});await p.setViewportSize({width:360,height:780});await p.evaluate(()=>document.getElementById('sheet').remove());
 // shop
 await p.evaluate(()=>{view='profile';render()});await p.waitForTimeout(700);const plainPortrait=await p.evaluate(()=>amPortrait);
 await p.evaluate(()=>walOpen('shop'));await p.waitForTimeout(900);await p.tap('[data-wal=filter][data-k=hero]');await p.waitForTimeout(500);
