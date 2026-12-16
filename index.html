@@ -3051,16 +3051,26 @@ render=function(){if(amView){amView.done();amView=null}if(view!=='profile')amNot
 
 // ---- sign up and log in ----
 const AM_MARK=document.getElementById('am-mark')?document.getElementById('am-mark').innerHTML:'';
-let amBusy=false,amStep='register';
-function amGate(step,note){amStep=step;let g=document.getElementById('gate');if(!g){g=document.createElement('div');g.id='gate';document.body.append(g);g.addEventListener('submit',amSubmit);g.addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b)amGate(b.dataset.go,'')})}
+let amBusy=false,amStep='register',amPend='';
+function amGate(step,note){amStep=step;let g=document.getElementById('gate');if(!g){g=document.createElement('div');g.id='gate';document.body.append(g);g.addEventListener('submit',amSubmit);g.addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b)amGate(b.dataset.go,'');const r=e.target.closest('button[data-resend]');if(r)amResend(g)})}
  for(const id of['app','nav'])document.getElementById(id).inert=true;const reg=step==='register';
+ if(step==='verify'){g.innerHTML=`<form novalidate>${AM_LOGO}${AM_WORD}<h1>Enter your code</h1><p>We sent a 6-digit code to <b>${safe(amPend)}</b>. Type it here to finish creating your account.</p>
+  <label for="g-code">Verification code</label><input id="g-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" aria-describedby="g-note">
+  <p class="g-note" id="g-note" role="alert">${safe(note)}</p><button class="play" type="submit">Verify</button><button type="button" data-resend="1">Send a new code</button><button type="button" data-go="register">Use a different email</button></form>`;return}
  g.innerHTML=`<form novalidate>${AM_LOGO}${AM_WORD}<h1>${reg?'Create your player':'Welcome back'}</h1><p>${reg?'One account for every game. Your progress follows you to any phone.':'Log in to your Alpha Multi account.'}</p>
   ${reg?'<label for="g-show">Display name</label><input id="g-show" maxlength="24" autocomplete="name" placeholder="Muhammad"><label for="g-user">Username</label><input id="g-user" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="muhammad23">':''}
   <label for="g-mail">Email</label><input id="g-mail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false"><label for="g-pass">Password</label><input id="g-pass" type="password" autocomplete="${reg?'new-password':'current-password'}" placeholder="${reg?'At least 8 characters':''}">
   <p class="g-note" role="alert">${safe(note)}</p><button class="play" type="submit">${reg?'Create account':'Log in'}</button><button type="button" data-go="${reg?'login':'register'}">${reg?'I already have an account':'Create a new account'}</button>
   ${reg?'<p class="am-small">Use an email you own. Password reset by email is not available yet, so keep your password safe.</p>':''}</form>`}
 function amOpen(){const g=document.getElementById('gate');if(g)g.remove();for(const id of['app','nav'])document.getElementById(id).inert=false}
+async function amResend(g){const n=g.querySelector('.g-note');if(amBusy||!amPend)return;amBusy=true;try{await amCall('/auth/v1/resend',{method:'POST',body:{type:'signup',email:amPend}});n.textContent='A new code is on its way. Check your email.'}catch(x){n.textContent=x.status===429?'Wait a minute before asking for another code.':x.message}finally{amBusy=false}}
 async function amSubmit(e){e.preventDefault();if(amBusy)return;const f=e.target,val=id=>{const x=f.querySelector(id);return x?x.value.trim():''},note=f.querySelector('.g-note'),button=f.querySelector('[type=submit]'),tell=t=>note.textContent=t;
+ if(amStep==='verify'){const code=val('#g-code').replace(/\s/g,'');if(!/^\d{6,8}$/.test(code))return tell('Enter the 6-digit code from your email.');
+  amBusy=true;button.disabled=true;tell('Checking the code…');
+  try{const d=await amCall('/auth/v1/verify',{method:'POST',body:{type:'signup',email:amPend,token:code}});if(!d.access_token)return tell('That code did not work. Ask for a new one.');amKeep(d);amPend='';
+   await amLoadProfile();await amSync().catch(()=>{});amMakePortrait();view='profile';amNote='';amOpen();render();amEdOpen('Welcome. Make your character, then save.')}
+  catch(x){tell(x.status===429?'Too many tries. Wait a minute and try again.':'That code is wrong or has expired. Check it, or ask for a new one.')}
+  finally{amBusy=false;button.disabled=false}return}
  const reg=amStep==='register',email=val('#g-mail').toLowerCase(),password=f.querySelector('#g-pass').value,username=val('#g-user').toLowerCase().replace(/^@/,''),shown=val('#g-show');
  if(reg&&!shown)return tell('Enter the name other players will see.');
  if(reg&&!/^[a-z][a-z0-9_]{2,19}$/.test(username))return tell('Username: 3 to 20 letters, numbers or _, starting with a letter.');
@@ -3069,10 +3079,10 @@ async function amSubmit(e){e.preventDefault();if(amBusy)return;const f=e.target,
  amBusy=true;button.disabled=true;tell(reg?'Creating your account…':'Logging in…');
  try{if(reg){if(!await amCall('/rest/v1/rpc/username_available',{method:'POST',body:{name:username}}))return tell('That username is taken. Try another.');
     const d=await amCall('/auth/v1/signup',{method:'POST',body:{email,password,data:{username,display_name:shown,character:amDefault()}}});
-    if(!d.access_token)return tell('The account needs email confirmation before it can sign in. Open the link sent to your email, then log in.');amKeep(d)}
+    if(!d.access_token){amPend=email;amBusy=false;return amGate('verify','')}amKeep(d)}
    else{const d=await amCall('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});amForget();amKeep(d)}
   await amLoadProfile();await amSync().catch(()=>{});amMakePortrait();view=reg?'profile':'home';amNote='';amOpen();render();if(reg)amEdOpen('Welcome. Make your character, then save.')}
- catch(x){tell(x.code==='invalid_credentials'?'Wrong email or password.':x.code==='user_already_exists'?'That email already has an account. Log in instead.':x.status===429?'Too many tries. Wait a minute and try again.':/Database error/.test(x.message)?'That username was just taken. Try another.':x.message)}
+ catch(x){if(x.code==='email_not_confirmed'){amPend=email;amBusy=false;amCall('/auth/v1/resend',{method:'POST',body:{type:'signup',email}}).catch(()=>{});return amGate('verify','Your email is not confirmed yet. We sent you a new code.')}tell(x.code==='invalid_credentials'?'Wrong email or password.':x.code==='user_already_exists'?'That email already has an account. Log in instead.':x.status===429?'Too many tries. Wait a minute and try again.':/Database error/.test(x.message)?'That username was just taken. Try another.':x.message)}
  finally{amBusy=false;button.disabled=false}}
 
 // ---- opening screen: the bar follows real steps, and nothing waits longer than the animation ----
@@ -3296,6 +3306,7 @@ const priceTxt=i=>i.price?`${COIN}${wnum(i.price)}`:i.vip_tier?`VIP ${TIERS[i.vi
 function walItemBtn(i){const t=WAL.vip&&WAL.vip.active?WAL.vip.tier:null,rank=x=>({bronze:1,silver:2,gold:3})[x]||0;
  if(i.equipped)return `<button data-wal="unequip" data-item="${i.id}">Unequip</button>`;
  if(i.usable)return `<button class="play" data-wal="equip" data-item="${i.id}">Equip</button>`;
+ if(i.kind==='hero'&&i.vip_tier)return rank(t)>=rank(i.vip_tier)?`<button class="play" data-wal="claim" data-item="${i.id}">Claim</button>`:`<button data-wtab="vip">Needs ${TIERS[i.vip_tier][0]} VIP</button>`;
  if(i.price&&(!i.vip_tier||rank(t)>=rank(i.vip_tier)))return `<button class="play" data-wal="buy" data-item="${i.id}" ${(WAL.w&&WAL.w.balance<i.price)?'class="poor"':''}>Buy</button>`;
  if(i.vip_tier)return `<button data-wtab="vip">Needs ${TIERS[i.vip_tier][0]} VIP</button>`;return ''}
 function walCard2(i){return `<div class="icard r-${i.rarity}"><button class="iprev" data-wal="preview" data-item="${i.id}" aria-label="Preview ${wesc(i.name)}">${walPic(i)}</button><b>${wesc(i.name)}</b><small>${i.owned?'Owned':priceTxt(i)}</small>${walItemBtn(i)}</div>`}
@@ -3390,6 +3401,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
  else if(a==='sales')walRun(()=>call('admin_set_sales',{p_open:!WAL.st.sales_open}),'Saved')
  else if(a==='filter'){WAL.filter=d.k;walPaint()}
  else if(a==='preview'){WAL.prev=d.item;walPaint()}else if(a==='closeprev'){WAL.prev=null;walPaint()}
+ else if(a==='claim'){const i=itemOf(d.item);walRun(()=>call('claim_hero',{p_item:d.item}),(i?i.name:'Hero')+' is yours for good')}
  else if(a==='buy'){const i=itemOf(d.item);walRun(()=>call('buy_item',{p_item:d.item}),'Bought '+(i?i.name:'item'))}
  else if(a==='turn'){WAL.turn=!WAL.turn;walPaint()}
  else if(a==='equip'||a==='unequip'){const i=itemOf(d.item);if(!i)return;

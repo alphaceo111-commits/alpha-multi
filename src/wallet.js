@@ -52,6 +52,7 @@ const priceTxt=i=>i.price?`${COIN}${wnum(i.price)}`:i.vip_tier?`VIP ${TIERS[i.vi
 function walItemBtn(i){const t=WAL.vip&&WAL.vip.active?WAL.vip.tier:null,rank=x=>({bronze:1,silver:2,gold:3})[x]||0;
  if(i.equipped)return `<button data-wal="unequip" data-item="${i.id}">Unequip</button>`;
  if(i.usable)return `<button class="play" data-wal="equip" data-item="${i.id}">Equip</button>`;
+ if(i.kind==='hero'&&i.vip_tier)return rank(t)>=rank(i.vip_tier)?`<button class="play" data-wal="claim" data-item="${i.id}">Claim</button>`:`<button data-wtab="vip">Needs ${TIERS[i.vip_tier][0]} VIP</button>`;
  if(i.price&&(!i.vip_tier||rank(t)>=rank(i.vip_tier)))return `<button class="play" data-wal="buy" data-item="${i.id}" ${(WAL.w&&WAL.w.balance<i.price)?'class="poor"':''}>Buy</button>`;
  if(i.vip_tier)return `<button data-wtab="vip">Needs ${TIERS[i.vip_tier][0]} VIP</button>`;return ''}
 function walCard2(i){return `<div class="icard r-${i.rarity}"><button class="iprev" data-wal="preview" data-item="${i.id}" aria-label="Preview ${wesc(i.name)}">${walPic(i)}</button><b>${wesc(i.name)}</b><small>${i.owned?'Owned':priceTxt(i)}</small>${walItemBtn(i)}</div>`}
@@ -146,6 +147,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
  else if(a==='sales')walRun(()=>call('admin_set_sales',{p_open:!WAL.st.sales_open}),'Saved')
  else if(a==='filter'){WAL.filter=d.k;walPaint()}
  else if(a==='preview'){WAL.prev=d.item;walPaint()}else if(a==='closeprev'){WAL.prev=null;walPaint()}
+ else if(a==='claim'){const i=itemOf(d.item);walRun(()=>call('claim_hero',{p_item:d.item}),(i?i.name:'Hero')+' is yours for good')}
  else if(a==='buy'){const i=itemOf(d.item);walRun(()=>call('buy_item',{p_item:d.item}),'Bought '+(i?i.name:'item'))}
  else if(a==='turn'){WAL.turn=!WAL.turn;walPaint()}
  else if(a==='equip'||a==='unequip'){const i=itemOf(d.item);if(!i)return;

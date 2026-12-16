@@ -63,6 +63,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: mkdir -p test-out && { echo "APK built from $GITHUB_SHA"; cat sign-info.txt; } > test-out/build.txt && ./test/publish-results.sh
+      - name: Release the APK on GitHub
+        if: github.ref == 'refs/heads/apk-test' || github.ref == 'refs/heads/apk-build'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v1.0.${{ github.run_number }}"
+          { echo "Alpha Multi 1.0.${{ github.run_number }} (build code $((100 + ${{ github.run_number }}))), built from commit ${GITHUB_SHA::7} on ${GITHUB_REF_NAME}."
+            echo
+            cat sign-info.txt
+            echo
+            echo "Phones on an older build see the in-app Update Available popup once the owner publishes this version in Admin > App update."
+            echo "Emulator and real-server test results for this build are published to the test-results branch after this step."
+          } > release-notes.md
+          if grep -q THROWAWAY sign-info.txt; then echo "Signed with a throwaway key: Android cannot install it over a build signed with a different key." >> release-notes.md; fi
+          gh release create "$tag" alpha-multi.apk --target "$GITHUB_SHA" --title "Alpha Multi $tag" --notes-file release-notes.md --prerelease
       - uses: actions/upload-artifact@v4
         with:
           name: alpha-multi-apk
