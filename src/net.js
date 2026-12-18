@@ -30,26 +30,31 @@ const NET={
   const clean=s=>String(s||'Player').replace(/[<>&"]/g,'').slice(0,16)||'Player';
   const post=(d,to)=>{if(link&&!R.closed)link.send(theirs,JSON.stringify({g:game,from:me,to:to||null,...d}))};
   const say=(n,x,seat)=>{post({t:'chat',n,x,s:seat});cb.chat&&cb.chat(n,x,seat);NET.onChat&&NET.onChat(n,x,seat)};
-  const roster=()=>{const list=R.players.map(({id,name,seat,on,ch})=>({id,name,seat,on,ch}));post({t:'players',list});cb.players&&cb.players(list)};
+  // hero identity: a peer only ever sends a signed claim. The hero shown is what the server says the claim proves, for this room and this seat id.
+  const seen={};const heroOf=p=>p.id===me?(NET.myHero?NET.myHero():null):(p.hc&&seen[p.id+'|'+p.hc]&&seen[p.id+'|'+p.hc]!=='none'?seen[p.id+'|'+p.hc]:null);
+  const heroApply=()=>R.players.forEach(p=>{p.hero=heroOf(p)});
+  const heroCheck=()=>{heroApply();if(!NET.heroVerify)return;R.players.forEach(p=>{if(p.id===me||!p.hc)return;const k=p.id+'|'+p.hc;if(seen[k])return;seen[k]='wait';NET.heroVerify(p.hc,room,p.id).then(v=>{seen[k]=v&&v.ok&&typeof v.key==='string'?v.key:'none';heroApply();cb.players&&cb.players(R.players)}).catch(()=>{seen[k]='none'})})};
+  const roster=()=>{const list=R.players.map(({id,name,seat,on,ch,hc})=>({id,name,seat,on,ch,hc:hc||null}));post({t:'players',list});heroCheck();cb.players&&cb.players(R.players)};
   const drop=p=>{if(!p.on)return;p.on=false;if(!R.started)R.players=R.players.filter(q=>q!==p);cb.gone&&cb.gone(p.seat,'left');roster()};
   function got(text){let m;try{m=JSON.parse(text)}catch(e){return}if(!m||m.g!==game||m.from===me||(m.to&&m.to!==me&&!(host&&m.t==='v')))return;
    if(host){let p=R.players.find(q=>q.id===m.from);
-    if(m.t==='join'){if(!p){if(R.started||R.players.length>=max)return post({t:'full'},m.from);let seat=1;while(R.players.some(q=>q.seat===seat))seat++;p={id:m.from,name:clean(m.name),seat,on:true,at:Date.now(),ch:NET.clean?NET.clean(m.ch):null};R.players.push(p)}const was=p.on;p.on=true;p.at=Date.now();post({t:'welcome',seat:p.seat},m.from);roster();if(R.started){post({t:'start',o:R.started,n:round},m.from);if(!was)cb.back&&cb.back(p.seat)}return}
+    if(m.t==='join'){if(!p){if(R.started||R.players.length>=max)return post({t:'full'},m.from);let seat=1;while(R.players.some(q=>q.seat===seat))seat++;p={id:m.from,name:clean(m.name),seat,on:true,at:Date.now(),ch:NET.clean?NET.clean(m.ch):null,hc:typeof m.hc==='string'?m.hc.slice(0,600):null,hero:null};R.players.push(p)}else if(typeof m.hc==='string'&&m.hc.length<=600&&m.hc!==p.hc){p.hc=m.hc}const was=p.on;p.on=true;p.at=Date.now();post({t:'welcome',seat:p.seat},m.from);roster();if(R.started){post({t:'start',o:R.started,n:round},m.from);if(!was)cb.back&&cb.back(p.seat)}return}
     if(!p)return;p.at=Date.now();if(!p.on&&m.t!=='bye'){p.on=true;cb.back&&cb.back(p.seat);roster()}
+    if(m.t==='hero'){if(typeof m.hc==='string'&&m.hc.length<=600){p.hc=m.hc;roster()}return}
     if(m.t==='v'){if(m.to&&m.to!==me)post({t:'v',d:m.d,f:m.from},m.to);else NET.onVoice&&NET.onVoice(m.from,m.d);return}
     if(m.t==='c'){const x=String(m.x||'').trim().slice(0,200);if(x&&Date.now()-(p.said||0)>500){p.said=Date.now();say(p.name,x,p.seat)}return}
     if(m.t==='bye')drop(p);else if(m.t==='d')cb.data&&cb.data(m.d,p.seat)}
    else{heard=Date.now();
     if(m.t==='welcome'){R.seat=m.seat;welcomed=true}else if(m.t==='full'&&!welcomed)end('That room is full or already playing');
-    else if(m.t==='players'){R.players=m.list.map(p=>({...p,ch:NET.clean?NET.clean(p.ch):null}));cb.players&&cb.players(m.list)}
+    else if(m.t==='players'){R.players=m.list.map(p=>({id:p.id,name:p.name,seat:p.seat,on:p.on,ch:NET.clean?NET.clean(p.ch):null,hc:typeof p.hc==='string'?p.hc.slice(0,600):null,hero:null}));heroCheck();cb.players&&cb.players(R.players)}
     else if(m.t==='start'){if(m.n!==round){round=m.n;R.started=m.o;cb.start&&cb.start(m.o);typeof socCards==='function'&&socCards(R)}}
     else if(m.t==='chat'){cb.chat&&cb.chat(clean(m.n),String(m.x||'').slice(0,200),m.s);NET.onChat&&NET.onChat(clean(m.n),String(m.x||'').slice(0,200),m.s)}
     else if(m.t==='v'){NET.onVoice&&NET.onVoice(m.f||m.from,m.d)}
     else if(m.t==='bye')end('The host closed the room');else if(m.t==='d')cb.data&&cb.data(m.d,0)}}
   function end(why){if(R.closed)return;R.closed=true;if(NET.active===R)NET.active=null;clearInterval(beat);link&&link.close();cb.error&&cb.error(why)}
-  function open(info){if(R.closed)return;cb.ready&&cb.ready(room,info);if(!host)post({t:'join',name,ch:me_ch});heard=Date.now();let ticks=0;
+  function open(info){if(R.closed)return;if(NET.heroClaim&&!R.claimed){R.claimed=1;NET.heroClaim(room,me).then(t=>{if(!t||R.closed)return;R.hc=t;if(host){R.players[0].hc=t;roster()}else post({t:'hero',hc:t})}).catch(()=>{})}cb.ready&&cb.ready(room,info);if(!host)post({t:'join',name,ch:me_ch,hc:R.hc||null});heard=Date.now();let ticks=0;
    beat=setInterval(()=>{ticks++;if(host){post({t:'ping'});const now=Date.now();for(const p of R.players)if(p.seat&&p.on&&now-p.at>9000)drop(p)}
-     else{if(!welcomed){post({t:'join',name,ch:me_ch});if(ticks>6)end('No room answered. Check the code and that the host is waiting')}else{post({t:'ping'});if(Date.now()-heard>12000)end('Lost contact with the host')}}},1500)}
+     else{if(!welcomed){post({t:'join',name,ch:me_ch,hc:R.hc||null});if(ticks>6)end('No room answered. Check the code and that the host is waiting')}else{post({t:'ping'});if(Date.now()-heard>12000)end('Lost contact with the host')}}},1500)}
   R.start=o=>{if(!host)return;R.started=o;post({t:'start',o,n:++round});cb.start&&cb.start(o);typeof socCards==='function'&&socCards(R)};
   R.send=d=>post({t:'d',d});
   R.say=x=>{x=String(x||'').trim().slice(0,200);if(!x||R.closed)return;if(host)say(clean(name),x,0);else post({t:'c',x})};

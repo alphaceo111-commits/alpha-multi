@@ -134,6 +134,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){socBeat()
 
 // ---- your character in the rooms: shared with the other players and shown on a small strip while a game runs ----
 NET.look=()=>amUser&&amUser.character?amClean(amUser.character):null;
+NET.heroClaim=(room,peer)=>amSession&&amUser?rpc('hero_claim',{p_room:room,p_peer:peer}).then(t=>typeof t==='string'?t:null).catch(()=>null):Promise.resolve(null);
+NET.heroVerify=(tok,room,peer)=>amSession&&amUser?rpc('verify_hero_claim',{p_token:tok,p_room:room,p_peer:peer}).catch(()=>null):Promise.resolve(null);
+NET.myHero=()=>{const l=typeof amMyLook==='function'?amMyLook():null;return l&&l.hero?l.hero:null};
 NET.clean=c=>c&&typeof c==='object'?amClean(c):null;
 let socCardsTimer=0;
 function socCards(R){let e=document.getElementById('roomcards');if(!e){e=document.createElement('div');e.id='roomcards';e.setAttribute('aria-hidden','true');document.body.append(e)}
