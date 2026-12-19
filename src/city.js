@@ -1,5 +1,14 @@
 // Alpha City: the 3D main menu. Scene by the owner (assets/city/alpha-multi-city.html), wired to real data and real games.
 const AMCITY=(()=>{
+const CI={
+chat:'<svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#fff"/><circle cx="8" cy="10.5" r="1.4" fill="#2f6bff"/><circle cx="12" cy="10.5" r="1.4" fill="#2f6bff"/><circle cx="16" cy="10.5" r="1.4" fill="#2f6bff"/></svg>',
+bell:'<svg viewBox="0 0 24 24"><path d="M12 2.5a6 6 0 0 0-6 6v4.2L4 16.5v1.3h16v-1.3l-2-3.8V8.5a6 6 0 0 0-6-6z" fill="#fff"/><path d="M9.5 19.5a2.6 2.6 0 0 0 5 0z" fill="#fff"/></svg>',
+coin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff6c8" stroke="#b86e00" stroke-width="2"/><circle cx="12" cy="12" r="6.4" fill="none" stroke="#e59a12" stroke-width="2"/><path d="M12 8v8M9.6 10.2h3.6a1.6 1.6 0 0 1 0 3.2H9.6" stroke="#b86e00" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>',
+gear:'<svg viewBox="0 0 24 24"><path d="M10.2 2.5h3.6l.6 2.6 1.9.8 2.3-1.4 2.5 2.5-1.4 2.3.8 1.9 2.6.6v3.6l-2.6.6-.8 1.9 1.4 2.3-2.5 2.5-2.3-1.4-1.9.8-.6 2.6h-3.6l-.6-2.6-1.9-.8-2.3 1.4-2.5-2.5 1.4-2.3-.8-1.9-2.6-.6v-3.6l2.6-.6.8-1.9-1.4-2.3 2.5-2.5 2.3 1.4 1.9-.8z" fill="#fff"/><circle cx="12" cy="12" r="3.4" fill="#5b6a99"/></svg>',
+trophy:'<svg viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0z" fill="#fff"/><path d="M7 5H3.5c0 3 1.4 4.6 3.7 5M17 5h3.5c0 3-1.4 4.6-3.7 5" stroke="#fff" stroke-width="1.8" fill="none"/><rect x="10.6" y="13.5" width="2.8" height="4" fill="#fff"/><rect x="7.5" y="17.5" width="9" height="3" rx="1" fill="#fff"/></svg>',
+target:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#fff"/><circle cx="12" cy="12" r="6.2" fill="#2fbf6a"/><circle cx="12" cy="12" r="3.4" fill="#fff"/><circle cx="12" cy="12" r="1.4" fill="#d83a3a"/></svg>',
+bars:'<svg viewBox="0 0 24 24"><rect x="3" y="12" width="5" height="9" rx="1.2" fill="#fff"/><rect x="9.5" y="4" width="5" height="17" rx="1.2" fill="#fff"/><rect x="16" y="9" width="5" height="12" rx="1.2" fill="#fff"/></svg>',
+up:'<svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v8h-6v-8H4z" fill="#fff"/></svg>'};
 const CSS=`#city{--bg:#0e0826;--pnl:rgba(18,12,48,.78);--cy:#3aa8ff;--mg:#b04dff;--gd:#ffc933;--tx:#f3f0ff;color-scheme:dark}
 #city,#city *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:none}
 #city canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -29,7 +38,7 @@ const CSS=`#city{--bg:#0e0826;--pnl:rgba(18,12,48,.78);--cy:#3aa8ff;--mg:#b04dff
 #city .ib{width:42px;height:42px;display:grid;place-items:center;font-size:19px;position:relative;padding:0;color:inherit;font:inherit;font-size:19px}
 #city .ib b{position:absolute;top:-4px;right:-4px;background:var(--mg);border-radius:9px;font-size:11px;padding:0 5px}
 #city .coin{padding:0 12px;height:42px;display:flex;align-items:center;gap:6px;font-size:17px;color:var(--gd)}
-#city #ct-side{left:12px;top:92px;display:flex;flex-direction:column;gap:8px}
+#city #ct-side{left:12px;top:88px;display:flex;flex-direction:column;gap:7px}
 #city .sb{width:60px;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;gap:1px;color:inherit;padding:0;font-family:inherit;font-weight:700}
 #city .sb span{font-size:20px}
 #city #ct-near{top:12px;left:50%;transform:translateX(-50%);padding:6px 20px;font-family:Orbitron;font-size:14px;display:none;border-color:var(--gd);pointer-events:none}
@@ -68,7 +77,33 @@ const CSS=`#city{--bg:#0e0826;--pnl:rgba(18,12,48,.78);--cy:#3aa8ff;--mg:#b04dff
 #city.on{background-color:#0e0826}
 #city .sb{font-size:10px;letter-spacing:0;overflow:hidden;white-space:nowrap}
 #city #ct-hud>#ct-map{inset:62px 12px auto auto;margin:0}
-#city .btn,#city .gb,#city .ib,#city .sb{box-shadow:inset 0 1px 0 #ffffff2e,0 0 14px #3aa8ff33}
+
+/* game-style buttons: chunky, bevelled, colour-coded, with a hard ledge underneath */
+#city .gbtn{--t:#8fd0ff;--m:#3d86ff;--b:#2a4fd6;--d:#14246b;position:relative;border:2px solid #0a1030;border-radius:15px;padding:0;color:#fff;font:700 13px/1 var(--display,'Chakra Petch',system-ui);letter-spacing:.03em;text-shadow:0 2px 0 #0007;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+ background:linear-gradient(180deg,var(--t) 0,var(--m) 46%,var(--b) 100%);box-shadow:inset 0 2px 0 #ffffffa8,inset 0 -3px 0 #00000033,0 4px 0 var(--d),0 7px 10px #0009;transition:transform .08s,box-shadow .08s,filter .15s}
+#city .gbtn:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #ffffff80,inset 0 -2px 0 #00000033,0 1px 0 var(--d),0 2px 4px #0009}
+#city .gbtn svg{width:24px;height:24px;filter:drop-shadow(0 2px 0 #0006);flex:none}
+#city .gbtn.blue{--t:#8fd0ff;--m:#3d86ff;--b:#2a4fd6;--d:#14246b}
+#city .gbtn.gold{--t:#fff0a0;--m:#ffc02e;--b:#ee8a0c;--d:#7a3f00;color:#3a1c00;text-shadow:0 1px 0 #fff8}
+#city .gbtn.orange{--t:#ffd0a0;--m:#ff8a3d;--b:#e5521a;--d:#7a240a}
+#city .gbtn.violet{--t:#dcb0ff;--m:#9a5cff;--b:#6a2fd6;--d:#321070}
+#city .gbtn.green{--t:#b4ffc8;--m:#34d27a;--b:#16a058;--d:#0a5a30}
+#city .gbtn.silver{--t:#f6f9ff;--m:#b4c2e6;--b:#7b8bb8;--d:#323f66;color:#10183a;text-shadow:0 1px 0 #fff8}
+#city .gbtn.sq{width:44px;height:44px}
+#city .gbtn.pill{height:44px;padding:0 16px 0 10px;font-size:17px;min-width:96px}
+#city .gbtn.side{width:62px;height:50px;flex-direction:column;gap:2px;font-size:10.5px;padding-top:2px}
+#city .gbtn.side i,#city .gbtn.round i{font-style:normal}
+#city .gbtn.round{border-radius:50%;flex-direction:column;gap:0}
+#city #ct-jump.gbtn{width:62px;height:62px;font-size:11px}#city #ct-jump svg{width:22px;height:22px}
+#city #ct-act.gbtn{width:92px;height:92px;font-size:16px}#city #ct-act.gbtn.hot{filter:brightness(1.12) saturate(1.2);animation:ctpulse 1s ease-in-out infinite}
+@keyframes ctpulse{50%{transform:scale(1.07)}}
+#city .gbtn b{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;border-radius:10px;background:#ff3b4e;border:2px solid #fff;color:#fff;font:800 11px/16px var(--display,system-ui);text-align:center;padding:0 4px;box-shadow:0 2px 0 #7a0a18;text-shadow:none}
+#city .btn.pnl{background:linear-gradient(180deg,#8fd0ff,#3d86ff 46%,#2a4fd6);border:2px solid #0a1030;color:#fff;text-shadow:0 2px 0 #0007;font-weight:700;border-radius:15px;box-shadow:inset 0 2px 0 #ffffffa8,0 4px 0 #14246b,0 7px 10px #0009}
+#city .btn.pnl.p{background:linear-gradient(180deg,#fff0a0,#ffc02e 46%,#ee8a0c);color:#3a1c00;text-shadow:0 1px 0 #fff8;box-shadow:inset 0 2px 0 #fffc,0 4px 0 #7a3f00,0 7px 10px #0009}
+#city .btn.pnl:active{transform:translateY(3px)}
+#city #ct-prof{border-radius:16px}
+#city #ct-near{font-family:inherit;font-weight:700;letter-spacing:.03em}
+#city .gb{box-shadow:none}
 #city .btn.p{background:linear-gradient(180deg,#d8e4ff,#6cc4ff 25%,#4d7dff 62%,#8a4dff);color:#050a24;border:0;text-shadow:0 1px 0 #ffffff66}
 #nav,body.incity #coinpill{display:none!important}
 #citybk{position:fixed;z-index:60;left:max(10px,env(safe-area-inset-left,0px));top:max(8px,env(safe-area-inset-top,0px));padding:8px 16px}
@@ -227,14 +262,14 @@ function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
    if(k==='mall'){T(-10,-6,2.6,'Characters',stand);T(0,-6,2.6,'Clothing',stand);T(10,-6,2.6,'Marketplace',stand)}
    if(k==='event'){box(18,1,8,M(0x2a2460,col,.3),0,0,-11,g);T(-8,0,2.6,'Tournaments',stand);T(8,0,2.6,'Sponsored Events',stand)}
    ICACHE[b.n]=I;return I}
-  function enterInterior(b,door){const I=IN=buildInterior(b);I.door=door;scene.remove(pl);I.scene.add(pl);pl.position.set(0,0,9);face=Math.PI;camYaw=Math.PI;camPitch=.55;pl.rotation.y=face;cam.position.set(0,9,22);near=null;nearIn=null;$('act').textContent='INTERACT';$('act').classList.remove('hot');$('near').style.display='none';$('map').style.opacity=0;$('fade').style.opacity=0;mode='inside';toast('Welcome to '+b.n)}
-  function leaveBuilding(){const d=IN.door;mode='fade';$('ft').textContent='Alpha City';$('fade').style.opacity=1;nearIn=null;setTimeout(()=>{IN.scene.remove(pl);scene.add(pl);pl.position.set(d.x,0,d.z);face=Math.atan2(-d.x,-d.z);camYaw=face;pl.rotation.y=face;cam.position.set(d.x-Math.sin(face)*15,10,d.z-Math.cos(face)*15);near=null;$('near').style.display='none';$('act').textContent='INTERACT';$('act').classList.remove('hot');mode='play';$('fade').style.opacity=0;toast('Back in Alpha City')},700)}
+  function enterInterior(b,door){const I=IN=buildInterior(b);I.door=door;scene.remove(pl);I.scene.add(pl);pl.position.set(0,0,9);face=Math.PI;camYaw=Math.PI;camPitch=.55;pl.rotation.y=face;cam.position.set(0,9,22);near=null;nearIn=null;$('act').textContent='Interact';$('act').classList.remove('hot');$('near').style.display='none';$('map').style.opacity=0;$('fade').style.opacity=0;mode='inside';toast('Welcome to '+b.n)}
+  function leaveBuilding(){const d=IN.door;mode='fade';$('ft').textContent='Alpha City';$('fade').style.opacity=1;nearIn=null;setTimeout(()=>{IN.scene.remove(pl);scene.add(pl);pl.position.set(d.x,0,d.z);face=Math.atan2(-d.x,-d.z);camYaw=face;pl.rotation.y=face;cam.position.set(d.x-Math.sin(face)*15,10,d.z-Math.cos(face)*15);near=null;$('near').style.display='none';$('act').textContent='Interact';$('act').classList.remove('hot');mode='play';$('fade').style.opacity=0;toast('Back in Alpha City')},700)}
   function inAct(){if(!nearIn){toast('Walk to a table or the exit');return}if(nearIn==='exit'){leaveBuilding();return}const t=nearIn,b=IN.b;mode='panel';$('it').textContent=t.label;$('it').style.color=b.c;panelFor(b);$('int').classList.add('on')}
   function insideStep(dt,ts){const I=IN,b=I.b;let ix=jx+((keys.d||keys.ArrowRight)?1:0)-((keys.a||keys.ArrowLeft)?1:0),iy=jy+((keys.w||keys.ArrowUp)?1:0)-((keys.s||keys.ArrowDown)?1:0);if(mode==='panel')ix=iy=0;const m=Math.min(1,Math.hypot(ix,iy));let mv=0;
    if(m>.08){const fx=Math.sin(camYaw),fz=Math.cos(camYaw),rx=-Math.cos(camYaw),rz=Math.sin(camYaw);let dx=fx*iy+rx*ix,dz=fz*iy+rz*ix;const dl=Math.hypot(dx,dz);dx/=dl;dz/=dl;const sp=(m>.55?8:4)*dt;mv=m>.55?1:.5;pl.position.x+=dx*sp;pl.position.z+=dz*sp;let da=Math.atan2(dx,dz)-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12)}
    const p=pl.position;I.tables.forEach(t=>{const dx=p.x-t.x,dz=p.z-t.z,d=Math.hypot(dx,dz),mn=t.r+1.1;if(d<mn&&d>0){p.x=t.x+dx/d*mn;p.z=t.z+dz/d*mn}});p.x=Math.max(-I.w,Math.min(I.w,p.x));p.z=Math.max(-14,Math.min(17,p.z));
    let nd=null,bd=1e9;I.tables.forEach(t=>{const k=Math.hypot(p.x-t.x,p.z-t.z)-t.r;if(k<2.6&&k<bd){bd=k;nd=t}});if(Math.hypot(p.x,p.z-15)<4)nd='exit';
-   if(mode==='inside'&&nd!==nearIn){nearIn=nd;const a=$('act'),nr=$('near');if(nd){a.textContent=nd==='exit'?'EXIT':'OPEN';a.classList.add('hot');nr.style.display='block';nr.style.borderColor=b.c;nr.textContent=nd==='exit'?'LEAVE '+b.n:nd.label}else{a.textContent='INTERACT';a.classList.remove('hot');nr.style.display='none'}}
+   if(mode==='inside'&&nd!==nearIn){nearIn=nd;const a=$('act'),nr=$('near');if(nd){a.textContent=nd==='exit'?'Exit':'Open';a.classList.add('hot');nr.style.display='block';nr.style.borderColor=b.c;nr.textContent=nd==='exit'?'Leave '+b.n:nd.label}else{a.textContent='Interact';a.classList.remove('hot');nr.style.display='none'}}
    pl.rotation.y=face;animPlayer(mv,dt,ts);
    I.spin.forEach((s,i)=>{s.rotation.y=ts/700+i;s.rotation.x=ts/1100});
    const d=13,cp=camPitch,fx=Math.sin(camYaw),fz=Math.cos(camYaw);tmp.set(Math.max(-19.5,Math.min(19.5,p.x-fx*d*Math.cos(cp))),Math.min(13,5+d*Math.sin(cp)),Math.max(-15.5,p.z-fz*d*Math.cos(cp)));cam.position.lerp(tmp,Math.min(1,dt*8));cam.lookAt(p.x,3.5,p.z);ren.render(I.scene,cam)}
@@ -255,7 +290,7 @@ function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
     vy-=26*dt;pl.position.y=Math.max(0,pl.position.y+vy*dt);if(pl.position.y===0)vy=0;
     collide(pl.position,1.2);pl.position.x=Math.max(-150,Math.min(150,pl.position.x));pl.position.z=Math.max(-150,Math.min(150,pl.position.z));
     let nd=null,bd=9;doors.forEach(d=>{const k=Math.hypot(pl.position.x-d.x,pl.position.z-d.z);if(k<bd){bd=k;nd=d}});
-    if(nd!==near){near=nd;const a=$("act"),nr=$("near");if(near){a.textContent="ENTER";a.classList.add("hot");nr.style.display="block";nr.style.borderColor=near.b.c;nr.textContent="ENTER "+near.b.n}else{a.textContent="INTERACT";a.classList.remove("hot");nr.style.display="none"}}}
+    if(nd!==near){near=nd;const a=$("act"),nr=$("near");if(near){a.textContent="Enter";a.classList.add("hot");nr.style.display="block";nr.style.borderColor=near.b.c;nr.textContent="Enter "+near.b.n}else{a.textContent="Interact";a.classList.remove("hot");nr.style.display="none"}}}
    pl.rotation.y=face;animPlayer(mv,dt,ts);
    
    cityAnim(ts,dt);bea.forEach((b,i)=>b.visible=((ts/700+i)%2)<1.3);if(window.holo){holo.rotation.y=ts/900;holo.rotation.x=ts/1400;orb.position.y=11+Math.sin(ts/700)*.8}
@@ -301,7 +336,7 @@ const GO={chess:'Chess',checkers:'Checkers',mancala:'Mancala',dominoes:'Dominoes
 const HALL={chess:['chess','checkers','mancala','dominoes'],ludo:['ludo','ttt','c4'],pool:['pool','penalty'],mafia:['mafia','spy','word'],arena:['arena','reaction','memory']};
 const btn=(k,t,p)=>`<button class="btn pnl${p?' p':''}" data-go="${k}">${t}</button>`;
 function panelFor(b){const k=b.k;$('id').textContent=b.d;$('im').textContent='';const a=$('acts');let h='';
- if(HALL[k])h=HALL[k].map((g,i)=>btn(g,GO[g],!i)).join('');
+ if(HALL[k])h=HALL[k].map((g,i)=>btn(g,'Play '+GO[g],!i)).join('');
  else if(k==='social')h=btn('profile','Profile',1)+btn('inbox','Messages');
  else if(k==='mall')h=btn('shop','Shop',1)+btn('items','My items')+btn('vip','VIP');
  else if(k==='event')h=btn('events','Live events',1)+btn('ranks','Ranks')+btn('rewards','Missions and rewards');
@@ -316,16 +351,16 @@ function amCityGo(k){
 function refresh(){if(!root)return;const lv=1+(xp()/100|0),xpv=xp()%100;$('nm').textContent=cityName();$('lv').textContent='LV '+lv;$('xpb').style.width=xpv+'%';
  const av=$('av');if(amPortrait){av.style.backgroundImage=`url(${amPortrait})`;av.textContent=''}else{av.style.backgroundImage='';av.textContent=cityName().slice(0,2).toUpperCase()}
  const c=window.socCounts||{};const nm=$('nms'),nn=$('nnt');nm.textContent=c.messages||'';nm.style.display=c.messages?'':'none';const al=(c.alerts||0)+(c.requests||0);nn.textContent=al||'';nn.style.display=al?'':'none';
- $('coin').textContent='🪙 '+((WAL&&WAL.w&&WAL.w.balance!=null)?Number(WAL.w.balance).toLocaleString('en-US'):'—')}
+ $('cn').textContent=((WAL&&WAL.w&&WAL.w.balance!=null)?Number(WAL.w.balance).toLocaleString('en-US'):'—')}
 function mount(){if(root)return;root=document.createElement('div');root.id='city';root.innerHTML=`<style>${CSS}</style>`+`<div id="ct-stage"><canvas id="ct-c"></canvas>
 <div id="ct-load" class="ov on"><div class="ctlogo">${AM_LOGO}</div><div class="big">ENTERING ALPHA CITY</div><div class="lb"><div id="ct-bar"></div></div><div id="ct-tip">Starting up</div><div id="ct-pct" style="margin-top:6px;font-size:14px">0%</div></div>
 <div id="ct-hud">
  <div id="ct-prof" class="pnl"><div class="av" id="ct-av"></div><div><div class="nm" id="ct-nm"></div><div class="lv" id="ct-lv"></div><div class="xp"><i id="ct-xpb"></i></div></div></div>
- <div id="ct-top"><button class="ib pnl" id="ct-bms" aria-label="Messages">💬<b id="ct-nms"></b></button><button class="ib pnl" id="ct-bnt" aria-label="Notifications">🔔<b id="ct-nnt"></b></button><button class="coin pnl" id="ct-coin" aria-label="Wallet">🪙 0</button><button class="ib pnl" id="ct-bst" aria-label="Menu">⚙️</button></div>
- <div id="ct-side"><button class="sb pnl" id="ct-sev"><span>🏆</span>Events</button><button class="sb pnl" id="ct-smi"><span>🎯</span>Missions</button><button class="sb pnl" id="ct-srk"><span>📊</span>Ranks</button></div>
+ <div id="ct-top"><button class="gbtn blue sq" id="ct-bms" aria-label="Messages">${CI.chat}<b id="ct-nms"></b></button><button class="gbtn orange sq" id="ct-bnt" aria-label="Notifications">${CI.bell}<b id="ct-nnt"></b></button><button class="gbtn gold pill" id="ct-coin" aria-label="Wallet">${CI.coin}<span id="ct-cn">0</span></button><button class="gbtn silver sq" id="ct-bst" aria-label="Profile and settings">${CI.gear}</button></div>
+ <div id="ct-side"><button class="gbtn violet side" id="ct-sev">${CI.trophy}<i>Events</i></button><button class="gbtn green side" id="ct-smi">${CI.target}<i>Missions</i></button><button class="gbtn orange side" id="ct-srk">${CI.bars}<i>Ranks</i></button></div>
  <canvas id="ct-map" class="pnl" width="104" height="104"></canvas><div id="ct-near" class="pnl"></div><div id="ct-toast" class="pnl"></div>
  <div id="ct-joy"><div id="ct-knob"></div></div>
- <div id="ct-jump" class="gb">JUMP</div><div id="ct-act" class="gb">INTERACT</div>
+ <div id="ct-jump" class="gbtn blue round">${CI.up}<i>Jump</i></div><div id="ct-act" class="gbtn gold round">Interact</div>
  <button id="ct-skip" class="pnl">Skip intro</button>
 </div>
 <div id="ct-int" class="ov"><div class="big" id="ct-it"></div><div id="ct-id" style="max-width:520px;color:#c8bbff;font-size:17px"></div>
