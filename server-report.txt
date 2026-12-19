@@ -1,0 +1,1 @@
+FAIL | sign-up gives a signed-in session | status 200: {"id":"5a44ef4c-513c-40b8-ae61-898d84b2616b","aud":"authenticated","role":"authenticated","email":"am-ci-ciayufj@mailinator.com","phone":"","confirmation_sent_at":"2026-12-19T15:54:25.284219017Z","app (if it asks for email confirmation, turn off "Confirm email" in Supabase)
