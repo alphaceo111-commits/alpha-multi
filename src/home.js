@@ -1,12 +1,12 @@
 // The new look of the menus: home, games library, party and the profile statistics. Real data only.
 const GAME = {
-  ludo:['Race four tokens home. Roll, capture and block.','#ffb547','Party table'], mafia:['Hidden roles. Talk, bluff and vote before dawn.','#ff4fa3','Pass the phone'],
+  ludo:['Race four tokens home. Roll, capture and block.','#ffb547','Party table'], mafia:['Hidden roles. Talk, bluff and vote before dawn.','#b04dff','Pass the phone'],
   arena:['Jetpack gunfights. Free-for-all, teams, flags and survival.','#ff6a3d','Action'], pool:['Real physics, spin and calls. Run the table.','#2de2a0','Sports'],
-  chess:['A full 3D table. Play the computer or a friend, online or nearby.','#8f6bff','Board'], checkers:['Jump, capture and crown your pieces.','#ff4fa3','Board'],
-  ttt:['The fastest duel there is. Three in a row.','#2de2ff','Quick'], c4:['Drop discs and line up four before your rival.','#4d7cff','Board'],
+  chess:['A full 3D table. Play the computer or a friend, online or nearby.','#8a5cff','Board'], checkers:['Jump, capture and crown your pieces.','#b04dff','Board'],
+  ttt:['The fastest duel there is. Three in a row.','#3aa8ff','Quick'], c4:['Drop discs and line up four before your rival.','#4d7cff','Board'],
   mancala:['Sow seeds around the board and capture the most.','#ffb547','Board'], dominoes:['Match the ends and empty your hand first.','#c9b8ff','Board'],
-  spy:['One of you is the spy. Ask, answer and find out who.','#2de2a0','Pass the phone'], word:['Crack the hidden word before you run out of tries.','#ff4fa3','Solo'],
-  penalty:['Pick a corner and beat the keeper.','#b8ff5c','Sports'], memory:['Flip cards and find every pair.','#8f6bff','Solo'], reaction:['Tap the instant it turns green.','#b8ff5c','Solo']};
+  spy:['One of you is the spy. Ask, answer and find out who.','#2de2a0','Pass the phone'], word:['Crack the hidden word before you run out of tries.','#b04dff','Solo'],
+  penalty:['Pick a corner and beat the keeper.','#b8ff5c','Sports'], memory:['Flip cards and find every pair.','#8a5cff','Solo'], reaction:['Tap the instant it turns green.','#b8ff5c','Solo']};
 const ROOMS=['pool','ludo','chess','arena'];
 const MODEICON={AI:'Computer','Same phone':'1 phone','Wi-Fi':'Wi-Fi',Online:'Online',Solo:'Solo'};
 const ico=n=>({home:'<path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',games:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',

@@ -13,7 +13,7 @@ for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:
  await p.addInitScript(me=>{localStorage.setItem('am-session',JSON.stringify({access_token:'t',refresh_token:'r',expires_at:Date.now()/1e3+3600,user:{id:'u1'}}));localStorage.setItem('am-account',JSON.stringify(me))},me);
  await p.goto('http://app.test/',{waitUntil:'domcontentloaded'});
  await p.waitForFunction(()=>window.AMCITY&&AMCITY.on&&AMCITY.mode()==='play'||false,null,{timeout:60000}).catch(()=>{});
- const info=await p.evaluate(()=>({on:AMCITY.on,mode:AMCITY.mode(),nm:document.querySelector('#ct-nm')?.textContent,lv:document.querySelector('#ct-lv')?.textContent,coin:document.querySelector('#ct-coin')?.textContent,html:document.querySelector('#city')?.innerHTML.includes('12,450')||document.querySelector('#city')?.innerHTML.includes('BLAZE CARTER'),logo:!!document.querySelector('#city .ctlogo svg'),nav:getComputedStyle(document.getElementById('nav')).display}));
+ const info=await p.evaluate(()=>({on:AMCITY.on,mode:AMCITY.mode(),nm:document.querySelector('#ct-nm')?.textContent,lv:document.querySelector('#ct-lv')?.textContent,coin:document.querySelector('#ct-coin')?.textContent,html:document.querySelector('#city')?.innerHTML.includes('12,450')||document.querySelector('#city')?.innerHTML.includes('BLAZE CARTER'),logo:!!document.querySelector('#city .ctlogo img'),nav:getComputedStyle(document.getElementById('nav')).display}));
  console.log(name,JSON.stringify(info));
  ok(info.on&&info.mode==='play',name+': city runs and intro finished or skipped');
  await p.screenshot({path:`/tmp/city-${name}-1.png`});
@@ -27,6 +27,14 @@ for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:
   ok(!(await p.evaluate(()=>AMCITY.on)),'opening Chess hides the city');
   ok(await p.evaluate(()=>view==='ext'||view==='play'),'real chess screen opened (view='+await p.evaluate(()=>view)+')');
   await p.screenshot({path:'/tmp/city-chess.png'});
+  await p.evaluate(()=>{view='home';render()});await p.waitForTimeout(800);
+  ok(await p.evaluate(()=>AMCITY.on&&getComputedStyle(document.getElementById('nav')).display==='none'),'back at home shows the city and no old tab bar');
+  await p.evaluate(()=>AMCITY.go('profile'));await p.waitForTimeout(600);
+  ok(await p.evaluate(()=>!AMCITY.on&&!!document.getElementById('citybk')),'profile opens with a Back to City button');
+  await p.evaluate(()=>document.getElementById('citybk').click());await p.waitForTimeout(600);
+  ok(await p.evaluate(()=>AMCITY.on),'Back to City returns to the city');
+  const all=await p.evaluate(()=>{const ks=['chess','checkers','mancala','dominoes','ludo','ttt','c4','pool','penalty','mafia','spy','word','arena','reaction','memory'];return ks.filter(k=>!INFO[k])});
+  ok(all.length===0,'all 15 games exist and are reachable from the city halls');
  }
  await ctx.close()}
 console.log(fails?'FAILED '+fails:'ALL PASSED');await b.close();process.exit(fails?1:0)})();

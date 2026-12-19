@@ -160,7 +160,7 @@ public class NotifyService extends Service {
         String kind = it.optString("kind"), ch = channelFor(kind);
         int id = (int) (it.getLong("id") % 2000000000L) + 10;
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, ch) : new Notification.Builder(this);
-        b.setSmallIcon(R.drawable.ic_mark).setColor(0xFF2DE2FF).setContentTitle(it.optString("title")).setContentText(it.optString("body"))
+        b.setSmallIcon(R.drawable.ic_mark).setColor(0xFF3AA8FF).setContentTitle(it.optString("title")).setContentText(it.optString("body"))
                 .setStyle(new Notification.BigTextStyle().bigText(it.optString("body"))).setAutoCancel(true).setContentIntent(open(this, it, id))
                 .setGroup(ch).setWhen(System.currentTimeMillis());
         if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
