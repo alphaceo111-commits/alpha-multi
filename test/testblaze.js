@@ -1,0 +1,20 @@
+// Blaze Carter loads from the embedded glb, every clip plays, and poses differ from each other (real WebGL render)
+const {chromium}=require('playwright');const path=require('path');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1300,height:520}});let fails=0;const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m);if(!c)fails++};p.on('pageerror',e=>{console.log('ERR',e.message);fails++});
+await p.route(/supabase\.co|fonts\./,r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}));
+await p.goto('file://'+path.resolve('index.html'));await p.waitForTimeout(3500);
+const r=await p.evaluate(()=>{const names=['idle','victory','defeat','wave','chess_enter','ludo_enter','pool_aim','mafia_suspect','arena_attack','arena_run','entrance','selection','stance','nod'];
+ const t0=performance.now();const B0=amBlaze();const loadMs=Math.round(performance.now()-t0);
+ const sheet=document.createElement('div');sheet.style.cssText='position:fixed;inset:0;background:#10131c;z-index:9999;display:grid;grid-template-columns:repeat(7,1fr)';document.body.appendChild(sheet);
+ const ren=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});const W=180,H=250;ren.setSize(W,H);ren.shadowMap.enabled=false;const urls=[];
+ const info={clips:B0.names.length,nodes:0,tris:0};B0.group.traverse(o=>{info.nodes++;if(o.isMesh)info.tris+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3|0});
+ names.forEach(n=>{const sc=new THREE.Scene();sc.background=new THREE.Color(0x1a2030);sc.add(new THREE.HemisphereLight(0xffffff,0x334455,1.1));const d=new THREE.DirectionalLight(0xffffff,.9);d.position.set(3,6,5);sc.add(d);
+  const B=amBlaze({props:true});B.play(n,{fade:0});const dur=B.duration(n);B.update(Math.min(dur*.45,3.2));sc.add(B.group);
+  const cam=new THREE.PerspectiveCamera(30,W/H,.1,50);cam.position.set(0,1.1,5.4);cam.lookAt(0,.95,0);ren.render(sc,cam);urls.push(ren.domElement.toDataURL());
+  const im=document.createElement('div');im.style.cssText='color:#fff;font:12px sans-serif;text-align:center';im.innerHTML=`<img src="${urls[urls.length-1]}" style="width:100%"><br>${n}`;sheet.appendChild(im)});
+ return{loadMs,info,distinct:new Set(urls).size,total:urls.length,names:B0.names}});
+console.log('load ms',r.loadMs,'clips',r.info.clips,'nodes',r.info.nodes,'tris',r.info.tris);
+ok(r.info.clips===30&&r.info.nodes>=33,'Blaze loads: 30 clips, full node tree');ok(r.info.tris>30000,'real model geometry ('+r.info.tris+' triangles)');
+ok(r.distinct>=12,'poses differ between clips ('+r.distinct+' of '+r.total+' distinct)');
+await p.waitForTimeout(600);await p.screenshot({path:process.env.OUT||'blaze-sheet.png'});
+console.log(fails?'FAILED':'ALL PASSED');await b.close();process.exit(fails?1:0)})();
