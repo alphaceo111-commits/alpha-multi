@@ -512,6 +512,7 @@ button:disabled{opacity:.45;box-shadow:none}
 .sp-stage{width:min(78vw,380px);aspect-ratio:3/2}.sp-logo{object-fit:contain;overflow:hidden;border-radius:16px}.sp-ring{display:none}
 .sp-word{display:none}
 @media (orientation:landscape) and (max-height:520px){#nav{padding:2px 6px}#nav button{padding:3px 0;min-height:0;font-size:11px}#nav button svg{width:18px;height:18px}.am-word{height:28px}h1{font-size:24px}}
+@media (orientation:landscape) and (max-height:520px){.am-card canvas{height:min(340px,46vh)}#app{padding-top:max(8px,env(safe-area-inset-top,0px))}#app>*{max-width:min(720px,100%)}.ed-view{flex-basis:46vh;flex-basis:46dvh}}
 </style>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -3940,14 +3941,14 @@ const HALL={chess:['chess','checkers','mancala','dominoes'],ludo:['ludo','ttt','
 const btn=(k,t,p)=>`<button class="btn pnl${p?' p':''}" data-go="${k}">${t}</button>`;
 function panelFor(b){const k=b.k;$('id').textContent=b.d;$('im').textContent='';const a=$('acts');let h='';
  if(HALL[k])h=HALL[k].map((g,i)=>btn(g,GO[g],!i)).join('');
- else if(k==='social')h=btn('friends','Friends',1)+btn('inbox','Messages')+btn('party','Party')+btn('profile','My profile');
+ else if(k==='social')h=btn('profile','Profile',1)+btn('inbox','Messages');
  else if(k==='mall')h=btn('shop','Shop',1)+btn('items','My items')+btn('vip','VIP');
  else if(k==='event')h=btn('events','Live events',1)+btn('ranks','Ranks')+btn('rewards','Missions and rewards');
  a.innerHTML=h}
 function leaveCity(){hide()}
 function amCityGo(k){
  if(GO[k]){const t=document.createElement('button');t.dataset.play=k;t.style.display='none';document.body.append(t);hide();t.click();t.remove();return}
- if(['friends','party','profile'].includes(k)){hide();view=k;render();return}
+ if(['profile'].includes(k)){hide();view=k;render();return}
  if(k==='inbox'){socInbox();return}
  if(['shop','items','events','ranks','rewards','vip'].includes(k)){walOpen(k);return}}
 
@@ -3959,7 +3960,7 @@ function mount(){if(root)return;root=document.createElement('div');root.id='city
 <div id="ct-load" class="ov on"><div class="ctlogo">${AM_LOGO}</div><div class="big">ENTERING ALPHA CITY</div><div class="lb"><div id="ct-bar"></div></div><div id="ct-tip">Starting up</div><div id="ct-pct" style="margin-top:6px;font-size:14px">0%</div></div>
 <div id="ct-hud">
  <div id="ct-prof" class="pnl"><div class="av" id="ct-av"></div><div><div class="nm" id="ct-nm"></div><div class="lv" id="ct-lv"></div><div class="xp"><i id="ct-xpb"></i></div></div></div>
- <div id="ct-top"><button class="ib pnl" id="ct-bfr" aria-label="Friends">👥</button><button class="ib pnl" id="ct-bms" aria-label="Messages">💬<b id="ct-nms"></b></button><button class="ib pnl" id="ct-bnt" aria-label="Notifications">🔔<b id="ct-nnt"></b></button><button class="coin pnl" id="ct-coin" aria-label="Wallet">🪙 0</button><button class="ib pnl" id="ct-bst" aria-label="Menu">⚙️</button></div>
+ <div id="ct-top"><button class="ib pnl" id="ct-bms" aria-label="Messages">💬<b id="ct-nms"></b></button><button class="ib pnl" id="ct-bnt" aria-label="Notifications">🔔<b id="ct-nnt"></b></button><button class="coin pnl" id="ct-coin" aria-label="Wallet">🪙 0</button><button class="ib pnl" id="ct-bst" aria-label="Menu">⚙️</button></div>
  <div id="ct-side"><button class="sb pnl" id="ct-sev"><span>🏆</span>Events</button><button class="sb pnl" id="ct-smi"><span>🎯</span>Missions</button><button class="sb pnl" id="ct-srk"><span>📊</span>Ranks</button></div>
  <canvas id="ct-map" class="pnl" width="104" height="104"></canvas><div id="ct-near" class="pnl"></div><div id="ct-toast" class="pnl"></div>
  <div id="ct-joy"><div id="ct-knob"></div></div>
@@ -3971,7 +3972,7 @@ function mount(){if(root)return;root=document.createElement('div');root.id='city
 <button class="btn pnl" id="ct-leave" style="border-color:var(--mg)">Back to room</button><div id="ct-im" style="color:var(--gd);min-height:22px"></div></div>
 <div id="ct-fade" class="ov"><div class="big" id="ct-ft"></div></div>
 </div>`;document.body.append(root);wire();
- $('bfr').onclick=()=>{hide();view='friends';render()};$('bms').onclick=()=>socInbox();$('bnt').onclick=()=>ntfList();$('coin').onclick=()=>walOpen('shop');
+ $('bms').onclick=()=>socInbox();$('bnt').onclick=()=>ntfList();$('coin').onclick=()=>walOpen('shop');
  $('sev').onclick=()=>walOpen('events');$('smi').onclick=()=>walOpen('rewards');$('srk').onclick=()=>walOpen('ranks');
  $('bst').onclick=()=>{hide();view='profile';render()}}
 async function start(){if(started)return;started=true;try{await init();mode='intro';introT=0;wp=0;pl.position.set(P[0][0],0,P[0][1]);$('load').classList.remove('on')}catch(e){failed=true;console.error('city',e);hide();render()}}
