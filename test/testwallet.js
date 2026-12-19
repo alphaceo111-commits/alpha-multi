@@ -32,7 +32,7 @@ await p.route(/supabase\.co/,async r=>{const u=r.request().url(),m=r.request().m
  if(u.includes('/rest/v1/profiles'))return j([me]);
  if(u.includes('player_data'))return j([]);
  return j([])});
-await p.addInitScript(m=>{localStorage.setItem('am-session',JSON.stringify({access:'a',refresh:'r',until:Date.now()+36e5,id:'u1',email:'m@x.com'}));localStorage.setItem('am-account',JSON.stringify(m))},me);
+await p.addInitScript(m=>{localStorage.setItem('am-classic','1');localStorage.setItem('am-session',JSON.stringify({access:'a',refresh:'r',until:Date.now()+36e5,id:'u1',email:'m@x.com'}));localStorage.setItem('am-account',JSON.stringify(m))},me);
 await p.goto('file://'+path.resolve('index.html'));await p.waitForFunction(()=>!document.getElementById('splash'),null,{timeout:15000});await p.waitForTimeout(3500);
 ok(await p.locator('#coinpill').count()===1,'coin pill on home');
 await p.tap('#coinpill');await p.waitForTimeout(800);

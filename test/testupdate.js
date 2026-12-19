@@ -7,7 +7,7 @@ async function open(cfg,code,keep){const ctx=keep||await b.newContext({viewport:
   if(m==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'}});
   if(u.includes('rpc/app_update_config')){if(cfg==='down')return r.abort();return j(cfg)}
   if(u.includes('/rest/v1/profiles'))return j([me]);if(u.includes('rpc/my_wallet'))return j({balance:0,earned:0,purchased:0});return j([])});
- await p.addInitScript(([m,code])=>{localStorage.setItem('am-session',JSON.stringify({access:'a',refresh:'r',until:Date.now()+36e5,id:'u1',email:'m@x.com'}));localStorage.setItem('am-account',JSON.stringify(m));
+ await p.addInitScript(([m,code])=>{localStorage.setItem('am-classic','1');localStorage.setItem('am-session',JSON.stringify({access:'a',refresh:'r',until:Date.now()+36e5,id:'u1',email:'m@x.com'}));localStorage.setItem('am-account',JSON.stringify(m));
   if(code)window.AppInfo={code:()=>code,name:()=>'1.0.'+(code-100),open:u=>{window.__opened=u;return true}}},[me,code]);
  await p.goto('file://'+path.resolve('index.html'));await p.waitForTimeout(6500);return p}
 // 1 optional update
