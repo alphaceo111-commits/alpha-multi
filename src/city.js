@@ -70,7 +70,7 @@ const CSS=`#city{--bg:#0e0826;--pnl:rgba(18,12,48,.78);--cy:#3aa8ff;--mg:#b04dff
 #city.on{display:block}
 #city #ct-stage{position:absolute;inset:0;overflow:hidden}
 #city .ctlogo{width:min(52vw,360px);margin-bottom:10px}
-#city .ctlogo img{width:100%;height:auto;display:block;border-radius:16px;box-shadow:0 0 36px #3aa8ff55}
+#city .ctlogo img{width:100%;height:auto;display:block;filter:drop-shadow(0 0 24px #3aa8ff66)}
 #city #ct-bfr,#city #ct-bms,#city #ct-bnt,#city #ct-bst,#city #ct-coin,#city .sb{color:var(--tx);font:inherit}
 #city .av{background-size:cover;background-position:center}
 #city #ct-hud.on,#city .ov.on,#city.on{background-color:transparent;color:inherit;border:0;box-shadow:none}
