@@ -1,0 +1,26 @@
+const {chromium}=require('playwright');const fs=require('fs');const html=fs.readFileSync(__dirname+'/../index.html','utf8');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+async function pg(init,vp){const ctx=await b.newContext({viewport:vp,isMobile:true,hasTouch:true});const p=await ctx.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+ await p.route(/supabase\.co/,r=>{const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:h});r.fulfill({status:200,contentType:'application/json',headers:h,body:'{}'})});
+ await p.route('http://app.test/**',r=>r.fulfill({contentType:'text/html',body:html}));await p.route(/fonts\./,r=>r.abort());
+ if(init)await p.addInitScript(init);await p.goto('http://app.test/',{waitUntil:'domcontentloaded'});return p}
+const L={width:800,height:360};
+const sess="localStorage.setItem('am-session',JSON.stringify({access_token:'t',refresh_token:'r',expires_at:Date.now()/1e3+3600,user:{id:'u1'}}));localStorage.setItem('am-account',JSON.stringify({id:'u1',username:'me',display_name:'Zelalem',character:{}}));";
+let p=await pg(new Function(sess),L);await p.waitForTimeout(20000);
+p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GL Driver|Failed to load/.test(m.text()))console.log('C',m.text().slice(0,200))});
+await p.evaluate(()=>AMCITY.enter('chess'));await p.waitForTimeout(4000);await p.screenshot({path:'/tmp/chess1.png'});
+console.log(JSON.stringify(await p.evaluate(()=>({pl:AMCITY.pl().position.toArray(),inside:AlphaChessClub.isInside(),tables:AlphaChessClub.tables.length}))));
+let f=0;const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m);if(!c)f++};
+ok(await p.evaluate(()=>AlphaChessClub.isInside()),'Chess Club interior is built by the module');
+const tabs=await p.evaluate(()=>AlphaChessClub.tables.length);ok(tabs>=10,'club has '+tabs+' tables');
+const seat=await p.evaluate(()=>AlphaChessClub.tables.find(t=>t.seats).seats.white.stand);
+await p.evaluate(s=>{AMCITY.pl().position.set(s.x,0,s.z-.6)},seat);await p.waitForTimeout(900);
+ok(/PLAY CHESS/i.test(await p.evaluate(()=>document.querySelector('#ct-near').textContent)),'table shows the PLAY CHESS prompt');
+await p.evaluate(()=>document.querySelector('#ct-act').dispatchEvent(new Event('pointerdown',{bubbles:true})));await p.waitForTimeout(2500);
+const btn=await p.evaluate(()=>[...document.querySelectorAll('#cc-panel button')].map(b=>b.textContent));
+ok(['Quick Match','Play With Friend','Private Room','Practice'].every(x=>btn.includes(x)),'seated: panel offers '+btn.join(', '));
+await p.evaluate(()=>document.querySelector('#cc-panel button').click());await p.waitForTimeout(1500);
+ok(await p.evaluate(()=>view==='ext'&&!AMCITY.on),'Quick Match opens the real Chess game and hides the city');
+const bk=await p.evaluate(()=>{const r=amBack();return String(r)+' view='+view});console.log('amBack ->',bk);await p.waitForTimeout(1500);console.log('after view',await p.evaluate(()=>view));
+ok(await p.evaluate(()=>AMCITY.on),'leaving the game returns to Alpha City');
+console.log(f?'FAILED '+f:'ALL PASSED');await b.close();process.exit(f?1:0)})();

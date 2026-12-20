@@ -10,12 +10,12 @@ console.log('bike',await p.evaluate(()=>AMCITY.bike()),'pl',await p.evaluate(()=
 await p.evaluate(()=>AMCITY.setRide());await p.waitForTimeout(600);
 let f=0;const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m);if(!c)f++};
 const b0=await p.evaluate(()=>AMCITY.bike());ok(await p.evaluate(()=>!!AMCITY.ride()),'mounting the motorcycle works');
-await p.keyboard.down('w');await p.waitForTimeout(2500);const mid=await p.evaluate(()=>({r:AMCITY.ride(),b:AMCITY.bike()}));
+await p.keyboard.down('w');await p.waitForTimeout(2500);const sn=await p.evaluate(()=>AMCITY.snd());ok(sn.ctx&&sn.bufs.length===3,'engine sounds decoded ('+sn.bufs.join(',')+')');ok(sn.on&&sn.src,'engine loop is playing');const mid=await p.evaluate(()=>({r:AMCITY.ride(),b:AMCITY.bike()}));
 ok(mid.r.sp>5,'throttle accelerates (speed '+mid.r.sp.toFixed(1)+')');ok(Math.hypot(mid.b[0]-b0[0],mid.b[2]-b0[2])>10,'bike travels');
 await p.keyboard.down('a');await p.waitForTimeout(800);const h1=await p.evaluate(()=>AMCITY.ride().h);ok(Math.abs(h1-mid.r.h)>.2,'steering turns the bike');
 await p.keyboard.up('a');await p.keyboard.up('w');await p.keyboard.down('s');await p.waitForTimeout(2500);await p.keyboard.up('s');await p.waitForTimeout(1500);
 const sp=await p.evaluate(()=>Math.abs(AMCITY.ride().sp));ok(sp<6,'braking slows the bike (speed '+sp.toFixed(1)+')');
 await p.evaluate(()=>{AMCITY.ride().sp=0});await p.evaluate(()=>document.querySelector('#ct-act').dispatchEvent(new Event('pointerdown',{bubbles:true})));await p.waitForTimeout(300);
 await p.evaluate(()=>document.querySelector('#ct-act').click());await p.waitForTimeout(500);
-ok(await p.evaluate(()=>!AMCITY.ride()),'get off works when stopped');
+ok(await p.evaluate(()=>!AMCITY.ride()),'get off works when stopped');ok(await p.evaluate(()=>!AMCITY.snd().on),'engine sound stops when you get off');
 console.log(f?'FAILED '+f:'ALL PASSED');await b.close();process.exit(f?1:0)})();
