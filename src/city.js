@@ -638,7 +638,7 @@ function build(b){
 /* ---------- runtime ---------- */
 let CUR=null,PANEL=null,AUD=null,GAME=null,fpsAcc=0,fpsN=0,lowDone=false,stepAcc=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),sm3=t=>t*t*(3-2*t);
-const ENTRY_LABEL={quick:'Quick Match',friend:'Play With Friend',private:'Private Room',tournament:'Tournament',practice:'Practice'};
+const ENTRY_LABEL={quick:'Play the Computer',friend:'Play With Friend',private:'Private Room',tournament:'Tournament',practice:'Practice'};
 function groundY(x,z){const dx=x-STAGE.x,dz=z-STAGE.z,d=Math.hypot(dx,dz);if(d<11.7)return STAGE_H;const th=Math.atan2(dx,dz);if(Math.abs(th)<.55){if(d<12.5)return STAGE_H*.66;if(d<13.4)return STAGE_H*.33}return 0}
 function collide(p,r,I){for(let pass=0;pass<2;pass++){
  for(const c of I.colC){const dx=p.x-c[0],dz=p.z-c[1],d=Math.hypot(dx,dz),m=c[2]+r;if(d<m){if(d>1e-4){p.x=c[0]+dx/d*m;p.z=c[1]+dz/d*m}else p.x+=m}}
@@ -807,7 +807,9 @@ window.AlphaChessClub=API;
    if(k==='event'){box(18,1,8,M(0x2a2460,col,.3),0,0,-11,g);T(-8,0,2.6,'Tournaments',stand);T(8,0,2.6,'Sponsored Events',stand)}
    decor(I,k,col,g,fl);ICACHE[b.n]=I;return I}
   function enterInterior(b,door){const I=IN=buildInterior(b);I.door=door;scene.remove(pl);I.scene.add(pl);pl.position.set(0,0,8);face=Math.PI;camYaw=Math.PI;camPitch=.55;pl.rotation.y=face;cam.position.set(0,8.6,15);cam.fov=72;cam.updateProjectionMatrix();near=null;nearIn=null;$('act').textContent='Interact';$('act').classList.remove('hot');$('near').style.display='none';$('map').style.opacity=0;$('fade').style.opacity=0;mode='inside';if(I.enter){cam.fov=60;cam.updateProjectionMatrix();I.enter()}toast('Welcome to '+b.n)}
-  AlphaChessClub.registerGame({launch(ctx){amCityGo('chess');return true}});
+  AlphaChessClub.config.vipAllowed=()=>!!(typeof WAL!=='undefined'&&WAL&&WAL.vip&&WAL.vip.active);
+  AlphaChessClub.registerGame({launch(ctx){const e=ctx.entryType;if(e==='tournament'){walOpen('events');return true}window.amChessEntry=e;amCityGo('chess');return true}});
+  addEventListener('alphamulti:chess:launch',e=>{if(e.detail&&e.detail.kind==='watch'){toast('Watching live matches is not available yet');e.preventDefault()}});
   function leaveBuilding(){const d=IN.door;if(IN.leave)IN.leave();cam.fov=60;cam.updateProjectionMatrix();mode='fade';$('ft').textContent='Alpha City';$('fade').style.opacity=1;nearIn=null;setTimeout(()=>{IN.scene.remove(pl);if(IN.dispose){IN.dispose();delete ICACHE[IN.b.n]}scene.add(pl);pl.position.set(d.x,0,d.z);face=Math.atan2(-d.x,-d.z);camYaw=face;pl.rotation.y=face;cam.position.set(d.x-Math.sin(face)*15,10,d.z-Math.cos(face)*15);near=null;$('near').style.display='none';$('act').textContent='Interact';$('act').classList.remove('hot');mode='play';$('fade').style.opacity=0;toast('Back in Alpha City')},700)}
   function inAct(){if(IN.act)return IN.act();if(!nearIn){toast('Walk to a table or the exit');return}if(nearIn==='exit'){leaveBuilding();return}const t=nearIn,b=IN.b;mode='panel';$('it').textContent=t.label;$('it').style.color=b.c;panelFor(b);$('int').classList.add('on')}
   function insideStep(dt,ts){if(IN.step)return IN.step(dt,ts);const I=IN,b=I.b;let ix=jx+((keys.d||keys.ArrowRight)?1:0)-((keys.a||keys.ArrowLeft)?1:0),iy=jy+((keys.w||keys.ArrowUp)?1:0)-((keys.s||keys.ArrowDown)?1:0);if(mode==='panel')ix=iy=0;const m=Math.min(1,Math.hypot(ix,iy));let mv=0;

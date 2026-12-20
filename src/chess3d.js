@@ -194,5 +194,6 @@ function chess3dGame(el){
     if(!clocks[c]){const other=c==='w'?'b':'w',bare=st().b.filter(p=>p&&CH.white(p)===(other==='w')).length===1;finish(bare?'d':other,bare?'Time ran out, but a lone king cannot win':`${c==='w'?'White':'Black'} ran out of time`)}}
   frame.at=Date.now();renderer.render(scene,camera);raf=requestAnimationFrame(frame)}
  setTheme();cam.theta=cam.goal.theta=homeTheta();hud();raf=requestAnimationFrame(frame);
+ {const en=window.amChessEntry;window.amChessEntry=null;if(en==='quick'){opt.foe='ai';opt.minutes=0;begin()}else if(en==='friend'||en==='private')openLobby()}
  el._chess={room:()=>net,square(i){const[x,z]=sqPos(i),v=new THREE.Vector3(x,.05,z).project(camera),r=dom.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]},state:()=>hist&&st(),phase:()=>phase,dbg:(x,y)=>({sel,sheet,moving,thinking,aiTurn:aiTurn(),theta:cam.theta,goal:cam.goal.theta,at:document.elementFromPoint(x,y).tagName+"."+document.elementFromPoint(x,y).className}),busy:()=>moving||thinking,moves:()=>sans&&sans.map(x=>x.n)};
  return()=>{closeLobby&&closeLobby();net&&net.leave();cancelAnimationFrame(raf);timers.forEach(clearTimeout);job++;if(worker)worker.terminate();renderer.dispose();renderer.forceContextLoss();document.body.classList.remove('immersive');delete el._chess}}
