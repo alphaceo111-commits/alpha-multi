@@ -17,7 +17,7 @@ for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:
  console.log(name,JSON.stringify(info));
  ok(info.on&&info.mode==='play',name+': city runs and intro finished or skipped');
  await p.screenshot({path:`/tmp/city-${name}-1.png`});
- ok(info.nm==='Zelalem','real player name');ok(/LV 1/.test(info.lv),'level shown from real xp from the app');ok(!info.html,'no fake HUD numbers');ok(info.logo,'our logo present');
+ ok(info.nm==='Zelalem','real player name');ok(/Lv\. 1/.test(info.lv),'level shown from real xp from the app');ok(!info.html,'no fake HUD numbers');ok(info.logo,'our logo present');
  if(name==='portrait'){
   await p.evaluate(()=>{const d=document.querySelector('#ct-skip');d&&d.click()});await p.waitForTimeout(500);
   // walk to the Chess door by moving the player next to it, then INTERACT twice (enter, then open a table)
