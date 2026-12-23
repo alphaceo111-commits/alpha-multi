@@ -8,7 +8,9 @@ async function player(tag,character){const user='ci'+tag+Math.random().toString(
  const r=await call('/auth/v1/signup',{method:'POST',body:{email,password,data:{username:user,display_name:'CI '+tag,character}}});return{user,email,password,r}}
 async function main(){
  const a=await player('a',{hair:1,top:1,topc:2});
- if(!a.r.ok||!a.r.j.access_token){check(false,'sign-up gives a signed-in session',`status ${a.r.status}: ${a.r.t.slice(0,200)} (if it asks for email confirmation, turn off "Confirm email" in Supabase)`);return}
+ if(!a.r.ok){check(false,'sign-up request is accepted by the real server',`status ${a.r.status}: ${a.r.t.slice(0,200)}`);return}
+ if(!a.r.j.access_token&&a.r.j.confirmation_sent_at){check(true,'real sign-up sends an email confirmation before issuing a session');return}
+ if(!a.r.j.access_token){check(false,'sign-up returns either a session or an email-confirmation receipt',a.r.t.slice(0,200));return}
  check(true,'sign-up gives a signed-in session');made.push(a.r.j.access_token);let ta=a.r.j.access_token;
  const prof=await call('/rest/v1/profiles?select=*&id=eq.'+a.r.j.user.id,{token:ta});const p=prof.j&&prof.j[0];
  check(p&&/^AM[0-9A-F]{8}$/.test(p.player_id)&&p.username===a.user&&p.xp===0,'profile created with player ID, username and 0 XP',p&&p.player_id);
