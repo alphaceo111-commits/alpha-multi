@@ -2033,7 +2033,7 @@ function launchClubGridGame(k,stage){
  function message(){if(over)return line?(turn==='X'?'X wins!':'O wins!'):'Draw';return turn==='X'?'Your turn':players===1?'Computer is thinking…':"Player O's turn"}
  function paint(){status.textContent=message();grid.innerHTML=board.map((v,i)=>'<button type="button" data-cell="'+i+'" class="'+(v?v.toLowerCase():'')+(line&&line.includes(i)?' hit':'')+'" aria-label="Cell '+(i+1)+', '+(v||'empty')+'">'+(v||'')+'</button>').join('')}
  function finishMove(i){if(dead||over||board[i])return;board[i]=turn;line=winner(def,board);over=!!line||!moves(k,board).length;if(!over)turn=turn==='X'?'O':'X';paint();
-  if(over&&players===1){const rec=stats[k];if(rec){rec[line?(turn==='X'?'l':'w'):'d']++;save()}}
+  if(over&&players===1){const rec=stats[k];if(rec){rec[line?(turn==='X'?'w':'l'):'d']++;save()}}
   if(!over&&players===1&&turn==='O'){timer=setTimeout(()=>{if(dead||over)return;const m=botMove(k,board.slice(),'O','Hard');if(m!==undefined)finishMove(m)},260);paint()}}
  function tap(e){const b=e.target.closest('button[data-cell]');if(!b)return;e.preventDefault();e.stopPropagation();let i=+b.dataset.cell;if(k==='c4')i=moves(k,board).find(x=>x%7===i%7);if(i===undefined||board[i]||(players===1&&turn==='O'))return;finishMove(i)}
  grid.addEventListener('click',tap);
