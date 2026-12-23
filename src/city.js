@@ -257,6 +257,44 @@ const CSS=`#city{--bg:#0e0826;--pnl:rgba(18,12,48,.78);--cy:#3aa8ff;--mg:#b04dff
  #city #ct-mapb{right:264px;bottom:14px}
 }
 
+
+/* ALPHA MULTI HUD POLISH — clearer hierarchy, spacing and premium tactile controls */
+#city #ct-side{gap:12px;top:92px}
+#city .gbtn{min-height:48px;letter-spacing:.055em;border-radius:14px;padding-inline:14px;backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 #ffffffb8,inset 0 -2px 0 #0004,0 5px 0 var(--d),0 9px 18px #0009}
+#city .gbtn:hover{filter:brightness(1.12) saturate(1.08)}
+#city .gbtn:focus-visible,#city .btn:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#city .gbtn.side{width:68px;height:60px;gap:5px;padding:5px 3px;font-size:11px;line-height:1.1;border-radius:16px}
+#city .gbtn.side svg{width:25px;height:25px}
+#city #ct-top{gap:11px}
+#city .ib{width:48px;height:48px;border-radius:15px}
+#city .coin{height:48px;padding-inline:15px;border-radius:15px}
+#city #ct-act.gbtn{width:96px;height:96px;border-radius:28px}
+#city #ct-jump.gbtn{width:66px;height:66px;border-radius:22px}
+#city .row{gap:14px}
+#city .btn.pnl{min-height:50px;padding:13px 22px;border-radius:14px;letter-spacing:.035em}
+#city #ct-gameframe>header button{min-height:40px;padding:9px 16px;border-radius:11px;letter-spacing:.025em}
+#city #ct-gameframe{border-width:1px;border-color:#d9a83a;border-radius:22px;box-shadow:0 22px 80px #000c,0 0 0 1px #ffffff18,0 0 34px #d9a83a30}
+@media(max-width:650px){
+ #city #ct-side{left:8px;top:calc(env(safe-area-inset-top,0px) + 82px);gap:10px}
+ #city .gbtn.side{width:58px;height:54px;font-size:9.5px;border-radius:14px}
+ #city .gbtn.side svg{width:22px;height:22px}
+ #city #ct-top{right:8px;gap:7px}
+ #city .ib{width:42px;height:42px;border-radius:13px}
+ #city .coin{height:42px;padding-inline:10px}
+ #city #ct-act.gbtn{width:82px;height:82px;border-radius:24px}
+ #city #ct-jump.gbtn{width:58px;height:58px;border-radius:19px}
+ #city .row{gap:10px}
+ #city .btn.pnl{min-height:46px;padding:11px 17px}
+}
+@media(max-height:520px){
+ #city #ct-side{top:76px;gap:7px}
+ #city .gbtn.side{height:45px;width:54px}
+ #city #ct-act.gbtn{width:66px;height:66px}
+}
+@media(prefers-reduced-motion:reduce){
+ #city .gbtn,#city .btn.pnl{transition:none}
+ #city #ct-act.gbtn.hot{animation:none}
+}
 `;
 let root=null,api=null,started=false,failed=false;
 function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
