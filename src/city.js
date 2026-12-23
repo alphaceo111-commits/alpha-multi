@@ -2021,7 +2021,7 @@ function leaveCity(){hide()}
 let clubGameStop=null,clubGameKey='';
 function closeClubGame(){
  if(clubGameStop){try{clubGameStop()}catch(e){console.error('club game cleanup',e)}clubGameStop=null}
- const frame=$('ct-gameframe');if(frame)frame.remove();
+ const frame=root&&root.querySelector('#ct-gameframe');if(frame)frame.remove();
  clubGameKey='';mode='inside';
  if(IN&&IN.scene&&ren){try{cam.fov=60;cam.updateProjectionMatrix()}catch(e){}}
 }
@@ -2035,7 +2035,7 @@ function launchClubGridGame(k,stage){
  function finishMove(i){if(dead||over||board[i])return;board[i]=turn;line=winner(def,board);over=!!line||!moves(k,board).length;if(!over)turn=turn==='X'?'O':'X';paint();
   if(over&&players===1){const rec=stats[k];if(rec){rec[line?(turn==='X'?'l':'w'):'d']++;save()}}
   if(!over&&players===1&&turn==='O'){timer=setTimeout(()=>{if(dead||over)return;const m=botMove(k,board.slice(),'O','Hard');if(m!==undefined)finishMove(m)},260);paint()}}
- function tap(e){const b=e.target.closest('button[data-cell]');if(!b)return;let i=+b.dataset.cell;if(k==='c4')i=moves(k,board).find(x=>x%7===i%7);if(i===undefined||board[i]||(players===1&&turn==='O'))return;finishMove(i)}
+ function tap(e){const b=e.target.closest('button[data-cell]');if(!b)return;e.preventDefault();e.stopPropagation();let i=+b.dataset.cell;if(k==='c4')i=moves(k,board).find(x=>x%7===i%7);if(i===undefined||board[i]||(players===1&&turn==='O'))return;finishMove(i)}
  grid.addEventListener('click',tap);
  root.querySelectorAll('[data-players]').forEach(b=>b.addEventListener('click',()=>{players=+b.dataset.players;reset()}));
  function reset(){if(timer)clearTimeout(timer);board=Array(def.w*def.h).fill('');turn='X';over=false;line=null;paint()}
