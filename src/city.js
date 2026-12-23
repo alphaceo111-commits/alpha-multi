@@ -2043,7 +2043,7 @@ function launchClubGridGame(k,stage){
  return()=>{dead=true;if(timer)clearTimeout(timer);grid.removeEventListener('click',tap);stage.innerHTML=''}
 }
 function launchClubGame(k){
- const entry=window.EXT&&window.EXT[k];
+ const entry=EXT&&EXT[k];
  if((!entry||typeof entry[1]!=='function')&&!GAMES[k]){toast('This game is not available yet');return}
  if(clubGameStop)closeClubGame();
  const frame=document.createElement('section');frame.id='ct-gameframe';frame.setAttribute('aria-label',(entry?entry[0]:GAMES[k].name)+' table game');
