@@ -24,6 +24,7 @@ for(const [club,game] of [['mafia','mafia'],['pool','pool'],['arena','arena']]){
  await act();ok(/SEATED/.test(await p.evaluate(()=>document.querySelector('#ct-near').textContent)),club+': seated at the table');
  await act();await p.waitForTimeout(1500);
  const mounted=await p.evaluate(()=>{const f=document.querySelector('#ct-gameframe'),g=document.querySelector('#ct-gamestage');return{on:AMCITY.on,mode:AMCITY.mode(),frame:!!f,stage:!!g,engine:!!(g&&g.querySelector('.ch3,canvas,button')),html:g?g.innerHTML.slice(0,180):''}});ok(mounted.on&&mounted.mode==='clubgame'&&mounted.frame&&mounted.stage&&mounted.engine,club+': Play opens the real game inside the building while keeping the city active',JSON.stringify(mounted));
+ if(club==='mafia'||club==='pool'){const h=await p.evaluate(()=>{const x=window.amActiveGameHost,I=AMCITY.inn();return{active:!!x,sharedScene:!!(x&&x.scene===I.scene),table:!!(x&&x.table&&x.tableId),tableId:x&&x.tableId}});ok(h.active&&h.sharedScene&&h.table,club+': gameplay uses the selected physical table and shared building scene',JSON.stringify(h))}
  await back();ok(await p.evaluate(()=>AMCITY.on&&AMCITY.mode()==='inside'),club+': back in the building');
  await p.evaluate(()=>AMCITY.leave&&0);
 }
