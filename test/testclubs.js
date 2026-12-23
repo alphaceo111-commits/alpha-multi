@@ -8,7 +8,7 @@ const L={width:800,height:360};
 const sess="localStorage.setItem('am-session',JSON.stringify({access_token:'t',refresh_token:'r',expires_at:Date.now()/1e3+3600,user:{id:'u1'}}));localStorage.setItem('am-account',JSON.stringify({id:'u1',username:'me',display_name:'Zelalem',character:{}}));";
 let p=await pg(new Function(sess),L);await p.waitForTimeout(20000);
 p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GL Driver|Failed to load/.test(m.text()))console.log('C',m.text().slice(0,200))});
-let f=0;const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m);if(!c)f++};
+let f=0;const ok=(c,m,d='')=>{console.log(c?'PASS':'FAIL',m,d?'| '+d:'');if(!c)f++};
 const tp=(x,z)=>p.evaluate(([x,z])=>{AMCITY.pl().position.set(x,0,z)},[x,z]);
 const act=async()=>{await p.evaluate(()=>document.querySelector('#ct-act').dispatchEvent(new Event('pointerdown',{bubbles:true})));await p.waitForTimeout(900)};
 const back=async()=>{for(let k=0;k<4&&await p.evaluate(()=>AMCITY.mode()==='clubgame');k++){await p.evaluate(()=>amBack());await p.waitForTimeout(500)}};
@@ -36,12 +36,19 @@ for(const k of ['ttt','c4']){
  await p.locator('#ct-gameframe #ct-gameback').click();await p.waitForTimeout(350);
  ok(await p.evaluate(()=>AMCITY.on&&AMCITY.mode()==='inside'),k+': return keeps the player inside the building');
 }
+for(const k of ['checkers','mancala','dominoes','spy','word','penalty','memory','reaction','chess','ludo']){
+ await p.evaluate(k=>AMCITY.go(k),k);await p.waitForTimeout(650);
+ const m=await p.evaluate(()=>{const g=document.querySelector('#ct-gamestage');return{mode:AMCITY.mode(),frame:!!document.querySelector('#ct-gameframe'),engine:!!(g&&g.querySelector('.ch3,canvas,button'))}});
+ ok(m.mode==='clubgame'&&m.frame&&m.engine,k+': game engine mounts inside Alpha City',JSON.stringify(m));
+ await p.locator('#ct-gameframe #ct-gameback').click();await p.waitForTimeout(300);
+ ok(await p.evaluate(()=>AMCITY.mode()==='inside'),k+': return restores the building');
+}
 for(const k of ['chess','ludo']){await p.evaluate(k=>AMCITY.enter(k),k);await p.waitForTimeout(3500);const n=await p.evaluate(()=>AMCITY.inn().npc.map(o=>({n:o.name,l:o.level,x:o.x,z:o.z})));ok(n.length>=10,k+': '+n.length+' AI players seated at tables');
  await tp(n[0].x+4,n[0].z+3);await p.waitForTimeout(1200);const tt=await p.evaluate(()=>document.querySelector('#ct-toast').textContent);ok(/best enough/.test(tt),k+': AI greets: '+tt)}
 await p.evaluate(()=>{AMCITY.tour('chess')});await p.waitForTimeout(400);
 ok(await p.evaluate(()=>/Live tournament/.test(document.getElementById('ct-tour').textContent)&&/AI tournament/.test(document.getElementById('ct-tour').textContent)),'tournament menu offers Live and AI');
 await p.evaluate(()=>document.querySelector('#ct-tour [data-t^=ai]').click());await p.waitForTimeout(2500);
-ok(await p.evaluate(()=>view==='ext'&&!!window.amTourLive),'AI tournament opens a real chess game vs AI');
-await p.evaluate(()=>{amGameResult('chess',true)});await back();await p.waitForTimeout(1500);
+ok(await p.evaluate(()=>AMCITY.mode()==='clubgame'&&!!document.querySelector('#ct-gameframe')&&!!window.amTourLive),'AI tournament opens a real chess game inside the building');
+await p.evaluate(()=>{amGameResult('chess',true);document.querySelector('#ct-gameback').click();AMCITY.tourShow()});await p.waitForTimeout(500);
 ok(await p.evaluate(()=>/Round won/.test(document.getElementById('ct-tour').textContent)),'win advances to the next round');
 console.log(f?'FAILED '+f:'ALL PASSED');await b.close();process.exit(f?1:0)})();
