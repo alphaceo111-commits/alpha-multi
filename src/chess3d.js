@@ -168,7 +168,7 @@ function chess3dGame(el,host){
  const ptr=new Map();let drag=null,pinch=0;
  // choose the own piece or legal square nearest the finger, so tall pieces never block the one in front
  function pick(e){const r=renderer.domElement.getBoundingClientRect(),s=st(),v=new THREE.Vector3();
-  const screen=(i,h)=>{const[x,z]=sqPos(i);v.set(x,h,z).project(camera);return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]};
+  const screen=(i,h)=>{const[x,z]=sqPos(i),p=inWorld?board.localToWorld(new THREE.Vector3(x,h,z)):new THREE.Vector3(x,h,z);p.project(camera);return[r.left+(p.x+1)/2*r.width,r.top+(1-p.y)/2*r.height]};
   const targets=sel>=0?CH.moves(s).filter(m=>m.from===sel).map(m=>m.to):[],reach=Math.hypot(screen(27,0)[0]-screen(28,0)[0],screen(27,0)[1]-screen(28,0)[1])*.75;let best=-1,bd=reach;
   for(let i=0;i<64;i++){const own=s.b[i]&&CH.white(s.b[i])===s.w;if(!own&&!targets.includes(i))continue;
    const tall=!s.b[i]?[0]:s.b[i].toLowerCase()==='p'?[.1,.45]:[.2,.65];
@@ -198,5 +198,5 @@ function chess3dGame(el,host){
   frame.at=Date.now();if(!inWorld)renderer.render(scene,camera);raf=requestAnimationFrame(frame)}
  setTheme();cam.theta=cam.goal.theta=homeTheta();hud();raf=requestAnimationFrame(frame);
  {const ai=window.amAI;if(ai){opt.level={easy:1,normal:2,hard:3}[ai.level]||2;window.amAI=null}const en=window.amChessEntry;window.amChessEntry=null;if(en==='quick'){opt.foe='ai';opt.minutes=0;begin()}else if(en==='friend'||en==='private')openLobby()}
- el._chess={room:()=>net,square(i){const[x,z]=sqPos(i),v=new THREE.Vector3(x,.05,z).project(camera),r=dom.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]},state:()=>hist&&st(),phase:()=>phase,dbg:(x,y)=>({sel,sheet,moving,thinking,aiTurn:aiTurn(),theta:cam.theta,goal:cam.goal.theta,at:document.elementFromPoint(x,y).tagName+"."+document.elementFromPoint(x,y).className}),busy:()=>moving||thinking,moves:()=>sans&&sans.map(x=>x.n)};
+ el._chess={room:()=>net,square(i){const[x,z]=sqPos(i),v=inWorld?board.localToWorld(new THREE.Vector3(x,.05,z)):new THREE.Vector3(x,.05,z);v.project(camera);const r=dom.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]},state:()=>hist&&st(),phase:()=>phase,dbg:(x,y)=>({sel,sheet,moving,thinking,aiTurn:aiTurn(),theta:cam.theta,goal:cam.goal.theta,at:document.elementFromPoint(x,y).tagName+"."+document.elementFromPoint(x,y).className}),busy:()=>moving||thinking,moves:()=>sans&&sans.map(x=>x.n)};
  return()=>{closeLobby&&closeLobby();net&&net.leave();cancelAnimationFrame(raf);timers.forEach(clearTimeout);job++;if(worker)worker.terminate();if(inWorld){board.parent&&board.parent.remove(board);marks.parent&&marks.parent.remove(marks);dom.onpointerdown=oldHandlers.down;dom.onpointermove=oldHandlers.move;dom.onpointerup=oldHandlers.up;dom.onpointercancel=oldHandlers.cancel;dom.onwheel=oldHandlers.wheel;window.amActiveGameHost=null}else{renderer.dispose();renderer.forceContextLoss();document.body.classList.remove('immersive')}delete el._chess}}
