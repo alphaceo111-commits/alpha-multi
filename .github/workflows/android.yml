@@ -102,6 +102,7 @@ jobs:
           echo '::error title=server::the real-server test failed; see test-results/server-report.txt'
           exit 1
       - name: Release the APK on GitHub
+        if: github.ref == 'refs/heads/apk-test' || github.ref == 'refs/heads/apk-build'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
