@@ -1,0 +1,38 @@
+const {chromium}=require('playwright');const fs=require('fs');const html=fs.readFileSync(__dirname+'/../index.html','utf8');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+async function pg(init,vp){const ctx=await b.newContext({viewport:vp,isMobile:true,hasTouch:true});const p=await ctx.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+ await p.route(/supabase\.co/,r=>{const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:h});r.fulfill({status:200,contentType:'application/json',headers:h,body:'{}'})});
+ await p.route('http://app.test/**',r=>r.fulfill({contentType:'text/html',body:html}));await p.route(/fonts\./,r=>r.abort());
+ if(init)await p.addInitScript(init);await p.goto('http://app.test/',{waitUntil:'domcontentloaded'});return p}
+const L={width:800,height:360};
+const sess="localStorage.setItem('am-session',JSON.stringify({access_token:'t',refresh_token:'r',expires_at:Date.now()/1e3+3600,user:{id:'u1'}}));localStorage.setItem('am-account',JSON.stringify({id:'u1',username:'me',display_name:'Zelalem',character:{}}));";
+let p=await pg(new Function(sess),L);await p.waitForTimeout(20000);
+p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GL Driver|Failed to load/.test(m.text()))console.log('C',m.text().slice(0,200))});
+let f=0;const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m);if(!c)f++};
+const tp=(x,z)=>p.evaluate(([x,z])=>{AMCITY.pl().position.set(x,0,z)},[x,z]);
+const act=async()=>{await p.evaluate(()=>document.querySelector('#ct-act').dispatchEvent(new Event('pointerdown',{bubbles:true})));await p.waitForTimeout(900)};
+const back=async()=>{for(let k=0;k<4&&!await p.evaluate(()=>AMCITY.on);k++){await p.evaluate(()=>amBack());await p.waitForTimeout(1200)}};
+for(const [club,game] of [['mafia','mafia'],['pool','pool'],['arena','arena']]){
+ await p.evaluate(k=>AMCITY.enter(k),club);await p.waitForTimeout(3500);
+ const npcs=await p.evaluate(()=>AMCITY.inn().npc.map(o=>({n:o.name,l:o.level,t:o.table,x:o.x,z:o.z})));
+ ok(npcs.length>=2,club+': '+npcs.length+' AI players seated ('+npcs.map(o=>o.n+':'+o.l).join(', ')+')');
+ const o=npcs[0];await tp(o.x+(o.x>0?-5:5),o.z+3);await p.waitForTimeout(1200);
+ const t=await p.evaluate(()=>document.querySelector('#ct-toast').textContent);ok(/AI\)/.test(t)&&/best enough/.test(t),club+': AI greets: '+t);
+ const seat=await p.evaluate(()=>{const I=AMCITY.inn();const s=I.seats.find(s=>!s.npc);return{x:s.x,z:s.z,t:s.table,face:s.face}});
+ await tp(seat.x-Math.sin(seat.face)*1.5,seat.z-Math.cos(seat.face)*1.5);await p.waitForTimeout(900);
+ ok(/SIT AT/.test(await p.evaluate(()=>document.querySelector('#ct-near').textContent)),club+': sit prompt');
+ await act();ok(/SEATED/.test(await p.evaluate(()=>document.querySelector('#ct-near').textContent)),club+': seated at the table');
+ await act();await p.waitForTimeout(1500);
+ ok(await p.evaluate(()=>view==='ext'&&!AMCITY.on),club+': Play opens the real game');
+ await back();ok(await p.evaluate(()=>AMCITY.on&&AMCITY.mode()==='inside'),club+': back in the building');
+ await p.evaluate(()=>AMCITY.leave&&0);
+}
+for(const k of ['chess','ludo']){await p.evaluate(k=>AMCITY.enter(k),k);await p.waitForTimeout(3500);const n=await p.evaluate(()=>AMCITY.inn().npc.map(o=>({n:o.name,l:o.level,x:o.x,z:o.z})));ok(n.length>=10,k+': '+n.length+' AI players seated at tables');
+ await tp(n[0].x+4,n[0].z+3);await p.waitForTimeout(1200);const tt=await p.evaluate(()=>document.querySelector('#ct-toast').textContent);ok(/best enough/.test(tt),k+': AI greets: '+tt)}
+await p.evaluate(()=>{AMCITY.tour('chess')});await p.waitForTimeout(400);
+ok(await p.evaluate(()=>/Live tournament/.test(document.getElementById('ct-tour').textContent)&&/AI tournament/.test(document.getElementById('ct-tour').textContent)),'tournament menu offers Live and AI');
+await p.evaluate(()=>document.querySelector('#ct-tour [data-t^=ai]').click());await p.waitForTimeout(2500);
+ok(await p.evaluate(()=>view==='ext'&&!!window.amTourLive),'AI tournament opens a real chess game vs AI');
+await p.evaluate(()=>{amGameResult('chess',true)});await back();await p.waitForTimeout(1500);
+ok(await p.evaluate(()=>/Round won/.test(document.getElementById('ct-tour').textContent)),'win advances to the next round');
+console.log(f?'FAILED '+f:'ALL PASSED');await b.close();process.exit(f?1:0)})();

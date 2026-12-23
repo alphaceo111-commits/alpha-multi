@@ -176,7 +176,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
  else if(a==='revokevip'&&WAL.aUser)walRun(()=>call('admin_revoke_vip',{p_user:WAL.aUser.id,p_note:aval('au-note')||'ended from the app'}),'VIP ended')
  else if(a==='saverule')walRun(()=>call('admin_set_rule',{p_key:d.id,p_coins:Number(aval('rc-'+d.id)),p_limit:Number(aval('rl-'+d.id)),p_active:achk('ra-'+d.id)}),'Saved')});
 // every finished match is reported once; the server grants capped coins and updates missions, ranks and events
-function matchDone(game,won){if(typeof amSession==='undefined'||!amSession)return;const ref='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function matchDone(game,won){try{if(window.amGameResult)window.amGameResult(game,won)}catch(e){}if(typeof amSession==='undefined'||!amSession)return;const ref='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
  call('track_match',{p_game:game,p_won:!!won,p_ref:ref}).then(r=>{if(r&&r.tracked){if(r.coins>0)walToast('+'+r.coins+' coins');walLoad()}}).catch(()=>{})}
 setInterval(()=>{walPill();walFrames();walCard()},800);setInterval(()=>{if(typeof amSession!=='undefined'&&amSession&&!document.hidden)walLoad()},45000);
 setTimeout(()=>{walLoad().then(walFix);walCatalog()},2500);

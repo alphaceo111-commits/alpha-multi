@@ -90,7 +90,7 @@ function pool3dGame(el){
    ${result.delta!==null?`<p>Rating ${r.rating} (${result.delta>=0?'+':''}${result.delta})</p>`:''}${tour?`<p>${tour.round===1&&win?'Final next.':tour.round===2&&win?'You are the champion.':'Knocked out.'}</p>`:''}
    <div class="pl-stack">${tour&&tour.round===1&&win?btn('final','Play the final',true):room?(room.host?btn('again','Rematch',true):'<span class="sys">The host can start a rematch</span>'):btn('start','Rematch',true)}${btn('leave','New game')}${btn('home','Home')}</div></div>`}
  // ---- match ----
- function setup(){if(room){room.leave();room=null}screen='setup';s=null;tour=null;phase='aim';sheet=null;notice='';queue=[];pendingState=null;view3d='top';zoom=1;build();setupHtml()}
+ function setup(){{const a=window.amAI;if(a){opt.diff=a.level;window.amAI=null}}if(room){room.leave();room=null}screen='setup';s=null;tour=null;phase='aim';sheet=null;notice='';queue=[];pendingState=null;view3d='top';zoom=1;build();setupHtml()}
  function begin(state,who,labels,lv){s=state;kinds=who;names=labels;level=lv||opt.diff;screen='play';phase='aim';angle=0;power=0;spin=0;sheet=null;events=[];sinking=[];notice='';queue=[];pendingState=null;result=null;clock=opt.timer;zoom=1;orbit=0;view3d='top';syncBalls(true);playHtml();turnStart()}
  function start(){store();
   if(opt.foe==='net')return openLobby();
