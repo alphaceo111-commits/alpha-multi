@@ -23,7 +23,7 @@ for(const [club,game] of [['mafia','mafia'],['pool','pool'],['arena','arena']]){
  ok(/SIT AT/.test(await p.evaluate(()=>document.querySelector('#ct-near').textContent)),club+': sit prompt');
  await act();ok(/SEATED/.test(await p.evaluate(()=>document.querySelector('#ct-near').textContent)),club+': seated at the table');
  await act();await p.waitForTimeout(1500);
- ok(await p.evaluate(()=>view==='ext'&&!AMCITY.on),club+': Play opens the real game');
+ ok(await p.evaluate(()=>AMCITY.on&&AMCITY.mode()==='clubgame'&&!!document.querySelector('#ct-gameframe')&&!!document.querySelector('#ct-gamestage canvas')),club+': Play opens the real game inside the building while keeping the city active');
  await back();ok(await p.evaluate(()=>AMCITY.on&&AMCITY.mode()==='inside'),club+': back in the building');
  await p.evaluate(()=>AMCITY.leave&&0);
 }
