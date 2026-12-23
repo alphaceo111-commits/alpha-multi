@@ -189,7 +189,7 @@ function mafia3dGame(el,host){
  if(!inWorld){box.appendChild(dom);dom.setAttribute('aria-label','Town square')}else{wrap.style.position='absolute';wrap.style.inset='0';wrap.style.background='transparent';wrap.style.pointerEvents='none';box.style.display='none';ui.style.pointerEvents='none'}
  const scene=inWorld?host.scene:new THREE.Scene(),camera=inWorld?host.camera:new THREE.PerspectiveCamera(46,1,.1,200),town=inWorld?{set(){},tick(){}}:mfTown(scene),crowd=new THREE.Group();scene.add(crowd);
  if(inWorld){crowd.position.set(host.table.x,3.08,host.table.z);crowd.scale.setScalar(Math.min(1.15,host.table.r/5.4))}
- const spot=new THREE.SpotLight(0xfff0d0,inWorld?.55:0,30,.28,.5);spot.position.set(inWorld?host.table.x:0,13,inWorld?host.table.z:0);scene.add(spot,spot.target);
+ const spot=new THREE.SpotLight(0xfff0d0,inWorld?.55:0,30,.28,.5);spot.position.set(inWorld?host.table.x:0,13,inWorld?host.table.z:0);if(inWorld)spot.target.position.set(host.table.x,3.1,host.table.z);scene.add(spot,spot.target);
  const oldHandlers=inWorld?{down:dom.onpointerdown,move:dom.onpointermove,up:dom.onpointerup,cancel:dom.onpointercancel,wheel:dom.onwheel}:null;
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  let me='You',hue=210;try{me=localStorage.getItem('am-name')||'You';hue=+localStorage.getItem('am-hue')||210}catch(e){}
