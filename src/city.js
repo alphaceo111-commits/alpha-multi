@@ -178,6 +178,85 @@ const CSS=`#city{--bg:#0e0826;--pnl:rgba(18,12,48,.78);--cy:#3aa8ff;--mg:#b04dff
 #city #ct-chat{box-shadow:0 3px 8px #0008!important}
 #city #ct-act.gbtn:not(.hot){filter:saturate(.7) brightness(.9)}
 #city.sm #ct-prof .av{width:42px;height:42px}#city.sm #ct-prof .xp{width:110px}
+
+/* ===== Alpha City HUD: release typography, hierarchy and responsive controls ===== */
+#city{--pnl:rgba(8,13,34,.88);--cy:#43b8ff;--mg:#8157ff;--gd:#f6c34e;--tx:#f3f6ff}
+#city .pnl{background:linear-gradient(155deg,rgba(19,31,68,.94),rgba(5,9,25,.94));border:1px solid #7e9bc9;box-shadow:0 8px 24px #0008,inset 0 1px 0 #ffffff20;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#city #ct-prof{border-radius:12px 22px 22px 12px;border:1px solid #9baed4;background:linear-gradient(145deg,#1b2b55f2,#080e27f5);box-shadow:0 8px 22px #0009,inset 0 1px 0 #ffffff38}
+#city #ct-prof .av{border-radius:10px;border:2px solid #d7e1f4;box-shadow:0 0 0 2px #172a56,0 3px 10px #0009}
+#city #ct-prof .nm{font-size:clamp(14px,1.2vw,18px);font-weight:800;letter-spacing:.025em}
+#city #ct-prof .lv{color:#e4c46f;font-weight:700}
+#city #ct-prof .xp{height:6px;border:0;background:#ffffff22}
+#city #ct-prof .xp i{background:linear-gradient(90deg,#48b8ff,#8b65ff);box-shadow:0 0 8px #3aa8ff77}
+#city #ct-mid{left:50%;transform:translateX(-50%);gap:10px}
+#city .cpill{height:42px;min-width:116px;padding:0 12px 0 42px;border-radius:12px;background:linear-gradient(180deg,#1a2b55,#0a1230);border:1px solid #9baed4;box-shadow:0 5px 14px #0008,inset 0 1px 0 #ffffff38;font-size:clamp(14px,1.15vw,18px);font-weight:800;letter-spacing:.025em}
+#city .cpill>svg{left:-2px;width:42px;height:42px}
+#city #ct-coin{color:#ffe18a;border-color:#d9aa47}
+#city #ct-coin u{background:linear-gradient(180deg,#fff0a8,#f2b62c 60%,#b86c0b);border-color:#fff0ad}
+#city .cpill.vip{min-width:94px;border-color:#a88aff;background:linear-gradient(180deg,#38216f,#17103c);color:#f1d9ff}
+#city .cpill.vip>svg{filter:drop-shadow(0 0 5px #9a69ff88)}
+#city #ct-top{gap:4px;align-items:flex-start}
+#city .hb{width:clamp(42px,4.1vw,58px);min-height:58px;padding:2px 3px 5px;border-radius:11px;background:linear-gradient(180deg,#15264d9c,#080d24a8);border:1px solid #8b9dc344;color:#f5f7ff;gap:3px}
+#city .hb svg{width:clamp(25px,2.4vw,34px);height:clamp(25px,2.4vw,34px);filter:drop-shadow(0 2px 3px #000c)}
+#city .hb i{font:700 clamp(9px,.78vw,12px)/1.1 var(--display,'Chakra Petch',system-ui);letter-spacing:.02em;text-shadow:0 1px 3px #000}
+#city .hb:active{transform:translateY(2px) scale(.96);background:#283c70}
+#city .hb b{top:-2px;right:0;min-width:17px;height:17px;border:1px solid #fff;background:#f04459;box-shadow:0 2px 6px #0009}
+#city #ct-chat{height:42px;max-width:min(330px,34vw);border-radius:12px;background:linear-gradient(110deg,#102c58ed,#0a1028ed);border:1px solid #5f91d7;color:#eaf4ff;box-shadow:0 6px 18px #0008;font:700 13px/1.2 var(--display,'Chakra Petch',system-ui);letter-spacing:.015em}
+#city #ct-chat svg{width:28px;height:28px}
+#city #ct-mapb{right:max(190px,calc(env(safe-area-inset-right,0px) + 190px));bottom:max(24px,env(safe-area-inset-bottom,0px))}
+#city #ct-mapb i{font-weight:800;letter-spacing:.03em}
+#city #ct-act.gbtn{width:auto;min-width:clamp(150px,18vw,238px);height:clamp(54px,7.4vh,76px);right:max(20px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));border-radius:10px 4px 10px 4px;clip-path:polygon(8% 0,100% 0,94% 100%,0 100%);font:900 clamp(20px,2.1vw,30px)/1 var(--display,'Chakra Petch',system-ui);letter-spacing:.08em;color:#2a1700;text-shadow:0 1px 0 #fff9;background:linear-gradient(110deg,#fff0a5 0%,#ffd24d 38%,#f3a51b 72%,#c96b0a 100%);border:0;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #9b5208,0 0 0 2px #ffe18a,0 7px 18px #000b}
+#city #ct-act.gbtn::after{border-left-color:#fff8;border-top-width:12px;border-bottom-width:12px;filter:drop-shadow(0 2px 1px #8a4b00)}
+#city #ct-act.gbtn:not(.hot){filter:saturate(.72) brightness(.88)}
+#city #ct-act.gbtn.hot{filter:brightness(1.06);animation:ct-release-pulse 1.8s ease-in-out infinite}
+@keyframes ct-release-pulse{50%{box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #9b5208,0 0 0 2px #ffe18a,0 0 22px #ffc43d88,0 7px 18px #000b}}
+#city #ct-jump.gbtn{border:2px solid #b9e8ff;background:linear-gradient(145deg,#46c9ff,#2456bd);box-shadow:0 5px 14px #0009,inset 0 1px 0 #fff9}
+#city #ct-near{font:800 13px/1.3 var(--display,'Chakra Petch',system-ui);letter-spacing:.035em;border-color:#e5c46b;color:#fff5d4}
+#city #ct-toast{font:700 13px/1.35 var(--body,system-ui);border-color:#6e9bd7;color:#f5f7ff}
+#city #ct-int .big{color:#fff;font-size:clamp(22px,4vw,38px);text-shadow:0 4px 18px #000}
+#city #ct-acts button,#city #ct-leave{min-height:44px;border-radius:10px;font-weight:800}
+#city #ct-skip{border-radius:10px;background:#101a38e8;color:#fff;border-color:#7b8fb7}
+@media(max-width:900px){
+ #city #ct-mid{left:50%;top:calc(max(8px,env(safe-area-inset-top,0px)) + 54px)}
+ #city #ct-top{gap:1px}
+ #city .hb{width:40px;min-height:50px}
+ #city .hb svg{width:25px;height:25px}
+ #city .hb i{font-size:9px}
+ #city #ct-prof{max-width:190px}
+ #city #ct-chat{left:12px;max-width:38vw}
+}
+@media(max-width:560px){
+ #city #ct-prof{min-width:0;max-width:152px;padding:4px 8px 4px 4px;gap:6px}
+ #city #ct-prof .av{width:38px;height:38px}
+ #city #ct-prof .nm{max-width:80px;font-size:13px}
+ #city #ct-prof .xp{width:82px}
+ #city #ct-mid{top:calc(max(8px,env(safe-area-inset-top,0px)) + 52px);gap:5px}
+ #city .cpill{height:34px;min-width:92px;font-size:13px;padding-left:34px}
+ #city .cpill>svg{width:34px;height:34px}
+ #city .cpill.vip{min-width:54px;padding-left:28px}
+ #city .cpill.vip>svg{width:32px;height:32px}
+ #city #ct-top{right:5px;top:max(4px,env(safe-area-inset-top,0px))}
+ #city .hb{width:34px;min-height:43px}
+ #city .hb svg{width:22px;height:22px}
+ #city .hb i{font-size:8px}
+ #city #ct-chat{bottom:max(12px,env(safe-area-inset-bottom,0px));left:10px;max-width:44vw;height:36px}
+ #city #ct-act.gbtn{min-width:126px;height:50px;font-size:19px;right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px))}
+ #city #ct-jump.gbtn{right:146px;bottom:max(14px,env(safe-area-inset-bottom,0px));width:48px;height:48px}
+ #city #ct-mapb{right:86px;bottom:max(16px,env(safe-area-inset-bottom,0px));width:42px}
+ #city #ct-mapb svg{width:30px;height:30px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #city #ct-prof{top:6px;left:8px}
+ #city #ct-mid{top:6px;left:50%;transform:translateX(-50%)}
+ #city #ct-top{top:4px;right:6px}
+ #city #ct-chat{bottom:10px;left:174px}
+ #city #ct-joy{left:16px;bottom:12px;width:126px;height:126px}
+ #city #ct-knob{left:38px;top:38px;width:48px;height:48px}
+ #city #ct-act.gbtn{right:16px;bottom:12px;height:52px;min-width:176px}
+ #city #ct-jump.gbtn{right:204px;bottom:12px;width:48px;height:48px}
+ #city #ct-mapb{right:264px;bottom:14px}
+}
+
 `;
 let root=null,api=null,started=false,failed=false;
 function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
