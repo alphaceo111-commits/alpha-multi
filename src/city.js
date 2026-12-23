@@ -2138,6 +2138,7 @@ function leaveCity(){hide()}
 let clubGameStop=null,clubGameKey='';
 function closeClubGame(){
  if(clubGameStop){try{clubGameStop()}catch(e){console.error('club game cleanup',e)}clubGameStop=null}
+ const activeHost=window.amActiveGameHost;if(activeHost&&activeHost.restore){try{activeHost.restore()}catch(e){console.warn('table restore',e)}}
  const frame=root&&root.querySelector('#ct-gameframe');if(frame)frame.remove();
  clubGameKey='';mode='inside';
  if(IN&&IN.scene&&ren){try{cam.fov=60;cam.updateProjectionMatrix()}catch(e){}}
