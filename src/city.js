@@ -2172,8 +2172,9 @@ function launchClubGame(k){
  // A single host contract gives each game the exact room, seated table and shared
  // renderer/camera. Engines can attach their playable objects to the real furniture
  // instead of constructing another room or WebGL renderer.
- const tableId=(window.amClubEntry&&window.amClubEntry.table)||((IN&&IN.cur&&IN.cur.td&&IN.cur.td.id)||null);
- const table=(IN&&Array.isArray(IN.tables)&&IN.tables.find(t=>t.id===tableId))||(IN&&Array.isArray(IN.tableDefs)&&IN.tableDefs.find(t=>t.id===tableId))||null;
+ const tableRef=window.amClubEntry&&window.amClubEntry.table;
+ const tableId=(typeof tableRef==='string'?tableRef:(tableRef&&tableRef.id))||((IN&&IN.cur&&IN.cur.td&&IN.cur.td.id)||null);
+ const table=(IN&&Array.isArray(IN.tables)&&IN.tables.find(t=>t.id===tableId))||(IN&&Array.isArray(IN.tableDefs)&&IN.tableDefs.find(t=>t.id===tableId))||(tableRef&&typeof tableRef==='object'?tableRef:null);
  const host=IN&&table&&['chess','ludo','mafia','pool'].includes(IN.club||IN.kind)?{kind:'alpha-city-table-host',club:IN.club||IN.kind||'unknown',scene:IN.scene,camera:cam,renderer:ren,interior:IN,table,tableId,seat:IN.cur||null,
   addObject(o){if(this.scene&&o)this.scene.add(o);return o},
   removeObject(o){if(this.scene&&o)this.scene.remove(o)},
