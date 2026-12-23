@@ -76,7 +76,7 @@ function chess3dGame(el,host){
  if(!inWorld){stageBox.appendChild(renderer.domElement);renderer.domElement.setAttribute('aria-label','3D chess table')}
  else{wrap.style.position='absolute';wrap.style.inset='0';wrap.style.background='transparent';wrap.style.pointerEvents='none';stageBox.style.display='none';ui.style.pointerEvents='none';ui.querySelectorAll('*').forEach(n=>n.style.pointerEvents='auto')}
  const scene=inWorld?host.scene:new THREE.Scene(),camera=inWorld?host.camera:new THREE.PerspectiveCamera(40,1,.1,100),board=new THREE.Group(),marks=new THREE.Group(),tweens=[];scene.add(board,marks);
- if(inWorld){const b=host.table.board;board.position.set(b.center.x,b.center.y,b.center.z);board.rotation.y=b.rotationY||0;board.scale.setScalar(b.squareSize||.56)}
+ if(inWorld){const q=host.table.board;board.position.set(q.center.x,q.center.y,q.center.z);board.rotation.y=q.rotationY||0;board.scale.setScalar(q.squareSize||.56);marks.position.copy(board.position);marks.rotation.y=board.rotation.y;marks.scale.copy(board.scale)}
  let opt={foe:'ai',level:2,side:'w',minutes:0,theme:'lounge',turnBoard:false};
  try{Object.assign(opt,JSON.parse(localStorage.getItem('am-chess3d'))||{})}catch(e){}
  let world=null,sitter=null,hist,sans,pieces={},captured=[],sel=-1,phase='setup',sheet=null,clocks,started,result,thinking=false,moving=false,raf,last=performance.now(),worker=engineWorker(),job=0,timers=[];
@@ -97,7 +97,7 @@ function chess3dGame(el,host){
    onBack:()=>{phase='setup';hud()}})}
  const homeTheta=()=>{if(opt.foe==='two'&&opt.turnBoard&&phase==='play')return st().w?0:Math.PI;return myColour()?0:Math.PI};
  const tween=(ms,fn,done)=>tweens.push({t:0,ms,fn,done});
- function setTheme(){if(world)world.forEach(o=>scene.remove(o));if(inWorld){world=null;board.position.set(host.table.board.center.x,host.table.board.center.y,host.table.board.center.z);board.rotation.y=host.table.board.rotationY||0;board.scale.setScalar(host.table.board.squareSize||.56)}else{world=buildWorld(scene,opt.theme);seat()}syncPieces()}
+ function setTheme(){if(world)world.forEach(o=>scene.remove(o));if(inWorld){world=null;board.position.set(host.table.board.center.x,host.table.board.center.y,host.table.board.center.z);board.rotation.y=host.table.board.rotationY||0;board.scale.setScalar(host.table.board.squareSize||.56);marks.position.copy(board.position);marks.rotation.y=board.rotation.y;marks.scale.copy(board.scale)}else{world=buildWorld(scene,opt.theme);seat()}syncPieces()}
  function seat(){if(inWorld)return;if(sitter)scene.remove(sitter);sitter=makeSitter(opt.theme==='neon'?0x1f2a55:opt.theme==='palace'?0x4a2a6a:0x23303d);const s=myColour()?-1:1;sitter.position.set(0,.35,s*7);sitter.rotation.y=myColour()?0:Math.PI;scene.add(sitter)}
  function place(i,code){const p=makePiece(code,opt.theme),[x,z]=sqPos(i);p.position.set(x,0,z);board.add(p);pieces[i]=p;return p}
  function syncPieces(){tweens.length=0;moving=false;board.clear();pieces={};captured=[];const s=hist?st():CH.start();s.b.forEach((c,i)=>c&&place(i,c));
