@@ -74,6 +74,13 @@ const CSS=`#city{--bg:#0e0826;--pnl:rgba(18,12,48,.78);--cy:#3aa8ff;--mg:#b04dff
 @keyframes ctrh{0%,85%{opacity:1}100%{opacity:0;visibility:hidden}}
 #city #ct-stage{position:fixed;inset:0;overflow:hidden}
 
+#city #ct-gameframe{position:absolute;z-index:55;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,1050px);height:min(76vh,760px);display:flex;flex-direction:column;overflow:hidden;border:2px solid #ffc933;border-radius:18px;background:rgba(5,7,20,.94);box-shadow:0 18px 70px #000b,0 0 28px #3aa8ff55;pointer-events:auto}
+#city #ct-gameframe>header{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(90deg,#111a3d,#30205a);color:#fff;font:700 15px var(--display,system-ui)}
+#city #ct-gameframe>header button{border:1px solid #ffc933;border-radius:9px;padding:8px 12px;background:#ffc933;color:#201000;font-weight:800}
+#city #ct-gamestage{position:relative;flex:1;min-height:0;overflow:hidden;background:#090d1c}
+#city #ct-gamestage canvas{max-width:100%;max-height:100%}
+#city #ct-gamestage>*{max-width:100%}
+@media(max-width:650px){#city #ct-gameframe{width:96vw;height:72vh;border-radius:12px}#city #ct-gameframe>header{height:42px;padding:0 9px}}
 #city.sm #ct-side{top:78px}
 #city.sm .sb{height:46px}
 #city.sm #ct-joy{width:130px;height:130px;bottom:14px}
@@ -2010,8 +2017,29 @@ function panelFor(b){const k=b.k;$('id').textContent=b.d;$('im').textContent='';
  else if(k==='event')h=btn('events','Live events',1)+btn('ranks','Ranks')+btn('rewards','Missions and rewards');
  a.innerHTML=h}
 function leaveCity(){hide()}
+let clubGameStop=null,clubGameKey='';
+function closeClubGame(){
+ if(clubGameStop){try{clubGameStop()}catch(e){console.error('club game cleanup',e)}clubGameStop=null}
+ const frame=$('ct-gameframe');if(frame)frame.remove();
+ clubGameKey='';mode='inside';
+ if(IN&&IN.scene&&ren){try{cam.fov=60;cam.updateProjectionMatrix()}catch(e){}}
+}
+function launchClubGame(k){
+ const entry=window.EXT&&window.EXT[k];
+ if(!entry||typeof entry[1]!=='function'){toast('This game is not available in this building yet');return}
+ if(clubGameStop)closeClubGame();
+ const frame=document.createElement('section');frame.id='ct-gameframe';frame.setAttribute('aria-label',entry[0]+' table game');
+ frame.innerHTML='<header><b>'+entry[0]+'</b><button type="button" id="ct-gameback">Return to seat</button></header><div id="ct-gamestage"></div>';
+ root.append(frame);clubGameKey=k;mode='clubgame';
+ const back=frame.querySelector('#ct-gameback');back.addEventListener('click',closeClubGame);
+ try{clubGameStop=entry[1](frame.querySelector('#ct-gamestage'))||null}
+ catch(e){console.error('Unable to start in-world '+k,e);closeClubGame();toast('Could not open this game. Please try again.')}
+}
 function amCityGo(k){
- if(GO[k]){const t=document.createElement('button');t.dataset.play=k;t.style.display='none';document.body.append(t);hide();t.click();t.remove();return}
+ if(GO[k]){
+  if(mode==='inside'&&IN){launchClubGame(k);return}
+  const t=document.createElement('button');t.dataset.play=k;t.style.display='none';document.body.append(t);hide();t.click();t.remove();return
+ }
  if(['profile'].includes(k)){hide();view=k;render();return}
  if(k==='inbox'){socInbox();return}
  if(['shop','items','events','ranks','rewards','vip'].includes(k)){walOpen(k);return}}
