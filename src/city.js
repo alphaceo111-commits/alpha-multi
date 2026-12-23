@@ -2180,6 +2180,7 @@ function launchClubGame(k){
   standUp:()=>{if(IN&&typeof IN.stand==='function')IN.stand();else if(IN&&typeof IN.act==='function')IN.act()}
  }:null;
  window.amActiveGameHost=host;
+ if(host){frame.style.cssText='position:fixed;inset:0;z-index:20;background:transparent;pointer-events:none';const h=frame.querySelector('header');if(h)h.style.display='none'}
  try{const stage=frame.querySelector('#ct-gamestage');clubGameStop=entry&&typeof entry[1]==='function'?entry[1](stage,host):launchClubGridGame(k,stage)}
  catch(e){console.error('Unable to start in-world '+k,e);closeClubGame();toast('Could not open this game. Please try again.')}
 }
