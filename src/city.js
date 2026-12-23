@@ -2183,7 +2183,7 @@ function launchClubGame(k){
  }:null;
  if(host&&host.club==='pool'&&table){if(table.decor)table.decor.forEach(o=>o.visible=false);if(table.cueDecor)table.cueDecor.visible=false}
  window.amActiveGameHost=host;
- if(host){frame.style.cssText='position:fixed;inset:0;z-index:20;background:transparent;pointer-events:none';const h=frame.querySelector('header');if(h){h.style.cssText='position:fixed;top:env(safe-area-inset-top,8px);right:8px;z-index:50;pointer-events:auto;background:#10121dcc;border:1px solid #ffffff35;border-radius:10px;padding:5px 8px';const t=h.querySelector('b');if(t)t.style.display='none';const q=h.querySelector('button');if(q)q.style.cssText='background:transparent;border:0;color:#fff;font-weight:700;padding:7px 10px'}}
+ if(host){frame.style.cssText='position:fixed;inset:0;left:0;top:0;transform:none;width:100vw;height:100dvh;display:block;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:none;z-index:20';const h=frame.querySelector('header');if(h){h.style.cssText='position:fixed;top:env(safe-area-inset-top,8px);right:8px;z-index:50;pointer-events:auto;background:#10121dcc;border:1px solid #ffffff35;border-radius:10px;padding:5px 8px';const t=h.querySelector('b');if(t)t.style.display='none';const q=h.querySelector('button');if(q)q.style.cssText='background:transparent;border:0;color:#fff;font-weight:700;padding:7px 10px'}}
  try{const stage=frame.querySelector('#ct-gamestage');clubGameStop=entry&&typeof entry[1]==='function'?entry[1](stage,host):launchClubGridGame(k,stage)}
  catch(e){console.error('Unable to start in-world '+k,e);closeClubGame();toast('Could not open this game. Please try again.')}
 }
