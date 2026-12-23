@@ -74,6 +74,14 @@ const CSS=`#city{--bg:#0e0826;--pnl:rgba(18,12,48,.78);--cy:#3aa8ff;--mg:#b04dff
 @keyframes ctrh{0%,85%{opacity:1}100%{opacity:0;visibility:hidden}}
 #city #ct-stage{position:fixed;inset:0;overflow:hidden}
 
+#city #ct-gameframe{position:absolute;z-index:55;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,1050px);height:min(76vh,760px);display:flex;flex-direction:column;overflow:hidden;border:2px solid #ffc933;border-radius:18px;background:rgba(5,7,20,.94);box-shadow:0 18px 70px #000b,0 0 28px #3aa8ff55;pointer-events:auto}
+#city #ct-gameframe>header{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(90deg,#111a3d,#30205a);color:#fff;font:700 15px var(--display,system-ui)}#city #ct-gameframe>header{position:relative;z-index:3}#city #ct-gamestage>.ch3{position:absolute!important;inset:0!important;z-index:1!important;padding:0!important;border-radius:10px}
+#city #ct-gameframe>header button{border:1px solid #ffc933;border-radius:9px;padding:8px 12px;background:#ffc933;color:#201000;font-weight:800}
+#city #ct-gamestage{position:relative;flex:1;min-height:0;overflow:hidden;background:#090d1c}
+#city #ct-gamestage canvas{max-width:100%;max-height:100%}
+#city #ct-gamestage>*{max-width:100%}
+#city .ct-mini{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;color:#fff;font-family:var(--display,system-ui)}#city .ct-mini .ct-mini-status{font-weight:800;color:#ffd34d;text-align:center}#city .ct-mini .ct-mini-board{display:grid;gap:5px;width:min(48vh,76vw);max-width:100%;aspect-ratio:1}#city .ct-mini[data-game="c4"] .ct-mini-board{aspect-ratio:7/6;width:min(58vh,90vw)}#city .ct-mini-board button{min-width:0;min-height:0;padding:0;border:1px solid #7184ad;border-radius:8px;background:linear-gradient(145deg,#182b55,#0b1530);color:#fff;font-size:clamp(17px,4vh,36px);font-weight:900;touch-action:manipulation}#city .ct-mini-board button.x{color:#43d9ff}#city .ct-mini-board button.o{color:#ff70bd}#city .ct-mini-board button.hit{background:#315d47;border-color:#ffe16a}#city .ct-mini .ct-mini-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#city .ct-mini .ct-mini-actions button{background:#19264a;color:#fff;border:1px solid #6476a5;border-radius:9px;padding:8px 14px;font-weight:800;touch-action:manipulation}
+@media(max-width:650px){#city #ct-gameframe{width:96vw;height:72vh;border-radius:12px}#city #ct-gameframe>header{height:42px;padding:0 9px}}
 #city.sm #ct-side{top:78px}
 #city.sm .sb{height:46px}
 #city.sm #ct-joy{width:130px;height:130px;bottom:14px}
@@ -170,6 +178,85 @@ const CSS=`#city{--bg:#0e0826;--pnl:rgba(18,12,48,.78);--cy:#3aa8ff;--mg:#b04dff
 #city #ct-chat{box-shadow:0 3px 8px #0008!important}
 #city #ct-act.gbtn:not(.hot){filter:saturate(.7) brightness(.9)}
 #city.sm #ct-prof .av{width:42px;height:42px}#city.sm #ct-prof .xp{width:110px}
+
+/* ===== Alpha City HUD: release typography, hierarchy and responsive controls ===== */
+#city{--pnl:rgba(8,13,34,.88);--cy:#43b8ff;--mg:#8157ff;--gd:#f6c34e;--tx:#f3f6ff}
+#city .pnl{background:linear-gradient(155deg,rgba(19,31,68,.94),rgba(5,9,25,.94));border:1px solid #7e9bc9;box-shadow:0 8px 24px #0008,inset 0 1px 0 #ffffff20;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#city #ct-prof{border-radius:12px 22px 22px 12px;border:1px solid #9baed4;background:linear-gradient(145deg,#1b2b55f2,#080e27f5);box-shadow:0 8px 22px #0009,inset 0 1px 0 #ffffff38}
+#city #ct-prof .av{border-radius:10px;border:2px solid #d7e1f4;box-shadow:0 0 0 2px #172a56,0 3px 10px #0009}
+#city #ct-prof .nm{font-size:clamp(14px,1.2vw,18px);font-weight:800;letter-spacing:.025em}
+#city #ct-prof .lv{color:#e4c46f;font-weight:700}
+#city #ct-prof .xp{height:6px;border:0;background:#ffffff22}
+#city #ct-prof .xp i{background:linear-gradient(90deg,#48b8ff,#8b65ff);box-shadow:0 0 8px #3aa8ff77}
+#city #ct-mid{left:50%;transform:translateX(-50%);gap:10px}
+#city .cpill{height:42px;min-width:116px;padding:0 12px 0 42px;border-radius:12px;background:linear-gradient(180deg,#1a2b55,#0a1230);border:1px solid #9baed4;box-shadow:0 5px 14px #0008,inset 0 1px 0 #ffffff38;font-size:clamp(14px,1.15vw,18px);font-weight:800;letter-spacing:.025em}
+#city .cpill>svg{left:-2px;width:42px;height:42px}
+#city #ct-coin{color:#ffe18a;border-color:#d9aa47}
+#city #ct-coin u{background:linear-gradient(180deg,#fff0a8,#f2b62c 60%,#b86c0b);border-color:#fff0ad}
+#city .cpill.vip{min-width:94px;border-color:#a88aff;background:linear-gradient(180deg,#38216f,#17103c);color:#f1d9ff}
+#city .cpill.vip>svg{filter:drop-shadow(0 0 5px #9a69ff88)}
+#city #ct-top{gap:4px;align-items:flex-start}
+#city .hb{width:clamp(42px,4.1vw,58px);min-height:58px;padding:2px 3px 5px;border-radius:11px;background:linear-gradient(180deg,#15264d9c,#080d24a8);border:1px solid #8b9dc344;color:#f5f7ff;gap:3px}
+#city .hb svg{width:clamp(25px,2.4vw,34px);height:clamp(25px,2.4vw,34px);filter:drop-shadow(0 2px 3px #000c)}
+#city .hb i{font:700 clamp(9px,.78vw,12px)/1.1 var(--display,'Chakra Petch',system-ui);letter-spacing:.02em;text-shadow:0 1px 3px #000}
+#city .hb:active{transform:translateY(2px) scale(.96);background:#283c70}
+#city .hb b{top:-2px;right:0;min-width:17px;height:17px;border:1px solid #fff;background:#f04459;box-shadow:0 2px 6px #0009}
+#city #ct-chat{height:42px;max-width:min(330px,34vw);border-radius:12px;background:linear-gradient(110deg,#102c58ed,#0a1028ed);border:1px solid #5f91d7;color:#eaf4ff;box-shadow:0 6px 18px #0008;font:700 13px/1.2 var(--display,'Chakra Petch',system-ui);letter-spacing:.015em}
+#city #ct-chat svg{width:28px;height:28px}
+#city #ct-mapb{right:max(190px,calc(env(safe-area-inset-right,0px) + 190px));bottom:max(24px,env(safe-area-inset-bottom,0px))}
+#city #ct-mapb i{font-weight:800;letter-spacing:.03em}
+#city #ct-act.gbtn{width:auto;min-width:clamp(150px,18vw,238px);height:clamp(54px,7.4vh,76px);right:max(20px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));border-radius:10px 4px 10px 4px;clip-path:polygon(8% 0,100% 0,94% 100%,0 100%);font:900 clamp(20px,2.1vw,30px)/1 var(--display,'Chakra Petch',system-ui);letter-spacing:.08em;color:#2a1700;text-shadow:0 1px 0 #fff9;background:linear-gradient(110deg,#fff0a5 0%,#ffd24d 38%,#f3a51b 72%,#c96b0a 100%);border:0;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #9b5208,0 0 0 2px #ffe18a,0 7px 18px #000b}
+#city #ct-act.gbtn::after{border-left-color:#fff8;border-top-width:12px;border-bottom-width:12px;filter:drop-shadow(0 2px 1px #8a4b00)}
+#city #ct-act.gbtn:not(.hot){filter:saturate(.72) brightness(.88)}
+#city #ct-act.gbtn.hot{filter:brightness(1.06);animation:ct-release-pulse 1.8s ease-in-out infinite}
+@keyframes ct-release-pulse{50%{box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #9b5208,0 0 0 2px #ffe18a,0 0 22px #ffc43d88,0 7px 18px #000b}}
+#city #ct-jump.gbtn{border:2px solid #b9e8ff;background:linear-gradient(145deg,#46c9ff,#2456bd);box-shadow:0 5px 14px #0009,inset 0 1px 0 #fff9}
+#city #ct-near{font:800 13px/1.3 var(--display,'Chakra Petch',system-ui);letter-spacing:.035em;border-color:#e5c46b;color:#fff5d4}
+#city #ct-toast{font:700 13px/1.35 var(--body,system-ui);border-color:#6e9bd7;color:#f5f7ff}
+#city #ct-int .big{color:#fff;font-size:clamp(22px,4vw,38px);text-shadow:0 4px 18px #000}
+#city #ct-acts button,#city #ct-leave{min-height:44px;border-radius:10px;font-weight:800}
+#city #ct-skip{border-radius:10px;background:#101a38e8;color:#fff;border-color:#7b8fb7}
+@media(max-width:900px){
+ #city #ct-mid{left:50%;top:calc(max(8px,env(safe-area-inset-top,0px)) + 54px)}
+ #city #ct-top{gap:1px}
+ #city .hb{width:40px;min-height:50px}
+ #city .hb svg{width:25px;height:25px}
+ #city .hb i{font-size:9px}
+ #city #ct-prof{max-width:190px}
+ #city #ct-chat{left:12px;max-width:38vw}
+}
+@media(max-width:560px){
+ #city #ct-prof{min-width:0;max-width:152px;padding:4px 8px 4px 4px;gap:6px}
+ #city #ct-prof .av{width:38px;height:38px}
+ #city #ct-prof .nm{max-width:80px;font-size:13px}
+ #city #ct-prof .xp{width:82px}
+ #city #ct-mid{top:calc(max(8px,env(safe-area-inset-top,0px)) + 52px);gap:5px}
+ #city .cpill{height:34px;min-width:92px;font-size:13px;padding-left:34px}
+ #city .cpill>svg{width:34px;height:34px}
+ #city .cpill.vip{min-width:54px;padding-left:28px}
+ #city .cpill.vip>svg{width:32px;height:32px}
+ #city #ct-top{right:5px;top:max(4px,env(safe-area-inset-top,0px))}
+ #city .hb{width:34px;min-height:43px}
+ #city .hb svg{width:22px;height:22px}
+ #city .hb i{font-size:8px}
+ #city #ct-chat{bottom:max(12px,env(safe-area-inset-bottom,0px));left:10px;max-width:44vw;height:36px}
+ #city #ct-act.gbtn{min-width:126px;height:50px;font-size:19px;right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px))}
+ #city #ct-jump.gbtn{right:146px;bottom:max(14px,env(safe-area-inset-bottom,0px));width:48px;height:48px}
+ #city #ct-mapb{right:86px;bottom:max(16px,env(safe-area-inset-bottom,0px));width:42px}
+ #city #ct-mapb svg{width:30px;height:30px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #city #ct-prof{top:6px;left:8px}
+ #city #ct-mid{top:6px;left:50%;transform:translateX(-50%)}
+ #city #ct-top{top:4px;right:6px}
+ #city #ct-chat{bottom:10px;left:174px}
+ #city #ct-joy{left:16px;bottom:12px;width:126px;height:126px}
+ #city #ct-knob{left:38px;top:38px;width:48px;height:48px}
+ #city #ct-act.gbtn{right:16px;bottom:12px;height:52px;min-width:176px}
+ #city #ct-jump.gbtn{right:204px;bottom:12px;width:48px;height:48px}
+ #city #ct-mapb{right:264px;bottom:14px}
+}
+
 `;
 let root=null,api=null,started=false,failed=false;
 function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
@@ -1929,7 +2016,7 @@ function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
   addEventListener('alphamulti:chess:launch',e=>{if(e.detail&&e.detail.kind==='watch'){toast('Watching live matches is not available yet');e.preventDefault()}});
   function leaveBuilding(){const d=IN.door;if(IN.leave)IN.leave();cam.fov=60;cam.updateProjectionMatrix();mode='fade';$('ft').textContent='Alpha City';$('fade').style.opacity=1;nearIn=null;setTimeout(()=>{IN.scene.remove(pl);if(IN.dispose){IN.dispose();delete ICACHE[IN.b.n]}scene.add(pl);pl.position.set(d.x,0,d.z);face=Math.atan2(-d.x,-d.z);camYaw=face;pl.rotation.y=face;cam.position.set(d.x-Math.sin(face)*15,10,d.z-Math.cos(face)*15);near=null;$('near').style.display='none';$('act').textContent='Interact';$('act').classList.remove('hot');mode='play';$('fade').style.opacity=0;toast('Back in Alpha City')},700)}
   function inAct(){if(IN.act)return IN.act();if(!nearIn){toast('Walk to a table or the exit');return}if(nearIn==='exit'){leaveBuilding();return}const t=nearIn,b=IN.b;mode='panel';$('it').textContent=t.label;$('it').style.color=b.c;panelFor(b);$('int').classList.add('on')}
-  function insideStep(dt,ts){if(IN.npc&&IN.npc.length&&mode==='inside')npcTick(IN,ts);if(IN.step)return IN.step(dt,ts);const I=IN,b=I.b;let ix=jx+((keys.d||keys.ArrowRight)?1:0)-((keys.a||keys.ArrowLeft)?1:0),iy=jy+((keys.w||keys.ArrowUp)?1:0)-((keys.s||keys.ArrowDown)?1:0);if(mode==='panel')ix=iy=0;const m=Math.min(1,Math.hypot(ix,iy));let mv=0;
+  function insideStep(dt,ts){if(mode==='clubgame'){if(IN&&IN.step){IN.step(0,ts)}else if(IN&&IN.scene&&ren){ren.render(IN.scene,cam)}return}if(IN.npc&&IN.npc.length&&mode==='inside')npcTick(IN,ts);if(IN.step)return IN.step(dt,ts);const I=IN,b=I.b;let ix=jx+((keys.d||keys.ArrowRight)?1:0)-((keys.a||keys.ArrowLeft)?1:0),iy=jy+((keys.w||keys.ArrowUp)?1:0)-((keys.s||keys.ArrowDown)?1:0);if(mode==='panel')ix=iy=0;const m=Math.min(1,Math.hypot(ix,iy));let mv=0;
    if(m>.08){const fx=Math.sin(camYaw),fz=Math.cos(camYaw),rx=-Math.cos(camYaw),rz=Math.sin(camYaw);let dx=fx*iy+rx*ix,dz=fz*iy+rz*ix;const dl=Math.hypot(dx,dz);dx/=dl;dz/=dl;const sp=(m>.55?8:4)*dt;mv=m>.55?1:.5;pl.position.x+=dx*sp;pl.position.z+=dz*sp;let da=Math.atan2(dx,dz)-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12)}
    const p=pl.position;I.tables.forEach(t=>{const dx=p.x-t.x,dz=p.z-t.z,d=Math.hypot(dx,dz),mn=t.r+1.1;if(d<mn&&d>0){p.x=t.x+dx/d*mn;p.z=t.z+dz/d*mn}});p.x=Math.max(-I.w,Math.min(I.w,p.x));p.z=Math.max(-14,Math.min(17,p.z));
    let nd=null,bd=1e9;I.tables.forEach(t=>{const k=Math.hypot(p.x-t.x,p.z-t.z)-t.r;if(k<2.6&&k<bd){bd=k;nd=t}});if(Math.hypot(p.x,p.z-15)<4)nd='exit';
@@ -1946,7 +2033,7 @@ function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
    X.pulse.forEach(q=>q.emissiveIntensity=1.5+Math.sin(ts/600)*.6);if(window.champStar)champStar.rotation.y=ts/700;
    X.fountains.forEach(f=>{const n=f.pa.length/3;for(let k=0;k<n;k++){const t=(ts/1000*.8+k/n)%1,a=k*2.399,r=t*4.4*(.45+(k%4)*.18);f.pa[k*3]=Math.cos(a)*r;f.pa[k*3+1]=3.6+7.2*t-9.9*t*t;f.pa[k*3+2]=Math.sin(a)*r}f.pg.attributes.position.needsUpdate=true});screensTick(ts)}
   let last=0,active=false,looping=false;
-  function loop(ts){if(!active){looping=false;return}requestAnimationFrame(loop);if(!ready)return;const dt=Math.min((ts-last)/1000||.016,.05);last=ts;if(mode==='inside'||mode==='panel'){insideStep(dt,ts);return}
+  function loop(ts){if(!active){looping=false;return}requestAnimationFrame(loop);if(!ready)return;const dt=Math.min((ts-last)/1000||.016,.05);last=ts;if(mode==='inside'||mode==='panel'||mode==='clubgame'){insideStep(dt,ts);return}
    let mv=0;
    if(mode==="intro"){introT+=dt;let st=12*dt;while(st>0&&wp<P.length){const t=P[wp],dx=t[0]-pl.position.x,dz=t[1]-pl.position.z,d=Math.hypot(dx,dz);if(d<=st){pl.position.x=t[0];pl.position.z=t[1];st-=d;wp++}else{pl.position.x+=dx/d*st;pl.position.z+=dz/d*st;face=Math.atan2(dx,dz);st=0}}
     mv=1;camYaw=face;if(wp>=P.length)endIntro()}
@@ -2010,8 +2097,46 @@ function panelFor(b){const k=b.k;$('id').textContent=b.d;$('im').textContent='';
  else if(k==='event')h=btn('events','Live events',1)+btn('ranks','Ranks')+btn('rewards','Missions and rewards');
  a.innerHTML=h}
 function leaveCity(){hide()}
+let clubGameStop=null,clubGameKey='';
+function closeClubGame(){
+ if(clubGameStop){try{clubGameStop()}catch(e){console.error('club game cleanup',e)}clubGameStop=null}
+ const frame=root&&root.querySelector('#ct-gameframe');if(frame)frame.remove();
+ clubGameKey='';mode='inside';
+ if(IN&&IN.scene&&ren){try{cam.fov=60;cam.updateProjectionMatrix()}catch(e){}}
+}
+function launchClubGridGame(k,stage){
+ const def=GAMES[k];let board=Array(def.w*def.h).fill(''),turn='X',over=false,line=null,players=1,timer=null,dead=false;
+ stage.innerHTML='<div class="ct-mini" data-game="'+k+'"><div class="ct-mini-status" aria-live="polite">Your turn</div><div class="ct-mini-board"></div><div class="ct-mini-actions"><button type="button" data-players="1">VS Computer</button><button type="button" data-players="2">2 Players</button><button type="button" data-reset>New Round</button></div></div>';
+ const root=stage.firstChild,status=root.querySelector('.ct-mini-status'),grid=root.querySelector('.ct-mini-board');
+ grid.style.gridTemplateColumns='repeat('+def.w+',minmax(0,1fr))';grid.style.gridTemplateRows='repeat('+def.h+',minmax(0,1fr))';
+ function message(){if(over)return line?(turn==='X'?'X wins!':'O wins!'):'Draw';return turn==='X'?'Your turn':players===1?'Computer is thinking…':"Player O's turn"}
+ function paint(){status.textContent=message();grid.innerHTML=board.map((v,i)=>'<button type="button" data-cell="'+i+'" class="'+(v?v.toLowerCase():'')+(line&&line.includes(i)?' hit':'')+'" aria-label="Cell '+(i+1)+', '+(v||'empty')+'">'+(v||'')+'</button>').join('')}
+ function finishMove(i){if(dead||over||board[i])return;board[i]=turn;line=winner(def,board);over=!!line||!moves(k,board).length;if(!over)turn=turn==='X'?'O':'X';paint();
+  if(over&&players===1){const rec=stats[k];if(rec){rec[line?(turn==='X'?'w':'l'):'d']++;save()}}
+  if(!over&&players===1&&turn==='O'){timer=setTimeout(()=>{if(dead||over)return;const m=botMove(k,board.slice(),'O','Hard');if(m!==undefined)finishMove(m)},260);paint()}}
+ function tap(e){const b=e.target.closest('button[data-cell]');if(!b)return;e.preventDefault();e.stopPropagation();let i=+b.dataset.cell;if(k==='c4')i=moves(k,board).find(x=>x%7===i%7);if(i===undefined||board[i]||(players===1&&turn==='O'))return;finishMove(i)}
+ grid.addEventListener('click',tap);
+ root.querySelectorAll('[data-players]').forEach(b=>b.addEventListener('click',()=>{players=+b.dataset.players;reset()}));
+ function reset(){if(timer)clearTimeout(timer);board=Array(def.w*def.h).fill('');turn='X';over=false;line=null;paint()}
+ root.querySelector('[data-reset]').addEventListener('click',reset);paint();
+ return()=>{dead=true;if(timer)clearTimeout(timer);grid.removeEventListener('click',tap);stage.innerHTML=''}
+}
+function launchClubGame(k){
+ const entry=EXT&&EXT[k];
+ if((!entry||typeof entry[1]!=='function')&&!GAMES[k]){toast('This game is not available yet');return}
+ if(clubGameStop)closeClubGame();
+ const frame=document.createElement('section');frame.id='ct-gameframe';frame.setAttribute('aria-label',(entry?entry[0]:GAMES[k].name)+' table game');
+ frame.innerHTML='<header><b>'+(entry?entry[0]:GAMES[k].name)+'</b><button type="button" id="ct-gameback">Return to seat</button></header><div id="ct-gamestage"></div>';
+ root.append(frame);clubGameKey=k;mode='clubgame';
+ const back=frame.querySelector('#ct-gameback');back.addEventListener('click',closeClubGame);
+ try{const stage=frame.querySelector('#ct-gamestage');clubGameStop=entry&&typeof entry[1]==='function'?entry[1](stage):launchClubGridGame(k,stage)}
+ catch(e){console.error('Unable to start in-world '+k,e);closeClubGame();toast('Could not open this game. Please try again.')}
+}
 function amCityGo(k){
- if(GO[k]){const t=document.createElement('button');t.dataset.play=k;t.style.display='none';document.body.append(t);hide();t.click();t.remove();return}
+ if(GO[k]){
+  if(mode==='inside'&&IN){launchClubGame(k);return}
+  const t=document.createElement('button');t.dataset.play=k;t.style.display='none';document.body.append(t);hide();t.click();t.remove();return
+ }
  if(['profile'].includes(k)){hide();view=k;render();return}
  if(k==='inbox'){socInbox();return}
  if(['shop','items','events','ranks','rewards','vip'].includes(k)){walOpen(k);return}}
