@@ -181,12 +181,16 @@ const MICON={Mafia:'<path d="M18 40h44l-6-22c-1-4-5-3-8-2s-5 2-8 2-5-1-8-2-7-2-8
  Doctor:'<path d="M31 12h18v19h19v18H49v19H31V49H12V31h19z"/>',
  Civilian:'<path d="M40 12l30 26h-8v30H46V50H34v18H18V38h-8z"/>'};
 const mfIcon=r=>`<svg viewBox="0 0 80 80" fill="currentColor" aria-hidden="true">${MICON[r]}</svg>`;
-function mafia3dGame(el){
- let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e){el.innerHTML='<p>3D is not available on this device, so this is the one-phone card game.</p><div></div>';return mafiaGame(el.lastChild)}
- document.body.classList.add('immersive');renderer.setPixelRatio(Math.min(1.75,devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
- el.innerHTML='<div class="ch3 mf"><div class="ch3-view"></div><div class="ch3-ui"></div></div>';const box=el.firstChild.firstChild,ui=el.firstChild.lastChild,dom=renderer.domElement;box.appendChild(dom);dom.setAttribute('aria-label','Town square');
- const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(46,1,.1,200),town=mfTown(scene),crowd=new THREE.Group();scene.add(crowd);
- const spot=new THREE.SpotLight(0xfff0d0,0,30,.28,.5);spot.position.set(0,13,0);scene.add(spot,spot.target);
+function mafia3dGame(el,host){
+ const inWorld=!!(host&&host.kind==='alpha-city-table-host'&&host.scene&&host.camera&&host.renderer&&host.table&&host.table.r);
+ let renderer=inWorld?host.renderer:null;
+ if(!inWorld){try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e){el.innerHTML='<p>3D is not available on this device, so this is the one-phone card game.</p><div></div>';return mafiaGame(el.lastChild)}document.body.classList.add('immersive');renderer.setPixelRatio(Math.min(1.75,devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding}
+ el.innerHTML='<div class="ch3 mf"><div class="ch3-view"></div><div class="ch3-ui"></div></div>';const wrap=el.firstChild,box=wrap.firstChild,ui=wrap.lastChild,dom=renderer.domElement;
+ if(!inWorld){box.appendChild(dom);dom.setAttribute('aria-label','Town square')}else{wrap.style.position='absolute';wrap.style.inset='0';wrap.style.background='transparent';wrap.style.pointerEvents='none';box.style.display='none';ui.style.pointerEvents='none'}
+ const scene=inWorld?host.scene:new THREE.Scene(),camera=inWorld?host.camera:new THREE.PerspectiveCamera(46,1,.1,200),town=inWorld?{set(){},tick(){}}:mfTown(scene),crowd=new THREE.Group();scene.add(crowd);
+ if(inWorld){crowd.position.set(host.table.x,3.08,host.table.z);crowd.scale.setScalar(Math.min(1.15,host.table.r/5.4))}
+ const spot=new THREE.SpotLight(0xfff0d0,0,30,.28,.5);spot.position.set(inWorld?host.table.x:0,13,inWorld?host.table.z:0);scene.add(spot,spot.target);
+ const oldHandlers=inWorld?{down:dom.onpointerdown,move:dom.onpointermove,up:dom.onpointerup,cancel:dom.onpointercancel,wheel:dom.onwheel}:null;
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  let me='You',hue=210;try{me=localStorage.getItem('am-name')||'You';hue=+localStorage.getItem('am-hue')||210}catch(e){}
  let opt={players:8,mafia:2,detective:true,doctor:true,reveal:true,talk:90};try{Object.assign(opt,JSON.parse(localStorage.getItem('am-mafia'))||{})}catch(e){}
@@ -326,8 +330,8 @@ function mafia3dGame(el){
   if(screen==='day'||screen==='vote'){clock-=d/1000;const t=ui.querySelector('.mf-time');if(t)t.textContent=timeText();
    if(screen==='day'){nextTalk-=d;if(nextTalk<=0){nextTalk=2300+Math.random()*1800;aiTalk()}if(clock<=0)toVote()}
    else if(clock<=0){for(const i of MX.alive(s))if(s.votes[i]===undefined)MX.vote(s,i,i===0?null:MA.vote(s,m,i));countVote()}}},150);
- function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const dt=Math.min(.25,(now-last)/1000);last=now;const t=now/1000,w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;
-  const size=renderer.getSize(new THREE.Vector2());if(size.x!==w||size.y!==h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+ function frame(now){if(dead)return;raf=requestAnimationFrame(frame);const dt=Math.min(.25,(now-last)/1000);last=now;const t=now/1000,w=inWorld?window.innerWidth:box.clientWidth,h=inWorld?window.innerHeight:box.clientHeight;if(!w||!h)return;
+  if(!inWorld){const size=renderer.getSize(new THREE.Vector2());if(size.x!==w||size.y!==h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}}
   for(const q of tweens.slice()){q.t+=dt*1000*speed;const k=Math.min(1,q.t/q.ms);q.fn(k);if(k>=1){tweens.splice(tweens.indexOf(q),1);q.done&&q.done()}}
   const light=screen==='day'||screen==='vote'||screen==='verdict'||screen==='dawn'?(screen==='vote'||screen==='verdict'?.55:1):screen==='over'?.35:0;town.set(light,dt);town.tick(t);
   // the camera keeps the whole circle in view above whatever panel is open
@@ -335,17 +339,17 @@ function mafia3dGame(el){
   const fit=(radius+1.1)/Math.min(.42*aspect,.52*free)*1.06,dist=Math.max(11,Math.min(34,fit));
   if(screen==='lobby'&&!down)cam.drag+=dt*.07;
   const want=new THREE.Vector3(),look=new THREE.Vector3(0,.9,0);
-  if(cam.focus!==null&&folks[cam.focus]){const p=folks[cam.focus].g.position;look.set(p.x,1.2,p.z);want.set(p.x*-.55,7.5,p.z*-.55);spot.target.position.copy(p);spot.position.set(p.x*.5,10,p.z*.5);spot.intensity=screen==='night'?2.4:1}
+  if(!inWorld){if(cam.focus!==null&&folks[cam.focus]){const p=folks[cam.focus].g.position;look.set(p.x,1.2,p.z);want.set(p.x*-.55,7.5,p.z*-.55);spot.target.position.copy(p);spot.position.set(p.x*.5,10,p.z*.5);spot.intensity=screen==='night'?2.4:1}
   else{spot.intensity*=.9;const el_=.62;want.set(Math.sin(cam.drag)*Math.cos(el_)*dist,Math.sin(el_)*dist,Math.cos(cam.drag)*Math.cos(el_)*dist)}
   const k=Math.min(1,dt*3.2);cam.pos.lerp(want,k);cam.look.lerp(look,k);camera.position.copy(cam.pos);camera.lookAt(cam.look);
-  const shift=cam.focus!==null?covered*.4:covered*.5;camera.setViewOffset(w,h,0,Math.round(h*shift)-(screen==='lobby'?0:Math.round(h*.02)),w,h);
+  const shift=cam.focus!==null?covered*.4:covered*.5;camera.setViewOffset(w,h,0,Math.round(h*shift)-(screen==='lobby'?0:Math.round(h*.02)),w,h)}
   folks.forEach((f,i)=>{const alive=!s||s.p[i].alive,talk=speaking===i;if(!f.gone){f.person.userData.body.position.y=Math.sin(t*1.6+i*1.7)*.018+(talk?Math.abs(Math.sin(t*9))*.07:0);f.person.userData.head.rotation.y=Math.sin(t*.6+i*2.1)*.35;f.person.userData.head.rotation.x=screen==='night'&&i!==0?.35:0}
    f.bubble.visible=talk&&alive;const chosen=sel===i,voter=screen==='vote'&&s.votes[i]!==undefined;
    const can=s&&alive&&((screen==='night'&&you().alive&&MX.targets(s,0).includes(i))||(screen==='vote'&&you().alive&&s.votes[0]===undefined&&i!==0));
    f.ring.visible=chosen||talk||can||(!s&&i===0)||voter;f.ring.material.color.set(chosen?MX.info[you()?you().role:'Civilian'].col:talk?0xffffff:voter&&!can?0x4fe0a0:!s?0x4aa3ff:0xaab4d0);f.ring.material.opacity=chosen?1:can?.35+.25*Math.sin(t*4):.8;f.ring.scale.setScalar(chosen?1.2:1)});
-  renderer.render(scene,camera)}
+  if(!inWorld)renderer.render(scene,camera)}
  let passStop=null;
- function dispose(){dead=true;cancelAnimationFrame(raf);clearInterval(beat);ui.onclick=ui.onsubmit=ui.oninput=null;scene.traverse(o=>{if(o.geometry)o.geometry.dispose();const mats=o.material?[].concat(o.material):[];for(const q of mats){if(q.map)q.map.dispose();if(q.emissiveMap)q.emissiveMap.dispose();q.dispose()}});renderer.dispose();renderer.forceContextLoss&&renderer.forceContextLoss()}
+ function dispose(){dead=true;cancelAnimationFrame(raf);clearInterval(beat);ui.onclick=ui.onsubmit=ui.oninput=null;if(inWorld){crowd.traverse(o=>{if(o.geometry)o.geometry.dispose();const mats=o.material?[].concat(o.material):[];for(const q of mats){if(q.map&&q.map!==bubbleTex)q.map.dispose();if(q.emissiveMap)q.emissiveMap.dispose();q.dispose()}});bubbleTex.dispose();scene.remove(crowd,spot,spot.target);window.amActiveGameHost=null}else{scene.traverse(o=>{if(o.geometry)o.geometry.dispose();const mats=o.material?[].concat(o.material):[];for(const q of mats){if(q.map)q.map.dispose();if(q.emissiveMap)q.emissiveMap.dispose();q.dispose()}});renderer.dispose();renderer.forceContextLoss&&renderer.forceContextLoss()}}
  lobby();raf=requestAnimationFrame(frame);
  el._mafia={speed:n=>speed=n,state:()=>s,screen:()=>screen,ai:()=>m,chat:()=>chat,skip:()=>{clock=0}};
- return()=>{if(passStop)passStop();else{if(s&&screen!=='over')save();dispose()}document.body.classList.remove('immersive')}}
+ return()=>{if(passStop)passStop();else{if(s&&screen!=='over')save();dispose()}if(!inWorld)document.body.classList.remove('immersive')}}
