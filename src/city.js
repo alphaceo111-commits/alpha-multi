@@ -2141,6 +2141,7 @@ function closeClubGame(){
  const frame=root&&root.querySelector('#ct-gameframe');if(frame)frame.remove();
  clubGameKey='';mode='inside';
  if(IN&&IN.scene&&ren){try{cam.fov=60;cam.updateProjectionMatrix()}catch(e){}}
+ window.amActiveGameHost=null;window.amClubEntry=null;window.amAI=null;
 }
 function launchClubGridGame(k,stage){
  const def=GAMES[k];let board=Array(def.w*def.h).fill(''),turn='X',over=false,line=null,players=1,timer=null,dead=false;
@@ -2167,7 +2168,19 @@ function launchClubGame(k){
  frame.innerHTML='<header><b>'+(entry?entry[0]:GAMES[k].name)+'</b><button type="button" id="ct-gameback">Return to seat</button></header><div id="ct-gamestage"></div>';
  root.append(frame);clubGameKey=k;mode='clubgame';
  const back=frame.querySelector('#ct-gameback');back.addEventListener('click',closeClubGame);
- try{const stage=frame.querySelector('#ct-gamestage');clubGameStop=entry&&typeof entry[1]==='function'?entry[1](stage):launchClubGridGame(k,stage)}
+ // A single host contract gives each game the exact room, seated table and shared
+ // renderer/camera. Engines can attach their playable objects to the real furniture
+ // instead of constructing another room or WebGL renderer.
+ const tableId=(window.amClubEntry&&window.amClubEntry.table)||((IN&&IN.cur&&IN.cur.td&&IN.cur.td.id)||null);
+ const table=IN&&Array.isArray(IN.tables)?IN.tables.find(t=>t.id===tableId):IN&&Array.isArray(IN.tableDefs)?IN.tableDefs.find(t=>t.id===tableId):null;
+ const host=IN?{kind:'alpha-city-table-host',club:IN.club||IN.kind||'unknown',scene:IN.scene,camera:cam,renderer:ren,interior:IN,table,tableId,seat:IN.cur||null,
+  addObject(o){if(this.scene&&o)this.scene.add(o);return o},
+  removeObject(o){if(this.scene&&o)this.scene.remove(o)},
+  returnToSeat:()=>closeClubGame(),
+  standUp:()=>{if(IN&&typeof IN.stand==='function')IN.stand();else if(IN&&typeof IN.act==='function')IN.act()}
+ }:null;
+ window.amActiveGameHost=host;
+ try{const stage=frame.querySelector('#ct-gamestage');clubGameStop=entry&&typeof entry[1]==='function'?entry[1](stage,host):launchClubGridGame(k,stage)}
  catch(e){console.error('Unable to start in-world '+k,e);closeClubGame();toast('Could not open this game. Please try again.')}
 }
 function amCityGo(k){
