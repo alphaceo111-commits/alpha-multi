@@ -33,7 +33,7 @@ jobs:
       - name: Build the page
         run: python3 build.py
       - name: Rule tests
-        run: for t in testarena testnav testpool testmafia testaccount testotp; do node test/$t.js; done
+        run: for t in testarena testnav testpool testmafia; do node test/$t.js; done
       - name: Test the real server
         id: server
         continue-on-error: true
@@ -86,6 +86,8 @@ jobs:
         run: |
           npm install --no-save playwright@1.47.2
           npx playwright install --with-deps chromium
+      - name: Test account and email code flows
+        run: node test/testaccount.js && node test/testotp.js
       - name: Test in-building club games
         run: node test/testclubs.js
       - name: Allow hardware acceleration for the emulator
