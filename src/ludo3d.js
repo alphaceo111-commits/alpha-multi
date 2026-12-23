@@ -53,7 +53,7 @@ function ludo3dGame(el,host){
  const die3=makeDie(),rest=new THREE.Vector3(0,1.2,0);scene.add(die3);die3.position.copy(rest);die3.quaternion.copy(dieOrientation(6,.4));if(inWorld)die3.visible=false;
  const oldHandlers=inWorld?{down:dom.onpointerdown,move:dom.onpointermove,up:dom.onpointerup,cancel:dom.onpointercancel}:null;
  const hostApi=inWorld?window.AlphaLudoCenter:null,hostTable=inWorld?host.table:null;
- function hostWorld(x,z,y){if(!inWorld)return new THREE.Vector3(x,y||0,z);const row=Math.max(0,Math.min(14,Math.round(z+7))),col=Math.max(0,Math.min(14,Math.round(x+7))),p=hostApi.cellToWorld(host.tableId,row,col);if(!p)return new THREE.Vector3(hostTable.position.x,hostTable.board.center.y+.05,hostTable.position.z);const sc=hostTable.scale||.32,dx=(x+7-col)*sc,dz=(z+7-row)*sc,c=Math.cos(hostTable.rotationY||0),sn=Math.sin(hostTable.rotationY||0);return new THREE.Vector3(p.x+dx*c+dz*sn,p.y+(y||.03),p.z-dx*sn+dz*c)}
+ function hostWorld(x,z,y){if(!inWorld)return new THREE.Vector3(x,y||0,z);const row=Math.max(0,Math.min(14,Math.round(z+7))),col=Math.max(0,Math.min(14,Math.round(x+7))),p=hostApi.cellToWorld(host.tableId,row,col);if(!p)return new THREE.Vector3(hostTable.position.x,hostTable.board.center.y+.05,hostTable.position.z);const sc=hostTable.board.cellSize||.32,dx=(x+7-col)*sc,dz=(z+7-row)*sc,c=Math.cos(hostTable.rotationY||0),sn=Math.sin(hostTable.rotationY||0);return new THREE.Vector3(p.x+dx*c+dz*sn,p.y+(y||.03),p.z-dx*sn+dz*c)}
  const names=['Red','Green','Yellow','Blue'];let me='You';try{me=localStorage.getItem('am-name')||'You'}catch(e){}
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  // with 2 players, opposite colours sit down; the first seats are people
