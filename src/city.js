@@ -1985,7 +1985,12 @@ function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
   function clubStand(){if(!SEAT)return;const s=SEAT;SEAT=null;BZ.hold=null;s.chair.position.set(s.x,0,s.z);pl.position.set(s.x-Math.sin(s.face)*1.7,0,s.z-Math.cos(s.face)*1.7);if(IN)IN.near=undefined;jlab('Jump');snd(500,.35,.25)}
   const ENTRY={mafia:{enter_session:'join',join_room:'join',join_secret:'join',create_private_room:'create'},pool:{create_private_room:'create',play_with_friend:'friend',practice:'practice',private_room:'play',vip_match:'play',quick:'play'},arena:{quick_fight:'quick',play_with_friend:'friend',private_match:'create'}};
   const GAMEKEY={mafia:'mafia',pool:'pool',arena:'arena'};
-  function clubLaunch(kind,entry,table){const o=IN&&IN.npc&&table?IN.npc.find(q=>q.table===table):null;window.amAI=o?{name:o.name,level:o.level}:null;window.amClubEntry={club:kind,entry:entry,table:table||null};amCityGo(GAMEKEY[kind])}
+  function clubLaunch(kind,entry,table){
+   const I=IN;
+   if(!table&&I&&Array.isArray(I.tables)){const candidates=I.tables.filter(t=>t.id&&(t.surface||t.r));const p=pl.position;let best=null,bd=Infinity;candidates.forEach(t=>{const x=t.surface?t.surface.center[0]:t.x,z=t.surface?t.surface.center[2]:t.z,dist=Math.hypot(p.x-x,p.z-z);if(dist<bd){bd=dist;best=t}});if(best)table=best.id}
+   let virtualSeat=false;
+   if(!SEAT&&table&&I){const t=I.tables&&I.tables.find(q=>q.id===table),seat=I.seats&&I.seats.find(q=>q.table===table),c=t&&t.camera||seat&&seat.camera;if(c){const pos=Array.isArray(c.pos)?c.pos:[c.pos.x,c.pos.y,c.pos.z],look=Array.isArray(c.look)?c.look:[c.look.x,c.look.y,c.look.z];SEAT={x:pl.position.x,z:pl.position.z,face,table,camera:{pos,look},chair:{position:{set(){}}},virtual:true};virtualSeat=true}}
+   const o=I&&I.npc&&table?I.npc.find(q=>q.table===table):null;window.amAI=o?{name:o.name,level:o.level}:null;window.amClubEntry={club:kind,entry:entry,table:table||null,virtualSeat};amCityGo(GAMEKEY[kind])}
   function clubZone(z){const k=IN.club,a=z.action;
    if(a==='watch_session'||a==='watch_match'||a==='spectate'){toast('Watching live matches is not available yet');return}
    if(a==='enter_vip'){if(!(typeof WAL!=='undefined'&&WAL&&WAL.vip&&WAL.vip.active)){toast('The VIP room is for members only');return}toast('Welcome to the VIP room');return}
@@ -2012,7 +2017,7 @@ function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
    if(SEAT){const c=SEAT.camera;tmp.set(...c.pos);tmp2.set(...c.look)}else{const d=14,cp=camPitch;tmp.set(Math.max(-32,Math.min(32,p.x-Math.sin(camYaw)*d*Math.cos(cp))),5+d*Math.sin(cp),Math.min(30,p.z-Math.cos(camYaw)*d*Math.cos(cp)));tmp2.set(p.x,3,p.z)}
    cam.position.lerp(tmp,Math.min(1,dt*6));cam.lookAt(tmp2);ren.render(I.scene,cam)}
   function clubBuild(b){const I={scene:new THREE.Scene(),b,tables:[],seats:[],zones:[],walls:[],circles:[],rugs:[],doors:[],fire:null,spin:[],w:18,club:b.k};KINDS[b.k](I);
-   I.step=clubStep;I.act=clubAct;I.stand=clubStand;
+   I.step=clubStep;I.act=clubAct;I.stand=clubStand;I.releaseGameSeat=()=>{if(SEAT&&SEAT.virtual)clubStand()};
    I.enter=()=>{SEAT=null;BZ.hold=null;jlab('Jump');cam.fov=60;cam.updateProjectionMatrix();pl.position.set(0,0,12);face=Math.PI;camYaw=Math.PI;camPitch=.5;audioOn();npcFill(I)};
    I.leave=()=>{clubStand();BZ.hold=null;audioOff()};
    I.dispose=()=>{I.scene.traverse(o=>{if(o.geometry&&!o.userData.keep)o.geometry.dispose();if(o.material&&!o.userData.keep)[].concat(o.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})});delete ICACHE[b.n]};
@@ -2178,7 +2183,7 @@ function launchClubGame(k){
  const host=IN&&table&&['chess','ludo','mafia','pool'].includes(IN.club||IN.kind)?{kind:'alpha-city-table-host',club:IN.club||IN.kind||'unknown',scene:IN.scene,camera:cam,renderer:ren,interior:IN,table,tableId,seat:IN.cur||null,
   addObject(o){if(this.scene&&o)this.scene.add(o);return o},
   removeObject(o){if(this.scene&&o)this.scene.remove(o)},
-  restore(){if(table&&table.decor)table.decor.forEach(o=>o.visible=true);if(table&&table.cueDecor)table.cueDecor.visible=true},
+  restore(){if(table&&table.decor)table.decor.forEach(o=>o.visible=true);if(table&&table.cueDecor)table.cueDecor.visible=true;if(window.amClubEntry&&window.amClubEntry.virtualSeat&&IN&&typeof IN.releaseGameSeat==='function')IN.releaseGameSeat()},
   returnToSeat:()=>closeClubGame(),
   standUp:()=>{if(IN&&typeof IN.stand==='function')IN.stand();else if(IN&&typeof IN.act==='function')IN.act()}
  }:null;
