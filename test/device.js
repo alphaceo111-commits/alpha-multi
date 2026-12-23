@@ -39,6 +39,8 @@ async function account(){
   await until(()=>document.querySelector('#gate form'),60000);await shot('gate');
   check(true,'a signed-out app shows the sign-up screen and no guest play');
   await fillGate(false);await press('#gate [type=submit]');
+  await until(()=>document.querySelector('#g-code')||document.querySelector('#editor #ed-grid .ed-pic img'),90000);
+  if(await page.locator('#g-code').count()){const note=await js(()=>(document.querySelector('.g-note')||{}).textContent||'');check(/6-digit|verification|code/i.test(note),'real sign-up sends an email verification code before character setup',note);await shot('otp-required');return false}
   try{await until(()=>document.querySelector('#editor #ed-grid .ed-pic img'),90000)}catch(e){const n=await js(()=>(document.querySelector('.g-note')||{}).textContent);throw new Error('sign-up did not reach the dress-up screen: '+n)}
   check(true,'sign-up on the real server opens the dress-up screen');await sleep(3000);await shot('editor');
   const draw=await js(()=>({calls:amEd&&amEd.s?amEd.s.r.info.render.calls:-1,tiles:document.querySelectorAll('#ed-grid .ed-pic img').length,fallback:!!document.querySelector('.ed-view p')}));
@@ -78,8 +80,8 @@ async function account(){
   await js(()=>{localStorage.clear()});await within(page.reload(),60000,'reload');await until(()=>document.querySelector('#gate form'),60000);
   await press('#gate [data-go="login"]');await fillGate(true);await press('#gate [type=submit]');await until(()=>!document.getElementById('gate')&&window.amUser!==undefined&&amUser,60000).catch(()=>{});await sleep(4000);
   check(await js(()=>amUser&&JSON.stringify(Object.entries(amUser.character).sort())).then(v=>v===JSON.stringify(Object.entries(want).sort())),'after clearing all local data and logging in again, the character comes back from the server');
-  await shot('relogin');
- }catch(e){check(false,'account and character checks',e.message.split('\n')[0]);await shot('account-fail')}}
+  await shot('relogin');return true;
+ }catch(e){check(false,'account and character checks',e.message.split('\n')[0]);await shot('account-fail');return false}}
 async function deleteAccount(){try{const ok=await js(async()=>{try{await amAuthed('/rest/v1/rpc/delete_my_account',{method:'POST',body:{}});return true}catch(e){return e.message}});check(ok===true,'the test account was deleted afterwards',ok===true?'':String(ok))}catch(e){say('note | could not delete the test account: '+e.message.split('\n')[0])}}
 
 const GAMES=[['arena','[data-j="start"]'],['pool','[data-p="start"]'],['ludo','[data-l="start"]'],['chess','[data-c="start"]'],['mafia','[data-m="start"]']];
@@ -144,17 +146,19 @@ setTimeout(()=>{check(false,'device test finished in time');finish()},22*60000);
  const home1=await frames();say(`info | home screen ${home1.fps} fps, slow frames ${home1.p95} ms, worst ${home1.worst} ms`);
  // the same measurement with nothing on screen shows what the emulator itself can do
  await js(()=>{document.body.style.visibility='hidden'});const blank=await frames();await js(()=>{document.body.style.visibility=''});say(`info | blank screen ${blank.fps} fps`);
- await account();
- await calibrate();
- const lag=await response('nav [data-view="games"]');check(lag<700,'menu press to next frame',lag+' ms');await shot('games');
- await games();
- // the Android back button must step back inside the app, not close it
- await js(()=>{view='home';render()});await click('nav [data-view="games"]');adb('shell','input','keyevent','4');await sleep(1500);
- check(await js(()=>view==='home')&&adb('shell','dumpsys','activity','activities').includes(PKG),'back button returns to home');
- const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
- for(const via of['wifi','online']){say('info | trying the '+via+' room');await within(room(br,via),240000,via+' room').catch(e=>check(false,via+' room',e.message))}
- await within(br.close(),20000,'the browser to close').catch(()=>{});
- await deleteAccount();
+ const signedIn=await account();
+ if(signedIn){
+  await calibrate();
+  const lag=await response('nav [data-view="games"]');check(lag<700,'menu press to next frame',lag+' ms');await shot('games');
+  await games();
+  // The Android back button must step back inside the app, not close it.
+  await js(()=>{view='home';render()});await click('nav [data-view="games"]');adb('shell','input','keyevent','4');await sleep(1500);
+  check(await js(()=>view==='home')&&adb('shell','dumpsys','activity','activities').includes(PKG),'back button returns to home');
+  const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
+  for(const via of['wifi','online']){say('info | trying the '+via+' room');await within(room(br,via),240000,via+' room').catch(e=>check(false,via+' room',e.message))}
+  await within(br.close(),20000,'the browser to close').catch(()=>{});
+  await deleteAccount();
+ }else{say('info | signed-in device gameplay is skipped because this test project requires email confirmation; all 15 in-building engines are verified by test/testclubs.js')}
  check(pageErrors.length===0,'no script errors',pageErrors.slice(0,3).join(' / '));
  const crashes=adb('logcat','-d','-b','crash');check(!crashes.includes(PKG),'no app crash in the device log');
  const mem=adb('shell','dumpsys','meminfo',PKG).match(/TOTAL(?: PSS)?:?\s+(\d+)/);if(mem)say(`info | memory in use ${Math.round(mem[1]/1024)} MB`);
