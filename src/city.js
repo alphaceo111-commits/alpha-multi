@@ -80,6 +80,7 @@ const CSS=`#city{--bg:#0e0826;--pnl:rgba(18,12,48,.78);--cy:#3aa8ff;--mg:#b04dff
 #city #ct-gamestage{position:relative;flex:1;min-height:0;overflow:hidden;background:#090d1c}
 #city #ct-gamestage canvas{max-width:100%;max-height:100%}
 #city #ct-gamestage>*{max-width:100%}
+#city .ct-mini{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;color:#fff;font-family:var(--display,system-ui)}#city .ct-mini .ct-mini-status{font-weight:800;color:#ffd34d;text-align:center}#city .ct-mini .ct-mini-board{display:grid;gap:5px;width:min(58vh,76vw);max-width:100%;aspect-ratio:1}#city .ct-mini[data-game="c4"] .ct-mini-board{aspect-ratio:7/6;width:min(72vh,90vw)}#city .ct-mini-board button{min-width:0;min-height:0;padding:0;border:1px solid #7184ad;border-radius:8px;background:linear-gradient(145deg,#182b55,#0b1530);color:#fff;font-size:clamp(17px,4vh,36px);font-weight:900;touch-action:manipulation}#city .ct-mini-board button.x{color:#43d9ff}#city .ct-mini-board button.o{color:#ff70bd}#city .ct-mini-board button.hit{background:#315d47;border-color:#ffe16a}#city .ct-mini .ct-mini-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#city .ct-mini .ct-mini-actions button{background:#19264a;color:#fff;border:1px solid #6476a5;border-radius:9px;padding:8px 14px;font-weight:800;touch-action:manipulation}
 @media(max-width:650px){#city #ct-gameframe{width:96vw;height:72vh;border-radius:12px}#city #ct-gameframe>header{height:42px;padding:0 9px}}
 #city.sm #ct-side{top:78px}
 #city.sm .sb{height:46px}
@@ -2024,15 +2025,32 @@ function closeClubGame(){
  clubGameKey='';mode='inside';
  if(IN&&IN.scene&&ren){try{cam.fov=60;cam.updateProjectionMatrix()}catch(e){}}
 }
+function launchClubGridGame(k,stage){
+ const def=GAMES[k];let board=Array(def.w*def.h).fill(''),turn='X',over=false,line=null,players=1,timer=null,dead=false;
+ stage.innerHTML='<div class="ct-mini" data-game="'+k+'"><div class="ct-mini-status" aria-live="polite">Your turn</div><div class="ct-mini-board"></div><div class="ct-mini-actions"><button type="button" data-players="1">VS Computer</button><button type="button" data-players="2">2 Players</button><button type="button" data-reset>New Round</button></div></div>';
+ const root=stage.firstChild,status=root.querySelector('.ct-mini-status'),grid=root.querySelector('.ct-mini-board');
+ grid.style.gridTemplateColumns='repeat('+def.w+',minmax(0,1fr))';grid.style.gridTemplateRows='repeat('+def.h+',minmax(0,1fr))';
+ function message(){if(over)return line?(turn==='X'?'X wins!':'O wins!'):'Draw';return turn==='X'?'Your turn':players===1?'Computer is thinking…':"Player O's turn"}
+ function paint(){status.textContent=message();grid.innerHTML=board.map((v,i)=>'<button type="button" data-cell="'+i+'" class="'+(v?v.toLowerCase():'')+(line&&line.includes(i)?' hit':'')+'" aria-label="Cell '+(i+1)+', '+(v||'empty')+'">'+(v||'')+'</button>').join('')}
+ function finishMove(i){if(dead||over||board[i])return;board[i]=turn;line=winner(def,board);over=!!line||!moves(k,board).length;if(!over)turn=turn==='X'?'O':'X';paint();
+  if(over&&players===1){const rec=stats[k];if(rec){rec[line?(turn==='X'?'l':'w'):'d']++;save()}}
+  if(!over&&players===1&&turn==='O'){timer=setTimeout(()=>{if(dead||over)return;const m=botMove(k,board.slice(),'O','Hard');if(m!==undefined)finishMove(m)},260);paint()}}
+ function tap(e){const b=e.target.closest('button[data-cell]');if(!b)return;let i=+b.dataset.cell;if(k==='c4')i=moves(k,board).find(x=>x%7===i%7);if(i===undefined||board[i]||(players===1&&turn==='O'))return;finishMove(i)}
+ grid.addEventListener('click',tap);
+ root.querySelectorAll('[data-players]').forEach(b=>b.addEventListener('click',()=>{players=+b.dataset.players;reset()}));
+ function reset(){if(timer)clearTimeout(timer);board=Array(def.w*def.h).fill('');turn='X';over=false;line=null;paint()}
+ root.querySelector('[data-reset]').addEventListener('click',reset);paint();
+ return()=>{dead=true;if(timer)clearTimeout(timer);grid.removeEventListener('click',tap);stage.innerHTML=''}
+}
 function launchClubGame(k){
  const entry=window.EXT&&window.EXT[k];
- if(!entry||typeof entry[1]!=='function'){toast('This game is not available in this building yet');return}
+ if((!entry||typeof entry[1]!=='function')&&!GAMES[k]){toast('This game is not available yet');return}
  if(clubGameStop)closeClubGame();
  const frame=document.createElement('section');frame.id='ct-gameframe';frame.setAttribute('aria-label',entry[0]+' table game');
  frame.innerHTML='<header><b>'+entry[0]+'</b><button type="button" id="ct-gameback">Return to seat</button></header><div id="ct-gamestage"></div>';
  root.append(frame);clubGameKey=k;mode='clubgame';
  const back=frame.querySelector('#ct-gameback');back.addEventListener('click',closeClubGame);
- try{clubGameStop=entry[1](frame.querySelector('#ct-gamestage'))||null}
+ try{const stage=frame.querySelector('#ct-gamestage');clubGameStop=entry&&typeof entry[1]==='function'?entry[1](stage):launchClubGridGame(k,stage)}
  catch(e){console.error('Unable to start in-world '+k,e);closeClubGame();toast('Could not open this game. Please try again.')}
 }
 function amCityGo(k){
