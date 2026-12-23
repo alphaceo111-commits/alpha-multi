@@ -189,7 +189,7 @@ function mafia3dGame(el,host){
  if(!inWorld){box.appendChild(dom);dom.setAttribute('aria-label','Town square')}else{wrap.style.position='absolute';wrap.style.inset='0';wrap.style.background='transparent';wrap.style.pointerEvents='none';box.style.display='none';ui.style.pointerEvents='none'}
  const scene=inWorld?host.scene:new THREE.Scene(),camera=inWorld?host.camera:new THREE.PerspectiveCamera(46,1,.1,200),town=inWorld?{set(){},tick(){}}:mfTown(scene),crowd=new THREE.Group();scene.add(crowd);
  if(inWorld){crowd.position.set(host.table.x,3.08,host.table.z);crowd.scale.setScalar(Math.min(1.15,host.table.r/5.4))}
- const spot=new THREE.SpotLight(0xfff0d0,0,30,.28,.5);spot.position.set(inWorld?host.table.x:0,13,inWorld?host.table.z:0);scene.add(spot,spot.target);
+ const spot=new THREE.SpotLight(0xfff0d0,inWorld?.55:0,30,.28,.5);spot.position.set(inWorld?host.table.x:0,13,inWorld?host.table.z:0);scene.add(spot,spot.target);
  const oldHandlers=inWorld?{down:dom.onpointerdown,move:dom.onpointermove,up:dom.onpointerup,cancel:dom.onpointercancel,wheel:dom.onwheel}:null;
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  let me='You',hue=210;try{me=localStorage.getItem('am-name')||'You';hue=+localStorage.getItem('am-hue')||210}catch(e){}
@@ -319,7 +319,7 @@ function mafia3dGame(el,host){
  // ---- input on the square ----
  const ray=new THREE.Raycaster();let down=null;
  dom.onpointerdown=e=>{down={x:e.clientX,y:e.clientY,a:cam.drag,moved:false};try{dom.setPointerCapture(e.pointerId)}catch(_){}};
- dom.onpointermove=e=>{if(!down)return;const dx=e.clientX-down.x;if(Math.hypot(dx,e.clientY-down.y)>8)down.moved=true;if(down.moved)cam.drag=down.a-dx*.008};
+ dom.onpointermove=e=>{if(!down)return;const dx=e.clientX-down.x;if(Math.hypot(dx,e.clientY-down.y)>8)down.moved=true;if(down.moved&&!inWorld)cam.drag=down.a-dx*.008};
  dom.onpointerup=e=>{if(down&&!down.moved){const r=dom.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},camera);const h=ray.intersectObjects(folks.map(f=>f.hit))[0];if(h)choose(h.object.userData.i)}down=null};
  // ---- loops: the rules run on a steady clock, drawing runs on frames ----
  let wall=performance.now();
@@ -352,4 +352,4 @@ function mafia3dGame(el,host){
  function dispose(){dead=true;cancelAnimationFrame(raf);clearInterval(beat);ui.onclick=ui.onsubmit=ui.oninput=null;if(inWorld){crowd.traverse(o=>{if(o.geometry)o.geometry.dispose();const mats=o.material?[].concat(o.material):[];for(const q of mats){if(q.map&&q.map!==bubbleTex)q.map.dispose();if(q.emissiveMap)q.emissiveMap.dispose();q.dispose()}});bubbleTex.dispose();scene.remove(crowd,spot,spot.target);window.amActiveGameHost=null}else{scene.traverse(o=>{if(o.geometry)o.geometry.dispose();const mats=o.material?[].concat(o.material):[];for(const q of mats){if(q.map)q.map.dispose();if(q.emissiveMap)q.emissiveMap.dispose();q.dispose()}});renderer.dispose();renderer.forceContextLoss&&renderer.forceContextLoss()}}
  lobby();raf=requestAnimationFrame(frame);
  el._mafia={speed:n=>speed=n,state:()=>s,screen:()=>screen,ai:()=>m,chat:()=>chat,skip:()=>{clock=0}};
- return()=>{if(passStop)passStop();else{if(s&&screen!=='over')save();dispose()}if(!inWorld)document.body.classList.remove('immersive')}}
+ return()=>{if(passStop)passStop();else{if(s&&screen!=='over')save();dispose()}if(inWorld){dom.onpointerdown=oldHandlers.down;dom.onpointermove=oldHandlers.move;dom.onpointerup=oldHandlers.up;dom.onpointercancel=oldHandlers.cancel}if(!inWorld)document.body.classList.remove('immersive')}}
