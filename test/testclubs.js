@@ -23,7 +23,7 @@ for(const [club,game] of [['mafia','mafia'],['pool','pool'],['arena','arena']]){
  ok(/SIT AT/.test(await p.evaluate(()=>document.querySelector('#ct-near').textContent)),club+': sit prompt');
  await act();ok(/SEATED/.test(await p.evaluate(()=>document.querySelector('#ct-near').textContent)),club+': seated at the table');
  await act();await p.waitForTimeout(1500);
- ok(await p.evaluate(()=>AMCITY.on&&AMCITY.mode()==='clubgame'&&!!document.querySelector('#ct-gameframe')&&!!document.querySelector('#ct-gamestage > *')&&!!document.querySelector('#ct-gamestage').textContent.trim()),club+': Play opens the real game inside the building while keeping the city active');
+ const mounted=await p.evaluate(()=>{const f=document.querySelector('#ct-gameframe'),g=document.querySelector('#ct-gamestage');return{on:AMCITY.on,mode:AMCITY.mode(),frame:!!f,stage:!!g,engine:!!(g&&g.querySelector('.ch3,canvas,button')),html:g?g.innerHTML.slice(0,180):''}});ok(mounted.on&&mounted.mode==='clubgame'&&mounted.frame&&mounted.stage&&mounted.engine,club+': Play opens the real game inside the building while keeping the city active',JSON.stringify(mounted));
  await back();ok(await p.evaluate(()=>AMCITY.on&&AMCITY.mode()==='inside'),club+': back in the building');
  await p.evaluate(()=>AMCITY.leave&&0);
 }
