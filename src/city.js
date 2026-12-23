@@ -2174,7 +2174,7 @@ function launchClubGame(k){
  // instead of constructing another room or WebGL renderer.
  const tableId=(window.amClubEntry&&window.amClubEntry.table)||((IN&&IN.cur&&IN.cur.td&&IN.cur.td.id)||null);
  const table=(IN&&Array.isArray(IN.tables)&&IN.tables.find(t=>t.id===tableId))||(IN&&Array.isArray(IN.tableDefs)&&IN.tableDefs.find(t=>t.id===tableId))||null;
- const host=IN?{kind:'alpha-city-table-host',club:IN.club||IN.kind||'unknown',scene:IN.scene,camera:cam,renderer:ren,interior:IN,table,tableId,seat:IN.cur||null,
+ const host=IN&&table?{kind:'alpha-city-table-host',club:IN.club||IN.kind||'unknown',scene:IN.scene,camera:cam,renderer:ren,interior:IN,table,tableId,seat:IN.cur||null,
   addObject(o){if(this.scene&&o)this.scene.add(o);return o},
   removeObject(o){if(this.scene&&o)this.scene.remove(o)},
   restore(){if(table&&table.decor)table.decor.forEach(o=>o.visible=true);if(table&&table.cueDecor)table.cueDecor.visible=true},
