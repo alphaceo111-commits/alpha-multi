@@ -45,7 +45,10 @@ for(const k of ['checkers','mancala','dominoes','spy','word','penalty','memory',
  ok(await p.evaluate(()=>AMCITY.mode()==='inside'),k+': return restores the building');
 }
 for(const k of ['chess','ludo']){await p.evaluate(k=>AMCITY.enter(k),k);await p.waitForTimeout(3500);const n=await p.evaluate(()=>AMCITY.inn().npc.map(o=>({n:o.name,l:o.level,x:o.x,z:o.z})));ok(n.length>=10,k+': '+n.length+' AI players seated at tables');
- await tp(n[0].x+4,n[0].z+3);await p.waitForTimeout(1200);const tt=await p.evaluate(()=>document.querySelector('#ct-toast').textContent);ok(/best enough/.test(tt),k+': AI greets: '+tt)}
+ await tp(n[0].x+4,n[0].z+3);await p.waitForTimeout(1200);const tt=await p.evaluate(()=>document.querySelector('#ct-toast').textContent);ok(/best enough/.test(tt),k+': AI greets: '+tt);
+ const hostRun=await p.evaluate(k=>{const I=AMCITY.inn(),td=I.tableDefs[0];I.cur=k==='chess'?{td,side:'white'}:{td,seat:0};I.st='seated';AMCITY.go(k);return true},k);await p.waitForTimeout(1400);
+ const hostState=await p.evaluate(()=>{const h=window.amActiveGameHost,I=AMCITY.inn();return{active:!!h,shared:!!(h&&h.scene===I.scene),table:!!(h&&h.table&&h.tableId),club:h&&h.club}});ok(hostRun&&hostState.active&&hostState.shared&&hostState.table,k+': seated game attaches to its existing table',JSON.stringify(hostState));
+ await p.locator('#ct-gameback').click();await p.waitForTimeout(350);await p.evaluate(()=>{const I=AMCITY.inn();I.cur=null;I.st='walk'})}
 await p.evaluate(()=>{AMCITY.tour('chess')});await p.waitForTimeout(400);
 ok(await p.evaluate(()=>/Live tournament/.test(document.getElementById('ct-tour').textContent)&&/AI tournament/.test(document.getElementById('ct-tour').textContent)),'tournament menu offers Live and AI');
 await p.evaluate(()=>document.querySelector('#ct-tour [data-t^=ai]').click());await p.waitForTimeout(2500);
