@@ -2046,8 +2046,8 @@ function launchClubGame(k){
  const entry=window.EXT&&window.EXT[k];
  if((!entry||typeof entry[1]!=='function')&&!GAMES[k]){toast('This game is not available yet');return}
  if(clubGameStop)closeClubGame();
- const frame=document.createElement('section');frame.id='ct-gameframe';frame.setAttribute('aria-label',entry[0]+' table game');
- frame.innerHTML='<header><b>'+entry[0]+'</b><button type="button" id="ct-gameback">Return to seat</button></header><div id="ct-gamestage"></div>';
+ const frame=document.createElement('section');frame.id='ct-gameframe';frame.setAttribute('aria-label',(entry?entry[0]:GAMES[k].name)+' table game');
+ frame.innerHTML='<header><b>'+(entry?entry[0]:GAMES[k].name)+'</b><button type="button" id="ct-gameback">Return to seat</button></header><div id="ct-gamestage"></div>';
  root.append(frame);clubGameKey=k;mode='clubgame';
  const back=frame.querySelector('#ct-gameback');back.addEventListener('click',closeClubGame);
  try{const stage=frame.querySelector('#ct-gamestage');clubGameStop=entry&&typeof entry[1]==='function'?entry[1](stage):launchClubGridGame(k,stage)}
