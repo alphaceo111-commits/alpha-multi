@@ -1953,7 +1953,7 @@ function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
    X.pulse.forEach(q=>q.emissiveIntensity=1.5+Math.sin(ts/600)*.6);if(window.champStar)champStar.rotation.y=ts/700;
    X.fountains.forEach(f=>{const n=f.pa.length/3;for(let k=0;k<n;k++){const t=(ts/1000*.8+k/n)%1,a=k*2.399,r=t*4.4*(.45+(k%4)*.18);f.pa[k*3]=Math.cos(a)*r;f.pa[k*3+1]=3.6+7.2*t-9.9*t*t;f.pa[k*3+2]=Math.sin(a)*r}f.pg.attributes.position.needsUpdate=true});screensTick(ts)}
   let last=0,active=false,looping=false;
-  function loop(ts){if(!active){looping=false;return}requestAnimationFrame(loop);if(!ready)return;const dt=Math.min((ts-last)/1000||.016,.05);last=ts;if(mode==='inside'||mode==='panel'){insideStep(dt,ts);return}
+  function loop(ts){if(!active){looping=false;return}requestAnimationFrame(loop);if(!ready)return;const dt=Math.min((ts-last)/1000||.016,.05);last=ts;if(mode==='inside'||mode==='panel'||mode==='clubgame'){insideStep(dt,ts);return}
    let mv=0;
    if(mode==="intro"){introT+=dt;let st=12*dt;while(st>0&&wp<P.length){const t=P[wp],dx=t[0]-pl.position.x,dz=t[1]-pl.position.z,d=Math.hypot(dx,dz);if(d<=st){pl.position.x=t[0];pl.position.z=t[1];st-=d;wp++}else{pl.position.x+=dx/d*st;pl.position.z+=dz/d*st;face=Math.atan2(dx,dz);st=0}}
     mv=1;camYaw=face;if(wp>=P.length)endIntro()}
