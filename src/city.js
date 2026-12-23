@@ -75,7 +75,7 @@ const CSS=`#city{--bg:#0e0826;--pnl:rgba(18,12,48,.78);--cy:#3aa8ff;--mg:#b04dff
 #city #ct-stage{position:fixed;inset:0;overflow:hidden}
 
 #city #ct-gameframe{position:absolute;z-index:55;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,1050px);height:min(76vh,760px);display:flex;flex-direction:column;overflow:hidden;border:2px solid #ffc933;border-radius:18px;background:rgba(5,7,20,.94);box-shadow:0 18px 70px #000b,0 0 28px #3aa8ff55;pointer-events:auto}
-#city #ct-gameframe>header{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(90deg,#111a3d,#30205a);color:#fff;font:700 15px var(--display,system-ui)}
+#city #ct-gameframe>header{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(90deg,#111a3d,#30205a);color:#fff;font:700 15px var(--display,system-ui)}#city #ct-gameframe>header{position:relative;z-index:3}#city #ct-gamestage>.ch3{position:absolute!important;inset:0!important;z-index:1!important;padding:0!important;border-radius:10px}
 #city #ct-gameframe>header button{border:1px solid #ffc933;border-radius:9px;padding:8px 12px;background:#ffc933;color:#201000;font-weight:800}
 #city #ct-gamestage{position:relative;flex:1;min-height:0;overflow:hidden;background:#090d1c}
 #city #ct-gamestage canvas{max-width:100%;max-height:100%}
