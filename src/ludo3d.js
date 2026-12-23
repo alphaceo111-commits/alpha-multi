@@ -81,7 +81,8 @@ function ludo3dGame(el,host){
  // tokens sharing a square shrink and stand side by side
  function layout(){const at={};for(const p of seats)for(let i=0;i<4;i++){const n=t[p][i];if(n<0||n===56){const[x,z]=cellOf(p,i,n),m=tokens[p][i];m.position.set(x,0,z);m.scale.setScalar(n===56?.62:1);continue}const[x,z]=cellOf(p,i,n),k=x+','+z;(at[k]=at[k]||[]).push({p,i,x,z})}
   for(const list of Object.values(at))list.forEach((q,k)=>{const m=tokens[q.p][q.i],many=list.length>1,off=many?[[-.23,-.23],[.23,.23],[.23,-.23],[-.23,.23]][k%4]:[0,0];m.position.set(q.x+off[0],0,q.z+off[1]);m.scale.setScalar(many?.62:.92)});
-  if(inWorld)for(const p of seats)for(let i=0;i<4;i++){const q=hostWorld(tokens[p][i].position.x,tokens[p][i].position.z,.045);hostApi.moveToken(host.tableId,['red','green','yellow','blue'][p],i,q)}}
+  syncHostTokens()}
+ function syncHostTokens(){if(!inWorld)return;for(const p of seats)for(let i=0;i<4;i++){const q=hostWorld(tokens[p][i].position.x,tokens[p][i].position.z,.045);hostApi.moveToken(host.tableId,['red','green','yellow','blue'][p],i,q)}}
  function buildTokens(){pieces.clear();const th=LTHEMES[opt.theme];tokens=[[],[],[],[]];for(const p of seats)for(let i=0;i<4;i++){const m=makeToken(th.col[p],th);tokens[p][i]=m;pieces.add(m)}layout()}
  const movable=()=>step==='pick'&&mineTurn(turn)?LR.options(t,turn,die,opt.rules):[];
  function mark(){marks.clear();if(phase!=='play')return;for(const i of movable()){const m=tokens[turn][i],r=new THREE.Mesh(new THREE.RingGeometry(.4,.55,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.copy(hostWorld(m.position.x,m.position.z,.07));marks.add(r);
@@ -170,7 +171,7 @@ function ludo3dGame(el,host){
  dom.onpointerup=e=>{ptr.delete(e.pointerId);if(drag&&!drag.moved)tap(e);drag=null;pinch=0};dom.onpointercancel=e=>{ptr.delete(e.pointerId);drag=null};
  let vw=0,vh=0;
  function frame(now){const dt=Math.min(250,now-last);last=now;const w=box.clientWidth,h=box.clientHeight;if(!inWorld&&w&&h&&(w!==vw||h!==vh)){vw=w;vh=h;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
-  for(const q of tweens.slice()){if(!tweens.includes(q))continue;q.t+=dt;const k=Math.min(1,q.t/q.ms);q.fn(k);if(k===1){const i=tweens.indexOf(q);if(i>=0){tweens.splice(i,1);q.done&&q.done()}}}
+  for(const q of tweens.slice()){if(!tweens.includes(q))continue;q.t+=dt;const k=Math.min(1,q.t/q.ms);q.fn(k);if(inWorld)syncHostTokens();if(k===1){const i=tweens.indexOf(q);if(i>=0){tweens.splice(i,1);q.done&&q.done()}}}
   for(const s of sparks.children.slice()){const u=s.userData;u.life-=dt;u.v.y-=12*dt/1000;s.position.addScaledVector(u.v,dt/1000);s.material.opacity=Math.min(1,u.life/400);if(u.life<=0)sparks.remove(s)}
   for(const m of marks.children)m.scale.setScalar(1+Math.sin(now/160)*.12);if(inWorld){if(frame.hostDie!==die){frame.hostDie=die;hostApi.setDiceValue(host.tableId,die,{yaw:hostTable.rotationY})}}else{if(phase==='setup')cam.goal.theta+=dt*.00008;
   const e=1-Math.pow(.001,dt/800);cam.theta+=(cam.goal.theta-cam.theta)*e;cam.phi+=(cam.goal.phi-cam.phi)*e;
