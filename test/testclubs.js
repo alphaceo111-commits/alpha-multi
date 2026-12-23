@@ -11,7 +11,7 @@ p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GL Driver|Failed
 let f=0;const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m);if(!c)f++};
 const tp=(x,z)=>p.evaluate(([x,z])=>{AMCITY.pl().position.set(x,0,z)},[x,z]);
 const act=async()=>{await p.evaluate(()=>document.querySelector('#ct-act').dispatchEvent(new Event('pointerdown',{bubbles:true})));await p.waitForTimeout(900)};
-const back=async()=>{for(let k=0;k<4&&!await p.evaluate(()=>AMCITY.on);k++){await p.evaluate(()=>amBack());await p.waitForTimeout(1200)}};
+const back=async()=>{for(let k=0;k<4&&await p.evaluate(()=>AMCITY.mode()==='clubgame');k++){await p.evaluate(()=>amBack());await p.waitForTimeout(500)}};
 for(const [club,game] of [['mafia','mafia'],['pool','pool'],['arena','arena']]){
  await p.evaluate(k=>AMCITY.enter(k),club);await p.waitForTimeout(3500);
  const npcs=await p.evaluate(()=>AMCITY.inn().npc.map(o=>({n:o.name,l:o.level,t:o.table,x:o.x,z:o.z})));
