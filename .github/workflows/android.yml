@@ -2,7 +2,7 @@ name: Android
 
 on:
   push:
-    branches: [main, apk-test]
+    branches: [main, apk-test, feature/in-world-club-gameplay]
   workflow_dispatch:
 
 permissions:
