@@ -1869,9 +1869,9 @@ function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
   // balls: cue, 1-7 solids, 8, 9-15 stripes
   const cols=['#f4f1e8','#f2c200','#1546c0','#d0241c','#5b2a8c','#f07a10','#0c7a3a','#7a1426','#111111'],bg=new THREE.SphereGeometry(.17,14,10);
   const balls=[...Array(16)].map((_,n)=>new THREE.MeshStandardMaterial({roughness:.15,map:tex(128,64,a=>{const c=cols[n>8?n-8:n];a.fillStyle=n>8?'#f4f1e8':c;a.fillRect(0,0,128,64);if(n>8){a.fillStyle=c;a.fillRect(0,16,128,32)}if(n){[32,96].forEach(x=>{a.fillStyle='#fff';a.beginPath();a.arc(x,32,11,0,7);a.fill();a.fillStyle='#000';a.font='bold 15px sans-serif';a.textAlign='center';a.textBaseline='middle';a.fillText(n,x,33)})}})}));
-  const ball=(n,x,y,z)=>{const m=new THREE.Mesh(bg,balls[n]);m.position.set(x,y,z);m.rotation.y=-Math.PI/2;g.add(m)};
+  const ball=(n,x,y,z)=>{const m=new THREE.Mesh(bg,balls[n]);m.position.set(x,y,z);m.rotation.y=-Math.PI/2;g.add(m);return m};
   const leg=new THREE.CylinderGeometry(.55,.3,2.2,10);
-  const cue=(x,y,z,rz)=>{const c=new THREE.Group();C(.07,3.4,wal,0,-2,0,6,c);C(.04,1.8,S(0xe0b878,.4),0,1.4,0,6,c);C(.05,.12,blue,0,3.2,0,6,c);c.position.set(x,y,z);c.rotation.z=rz||0;g.add(c)};
+  const cue=(x,y,z,rz)=>{const c=new THREE.Group();C(.07,3.4,wal,0,-2,0,6,c);C(.04,1.8,S(0xe0b878,.4),0,1.4,0,6,c);C(.05,.12,blue,0,3.2,0,6,c);c.position.set(x,y,z);c.rotation.z=rz||0;g.add(c);return c};
   const chair=(x,z,ry,id,table,room)=>{const c=new THREE.Group();B_(1.8,.45,1.7,lea,0,1,0,c);B_(1.8,2.3,.35,lea,0,1.4,-.85,c);B_(2,.2,.4,gold,0,3.7,-.85,c);[-.75,.75].forEach(a=>[-.65,.65].forEach(b=>B_(.18,1,.18,wal,a,0,b,c)));c.position.set(x,0,z);c.rotation.y=ry;g.add(c);I.seats.push({id,table,room,x,z,face:ry,chair:c,camera:{pos:[x-Math.sin(ry)*7,9,z-Math.cos(ry)*7],look:[x+Math.sin(ry)*5,2.5,z+Math.cos(ry)*5]}})};
   const Z=(id,x,z,r,btn,label,action,stand)=>I.zones.push({id,x,z,r,btn,label,action,stand});
   const table=(x,z,id,room,action,champ)=>{const wood=champ?blk:wal;
@@ -1881,11 +1881,11 @@ function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
    [-4.9,0,4.9].forEach(dx=>[-2.6,2.6].forEach(dz=>{const pz=z+dz+(dx?0:Math.sign(dz)*.12);C(.38,.08,hole,x+dx,2.77,pz,16);const t=new THREE.Mesh(new THREE.TorusGeometry(.4,.09,6,16),champ?gold:blk);t.rotation.x=Math.PI/2;t.position.set(x+dx,2.99,pz);g.add(t)}));
    [-4.2,4.2].forEach(dx=>[-2.1,2.1].forEach(dz=>{const l=new THREE.Mesh(leg,wood);l.position.set(x+dx,1.1,z+dz);g.add(l);C(.62,.2,gold,x+dx,1.9,z+dz,10);C(.4,.15,gold,x+dx,0,z+dz,10)}));
    if(champ)[-3.08,3.08].forEach(dz=>B_(10.6,.15,.05,gold,x,2.4,z+dz));
-   [1,9,2,10,8,3,11,4,12,5,13,6,14,7,15].forEach((n,i)=>{const r=Math.floor((Math.sqrt(8*i+1)-1)/2),k=i-r*(r+1)/2;ball(n,x+2.2+r*.3,2.93,z+(k-r/2)*.35)});ball(0,x-2.4,2.93,z);
-   cue(x-2,3.1,z+2.95,1.5708);
+   const decor=[];[1,9,2,10,8,3,11,4,12,5,13,6,14,7,15].forEach((n,i)=>{const r=Math.floor((Math.sqrt(8*i+1)-1)/2),k=i-r*(r+1)/2;decor.push(ball(n,x+2.2+r*.3,2.93,z+(k-r/2)*.35))});decor.push(ball(0,x-2.4,2.93,z));
+   const cueDecor=cue(x-2,3.1,z+2.95,1.5708);
    B_(6,.35,1.4,blk,x,7,z);B_(5.6,.08,1.1,amb,x,6.93,z);[-2.5,2.5].forEach(dx=>C(.05,7,gold,x+dx,7.3,z,5));
    solid(x,z,10.6,6.1);
-   I.tables.push({id,building:'pool-center',room,surface:{center:[x,2.76,z],size:[9.4,4.9]},cueBall:[x-2.4,2.93,z],stand:[[x-6.4,z],[x+6.4,z]],camera:{pos:[x,12,z+8],look:[x,2.8,z]}});
+   I.tables.push({id,building:'pool-center',room,surface:{center:[x,2.76,z],size:[9.4,4.9]},cueBall:[x-2.4,2.93,z],decor,cueDecor,stand:[[x-6.4,z],[x+6.4,z]],camera:{pos:[x,12,z+8],look:[x,2.8,z]}});
    Z('Z-'+id,x,z+4.4,2,'PLAY',(action==='tournament'?'JOIN TOURNAMENT':action==='private_room'?'JOIN TABLE':'PLAY POOL')+' · '+id,action,{x,z:z+4.3,face:Math.PI})};
   let n=0;[-8.5,8.5].forEach(x=>[-3,-14].forEach(z=>{table(x,z,'T'+(++n),'classic','quick_match');rug(14,10,x,z,navy);[-2,2].forEach((dx,i)=>chair(x+Math.sign(x)*7.6,z+dx,x<0?Math.PI/2:-Math.PI/2,'T'+n+'-S'+i,'T'+n,'classic'))}));
   // tournament arena
@@ -2176,9 +2176,11 @@ function launchClubGame(k){
  const host=IN?{kind:'alpha-city-table-host',club:IN.club||IN.kind||'unknown',scene:IN.scene,camera:cam,renderer:ren,interior:IN,table,tableId,seat:IN.cur||null,
   addObject(o){if(this.scene&&o)this.scene.add(o);return o},
   removeObject(o){if(this.scene&&o)this.scene.remove(o)},
+  restore(){if(table&&table.decor)table.decor.forEach(o=>o.visible=true);if(table&&table.cueDecor)table.cueDecor.visible=true},
   returnToSeat:()=>closeClubGame(),
   standUp:()=>{if(IN&&typeof IN.stand==='function')IN.stand();else if(IN&&typeof IN.act==='function')IN.act()}
  }:null;
+ if(host&&host.club==='pool'&&table){if(table.decor)table.decor.forEach(o=>o.visible=false);if(table.cueDecor)table.cueDecor.visible=false}
  window.amActiveGameHost=host;
  if(host){frame.style.cssText='position:fixed;inset:0;z-index:20;background:transparent;pointer-events:none';const h=frame.querySelector('header');if(h)h.style.display='none'}
  try{const stage=frame.querySelector('#ct-gamestage');clubGameStop=entry&&typeof entry[1]==='function'?entry[1](stage,host):launchClubGridGame(k,stage)}
