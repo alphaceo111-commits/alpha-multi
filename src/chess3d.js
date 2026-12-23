@@ -67,13 +67,16 @@ function engineWorker(){try{const src=document.getElementById('main').textConten
  return new Worker(URL.createObjectURL(new Blob([code+';onmessage=e=>postMessage(CH.bot(e.data.s,e.data.d))'],{type:'text/javascript'})))}catch(e){return null}}
 function knock(kind){if(muted)return;try{audio=audio||new AudioContext();if(audio.state==='suspended')audio.resume();const n=audio.sampleRate*.09|0,buf=audio.createBuffer(1,n,audio.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(n*.12));
  const src=audio.createBufferSource(),f=audio.createBiquadFilter(),v=audio.createGain();src.buffer=buf;f.type='bandpass';f.frequency.value=kind==='capture'?420:900;v.gain.value=kind==='capture'?.7:.35;src.connect(f);f.connect(v);v.connect(audio.destination);src.start()}catch(e){}}
-function chess3dGame(el){
- let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:false})}catch(e){document.body.classList.remove('immersive');el.innerHTML='<p>3D is not available on this device, so this is the flat board.</p><div></div>';return chessGame(el.lastChild)}
- document.body.classList.add('immersive');
- renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+function chess3dGame(el,host){
+ const inWorld=!!(host&&host.kind==='alpha-city-table-host'&&host.scene&&host.camera&&host.renderer&&host.table&&host.table.board);
+ let renderer=inWorld?host.renderer:null;
+ if(!inWorld){try{renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:false})}catch(e){document.body.classList.remove('immersive');el.innerHTML='<p>3D is not available on this device, so this is the flat board.</p><div></div>';return chessGame(el.lastChild)}document.body.classList.add('immersive');renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding}
  el.innerHTML='<div class="ch3"><div class="ch3-view"></div><div class="ch3-ui"></div></div>';
- const wrap=el.firstChild,stageBox=wrap.firstChild,ui=wrap.lastChild;stageBox.appendChild(renderer.domElement);renderer.domElement.setAttribute('aria-label','3D chess table');
- const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,.1,100),board=new THREE.Group(),marks=new THREE.Group(),tweens=[];scene.add(board,marks);
+ const wrap=el.firstChild,stageBox=wrap.firstChild,ui=wrap.lastChild;
+ if(!inWorld){stageBox.appendChild(renderer.domElement);renderer.domElement.setAttribute('aria-label','3D chess table')}
+ else{wrap.style.position='absolute';wrap.style.inset='0';wrap.style.background='transparent';wrap.style.pointerEvents='none';stageBox.style.display='none';ui.style.pointerEvents='none';ui.querySelectorAll('*').forEach(n=>n.style.pointerEvents='auto')}
+ const scene=inWorld?host.scene:new THREE.Scene(),camera=inWorld?host.camera:new THREE.PerspectiveCamera(40,1,.1,100),board=new THREE.Group(),marks=new THREE.Group(),tweens=[];scene.add(board,marks);
+ if(inWorld){const b=host.table.board;board.position.set(b.center.x,b.center.y,b.center.z);board.rotation.y=b.rotationY||0;board.scale.setScalar(b.squareSize||.56)}
  let opt={foe:'ai',level:2,side:'w',minutes:0,theme:'lounge',turnBoard:false};
  try{Object.assign(opt,JSON.parse(localStorage.getItem('am-chess3d'))||{})}catch(e){}
  let world=null,sitter=null,hist,sans,pieces={},captured=[],sel=-1,phase='setup',sheet=null,clocks,started,result,thinking=false,moving=false,raf,last=performance.now(),worker=engineWorker(),job=0,timers=[];
@@ -94,8 +97,8 @@ function chess3dGame(el){
    onBack:()=>{phase='setup';hud()}})}
  const homeTheta=()=>{if(opt.foe==='two'&&opt.turnBoard&&phase==='play')return st().w?0:Math.PI;return myColour()?0:Math.PI};
  const tween=(ms,fn,done)=>tweens.push({t:0,ms,fn,done});
- function setTheme(){if(world)world.forEach(o=>scene.remove(o));world=buildWorld(scene,opt.theme);seat();syncPieces()}
- function seat(){if(sitter)scene.remove(sitter);sitter=makeSitter(opt.theme==='neon'?0x1f2a55:opt.theme==='palace'?0x4a2a6a:0x23303d);const s=myColour()?-1:1;sitter.position.set(0,.35,s*7);sitter.rotation.y=myColour()?0:Math.PI;scene.add(sitter)}
+ function setTheme(){if(world)world.forEach(o=>scene.remove(o));if(inWorld){world=null;board.position.set(host.table.board.center.x,host.table.board.center.y,host.table.board.center.z);board.rotation.y=host.table.board.rotationY||0;board.scale.setScalar(host.table.board.squareSize||.56)}else{world=buildWorld(scene,opt.theme);seat()}syncPieces()}
+ function seat(){if(inWorld)return;if(sitter)scene.remove(sitter);sitter=makeSitter(opt.theme==='neon'?0x1f2a55:opt.theme==='palace'?0x4a2a6a:0x23303d);const s=myColour()?-1:1;sitter.position.set(0,.35,s*7);sitter.rotation.y=myColour()?0:Math.PI;scene.add(sitter)}
  function place(i,code){const p=makePiece(code,opt.theme),[x,z]=sqPos(i);p.position.set(x,0,z);board.add(p);pieces[i]=p;return p}
  function syncPieces(){tweens.length=0;moving=false;board.clear();pieces={};captured=[];const s=hist?st():CH.start();s.b.forEach((c,i)=>c&&place(i,c));
   if(hist)for(let n=1;n<hist.length;n++){const m=sans[n-1].m,prev=hist[n-1],victim=m.ep?(prev.w?'p':'P'):prev.b[m.to];if(victim)toTray(makePiece(victim,opt.theme),false)}mark()}
@@ -173,27 +176,27 @@ function chess3dGame(el){
   return best}
  function tap(e){if(phase!=='play'||sheet||thinking||aiTurn()||moving)return;const i=pick(e);if(i<0)return select(-1);const s=st(),ms=CH.moves(s).filter(m=>m.from===sel&&m.to===i);
   if(ms.length){if(ms.length>1){pending=ms;sheet={kind:'promo'};return hud()}return play(ms[0])}select(i!==sel&&s.b[i]&&CH.white(s.b[i])===s.w?i:-1)}
- const dom=renderer.domElement;
- dom.onpointerdown=e=>{try{dom.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,[e.clientX,e.clientY]);drag=ptr.size===1?{x:e.clientX,y:e.clientY,theta:cam.goal.theta,phi:cam.goal.phi,moved:false}:null;if(ptr.size===2){const[a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}};
+ const dom=renderer.domElement,oldHandlers=inWorld?{down:dom.onpointerdown,move:dom.onpointermove,up:dom.onpointerup,cancel:dom.onpointercancel,wheel:dom.onwheel}:null;
+ dom.onpointerdown=e=>{if(!inWorld){try{dom.setPointerCapture(e.pointerId)}catch(_){}}ptr.set(e.pointerId,[e.clientX,e.clientY]);drag=ptr.size===1?{x:e.clientX,y:e.clientY,theta:cam.goal.theta,phi:cam.goal.phi,moved:false}:null;if(ptr.size===2){const[a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}};
  dom.onpointermove=e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cam.zoom=Math.max(.65,Math.min(1.5,cam.zoom*pinch/d));pinch=d;return}
-  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>10)drag.moved=true;if(drag.moved){cam.goal.theta=drag.theta-dx*.008;cam.goal.phi=Math.max(.02,Math.min(1.15,drag.phi-dy*.006))}};
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>10)drag.moved=true;if(drag.moved&&!inWorld){cam.goal.theta=drag.theta-dx*.008;cam.goal.phi=Math.max(.02,Math.min(1.15,drag.phi-dy*.006))}};
  dom.onpointerup=e=>{ptr.delete(e.pointerId);if(drag&&!drag.moved)tap(e);drag=null;pinch=0};dom.onpointercancel=e=>{ptr.delete(e.pointerId);drag=null};
- dom.onwheel=e=>{e.preventDefault();cam.zoom=Math.max(.65,Math.min(1.5,cam.zoom*(1+e.deltaY*.001)))};
+ dom.onwheel=e=>{if(inWorld)return;e.preventDefault();cam.zoom=Math.max(.65,Math.min(1.5,cam.zoom*(1+e.deltaY*.001)))};
  let vw=0,vh=0;
  function frame(now){const dt=Math.min(250,now-last);last=now;
-  const w=stageBox.clientWidth,h=stageBox.clientHeight;if(w&&h&&(w!==vw||h!==vh)){vw=w;vh=h;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+  const w=stageBox.clientWidth,h=stageBox.clientHeight;if(!inWorld&&w&&h&&(w!==vw||h!==vh)){vw=w;vh=h;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
   for(const t of tweens.slice()){t.t+=dt;const k=Math.min(1,t.t/t.ms);t.fn(k);if(k===1){const i=tweens.indexOf(t);if(i>=0)tweens.splice(i,1);t.done&&t.done()}}
-  if(phase==='setup'||cam.orbit)cam.goal.theta+=dt*.00012;
+  if(!inWorld){if(phase==='setup'||cam.orbit)cam.goal.theta+=dt*.00012;
   const e=1-Math.pow(.001,dt/700);cam.theta+=(cam.goal.theta-cam.theta)*e;cam.phi+=(cam.goal.phi-cam.phi)*e;
   const t=Math.tan(camera.fov*Math.PI/360),dist=Math.max(4.85/(t*camera.aspect),5.4/t)*cam.zoom*(phase==='setup'?1.2:1),phi=cam.phi;
   camera.position.set(Math.sin(cam.theta)*Math.sin(phi)*dist,Math.cos(phi)*dist,Math.cos(cam.theta)*Math.sin(phi)*dist);camera.up.set(-Math.sin(cam.theta),0,-Math.cos(cam.theta));
-  if(phi>.15)camera.up.set(0,1,0);camera.lookAt(0,phase==='setup'?-2.2:0,0);
+  if(phi>.15)camera.up.set(0,1,0);camera.lookAt(0,phase==='setup'?-2.2:0,0)}
   for(const m of marks.children)if(m.userData.pulse)m.scale.setScalar(1+Math.sin(now/170)*.09);
-  if(sitter){sitter.position.y=.35+Math.sin(now/900)*.04;sitter.userData.head.rotation.x=thinking?.28+Math.sin(now/400)*.05:.12;sitter.userData.head.rotation.y=Math.sin(now/1700)*(thinking?.25:.08);sitter.visible=phi>.35}
+  if(sitter&&!inWorld){sitter.position.y=.35+Math.sin(now/900)*.04;sitter.userData.head.rotation.x=thinking?.28+Math.sin(now/400)*.05:.12;sitter.userData.head.rotation.y=Math.sin(now/1700)*(thinking?.25:.08);sitter.visible=cam.phi>.35}
   if(phase==='play'&&opt.minutes){const c=st().w?'w':'b';const before=Math.ceil(clocks[c]);clocks[c]=Math.max(0,clocks[c]-(Date.now()-(frame.at||Date.now()))/1000);if(Math.ceil(clocks[c])<before&&clocks[c]<=10)sfx('shot');const out=ui.querySelector(`[data-clock="${c}"]`);if(out)out.textContent=fmt(clocks[c]);
     if(!clocks[c]){const other=c==='w'?'b':'w',bare=st().b.filter(p=>p&&CH.white(p)===(other==='w')).length===1;finish(bare?'d':other,bare?'Time ran out, but a lone king cannot win':`${c==='w'?'White':'Black'} ran out of time`)}}
-  frame.at=Date.now();renderer.render(scene,camera);raf=requestAnimationFrame(frame)}
+  frame.at=Date.now();if(!inWorld)renderer.render(scene,camera);raf=requestAnimationFrame(frame)}
  setTheme();cam.theta=cam.goal.theta=homeTheta();hud();raf=requestAnimationFrame(frame);
  {const ai=window.amAI;if(ai){opt.level={easy:1,normal:2,hard:3}[ai.level]||2;window.amAI=null}const en=window.amChessEntry;window.amChessEntry=null;if(en==='quick'){opt.foe='ai';opt.minutes=0;begin()}else if(en==='friend'||en==='private')openLobby()}
  el._chess={room:()=>net,square(i){const[x,z]=sqPos(i),v=new THREE.Vector3(x,.05,z).project(camera),r=dom.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]},state:()=>hist&&st(),phase:()=>phase,dbg:(x,y)=>({sel,sheet,moving,thinking,aiTurn:aiTurn(),theta:cam.theta,goal:cam.goal.theta,at:document.elementFromPoint(x,y).tagName+"."+document.elementFromPoint(x,y).className}),busy:()=>moving||thinking,moves:()=>sans&&sans.map(x=>x.n)};
- return()=>{closeLobby&&closeLobby();net&&net.leave();cancelAnimationFrame(raf);timers.forEach(clearTimeout);job++;if(worker)worker.terminate();renderer.dispose();renderer.forceContextLoss();document.body.classList.remove('immersive');delete el._chess}}
+ return()=>{closeLobby&&closeLobby();net&&net.leave();cancelAnimationFrame(raf);timers.forEach(clearTimeout);job++;if(worker)worker.terminate();if(inWorld){board.parent&&board.parent.remove(board);marks.parent&&marks.parent.remove(marks);dom.onpointerdown=oldHandlers.down;dom.onpointermove=oldHandlers.move;dom.onpointerup=oldHandlers.up;dom.onpointercancel=oldHandlers.cancel;dom.onwheel=oldHandlers.wheel;window.amActiveGameHost=null}else{renderer.dispose();renderer.forceContextLoss();document.body.classList.remove('immersive')}delete el._chess}}
