@@ -30,7 +30,7 @@ const response=async sel=>{await js(()=>{window.__lag=null;addEventListener('poi
 
 // ---- accounts and the character, on the real server and the real app ----
 const same=(a,b)=>JSON.stringify(Object.entries(a||{}).sort())===JSON.stringify(Object.entries(b||{}).sort());
-const who={tag:Math.random().toString(36).slice(2,8)};who.user='ci'+who.tag;who.mail=`am-ci-${who.tag}@example.com`;who.pass='Ci-'+who.tag+'-pw1';
+const who={tag:Math.random().toString(36).slice(2,8)};who.user='ci'+who.tag;who.mail=`am-ci-${who.tag}@mailinator.com`;who.pass='Ci-'+who.tag+'-pw1';
 const fillGate=(login)=>js(([u,m,p,l])=>{const set=(i,v)=>{const e=document.querySelector(i);if(e)e.value=v};if(!l){set('#g-show','CI Player');set('#g-user',u)}set('#g-mail',m);set('#g-pass',p)},[who.user,who.mail,who.pass,login]);
 async function attach(){for(let attempt=1;;attempt++){try{page=await(await device.webView({pkg:PKG},{timeout:60000})).page();page.on('pageerror',e=>pageErrors.push(e.message));await until(()=>document.querySelector('nav [data-view="games"]'));return}
  catch(e){say(`note | attempt ${attempt} to reach the app failed: ${e.message.split('\n')[0]}`);if(attempt>=3)throw e;adb('shell','am','force-stop',PKG);await sleep(3000);adb('shell','am','start','-W','-n',PKG+'/.MainActivity');await sleep(8000)}}}
@@ -40,7 +40,7 @@ async function account(){
   check(true,'a signed-out app shows the sign-up screen and no guest play');
   await fillGate(false);await press('#gate [type=submit]');
   await until(()=>document.querySelector('#g-code')||document.querySelector('#editor #ed-grid .ed-pic img'),90000);
-  if(await page.locator('#g-code').count()){const gate=await js(()=>({codeField:!!document.querySelector('#g-code'),session:!!localStorage.getItem('am-session')}));check(gate.codeField&&!gate.session,'real sign-up requires email verification before creating a session',JSON.stringify(gate));await shot('otp-required');return false}
+  if(await page.locator('#g-code').count()){const gate=await js(()=>({codeField:!!document.querySelector('#g-code'),session:!!localStorage.getItem('am-session')}));check(gate.codeField&&!gate.session,'real sign-up requires email verification before creating a session',JSON.stringify({...gate,note:document.querySelector('.g-note')?.textContent||''}));await shot('otp-required');return false}
   try{await until(()=>document.querySelector('#editor #ed-grid .ed-pic img'),90000)}catch(e){const n=await js(()=>(document.querySelector('.g-note')||{}).textContent);throw new Error('sign-up did not reach the dress-up screen: '+n)}
   check(true,'sign-up on the real server opens the dress-up screen');await sleep(3000);await shot('editor');
   const draw=await js(()=>({calls:amEd&&amEd.s?amEd.s.r.info.render.calls:-1,tiles:document.querySelectorAll('#ed-grid .ed-pic img').length,fallback:!!document.querySelector('.ed-view p')}));
