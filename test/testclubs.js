@@ -27,6 +27,15 @@ for(const [club,game] of [['mafia','mafia'],['pool','pool'],['arena','arena']]){
  await back();ok(await p.evaluate(()=>AMCITY.on&&AMCITY.mode()==='inside'),club+': back in the building');
  await p.evaluate(()=>AMCITY.leave&&0);
 }
+for(const k of ['ttt','c4']){
+ await p.evaluate(k=>AMCITY.go(k),k);await p.waitForTimeout(700);
+ ok(await p.evaluate(k=>AMCITY.on&&AMCITY.mode()==='clubgame'&&!!document.querySelector('#ct-gameframe .ct-mini-board')&&document.querySelectorAll('#ct-gameframe .ct-mini-board button').length===(k==='ttt'?9:42),k),k+': playable board opens inside the club');
+ await p.locator('#ct-gameframe .ct-mini-board button').nth(k==='ttt'?0:3).click();await p.waitForTimeout(900);
+ const cells=await p.locator('#ct-gameframe .ct-mini-board button').evaluateAll(es=>es.filter(e=>e.textContent.trim()).length);
+ ok(cells>=2,k+': player move and computer reply are rendered in the building');
+ await p.locator('#ct-gameback').click();await p.waitForTimeout(350);
+ ok(await p.evaluate(()=>AMCITY.on&&AMCITY.mode()==='inside'),k+': return keeps the player inside the building');
+}
 for(const k of ['chess','ludo']){await p.evaluate(k=>AMCITY.enter(k),k);await p.waitForTimeout(3500);const n=await p.evaluate(()=>AMCITY.inn().npc.map(o=>({n:o.name,l:o.level,x:o.x,z:o.z})));ok(n.length>=10,k+': '+n.length+' AI players seated at tables');
  await tp(n[0].x+4,n[0].z+3);await p.waitForTimeout(1200);const tt=await p.evaluate(()=>document.querySelector('#ct-toast').textContent);ok(/best enough/.test(tt),k+': AI greets: '+tt)}
 await p.evaluate(()=>{AMCITY.tour('chess')});await p.waitForTimeout(400);
