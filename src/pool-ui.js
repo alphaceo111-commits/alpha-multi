@@ -8,14 +8,14 @@ const PXCOLORS=['#f4f0e4','#f2c022','#1d57c4','#d12f2f','#5b2c90','#ee7a1d','#18
 function plSound(kind,v=1){if(muted)return;try{audio=audio||new AudioContext();if(audio.state==='suspended')audio.resume();const a=audio,t=a.currentTime,o=a.createOscillator(),g=a.createGain();
  const[f0,f1,len,gain,type]=kind==='hit'?[2400,1100,.045,.16,'triangle']:kind==='rail'?[190,90,.09,.14,'sine']:kind==='cue'?[900,200,.06,.2,'square']:[160,55,.28,.25,'sine'];
  o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(Math.max(.004,gain*Math.min(1,v)),t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+len+.02)}catch(e){}}
-function pool3dGame(el){
- document.body.classList.add('immersive');
+function pool3dGame(el,host){
+ const inWorld=!!(host&&host.kind==='alpha-city-table-host'&&host.scene&&host.camera&&host.renderer&&host.table&&host.table.surface);
+ if(!inWorld)document.body.classList.add('immersive');
  el.innerHTML='<div class="ch3 pl"><div class="ch3-view"></div><div class="ch3-ui"></div></div>';
  const root=el.firstChild,holder=root.firstChild,ui=root.lastChild,esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){ui.innerHTML='<div class="sheet"><p>This phone cannot draw the 3D table, so here is the flat one.</p></div>';return poolGame(el)}
- renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;holder.appendChild(renderer.domElement);
- const dom=renderer.domElement;dom.setAttribute('aria-label','Pool table');
- const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(38,1,.05,40),R=PX.R;
+ let renderer=inWorld?host.renderer:null;if(!inWorld){try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){ui.innerHTML='<div class="sheet"><p>This phone cannot draw the 3D table, so here is the flat one.</p></div>';return poolGame(el)}renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;holder.appendChild(renderer.domElement)}else{root.style.position='absolute';root.style.inset='0';root.style.background='transparent';root.style.pointerEvents='none';holder.style.display='none';ui.style.pointerEvents='none'}
+ const dom=renderer.domElement;if(!inWorld)dom.setAttribute('aria-label','Pool table');
+ const scene=inWorld?host.scene:new THREE.Scene(),camera=inWorld?host.camera:new THREE.PerspectiveCamera(38,1,.05,40),R=PX.R;
  let me='You';try{me=localStorage.getItem('am-name')||'You'}catch(e){}
  let opt={foe:'ai',game:'eight',diff:'normal',theme:'lounge',guide:true,timer:0};try{Object.assign(opt,JSON.parse(localStorage.getItem('am-pool')))}catch(e){}
  const store=()=>{try{localStorage.setItem('am-pool',JSON.stringify(opt))}catch(e){}};
@@ -23,7 +23,7 @@ function pool3dGame(el){
  let screen='setup',s=null,names=['',''],kinds=['me','ai'],level='normal',angle=0,power=0,spin=0,view3d='top',zoom=1,orbit=0,phase='aim',strikeT=0,events=[],targets=[],clock=0,acc=0,speed=1,dead=false,raf,last=performance.now(),timers=[],sheet=null,sinking=[],tour=null,room=null,closeLobby=null,pendingState=null,queue=[],result=null,aimSent=0,notice='';
  const later=(f,ms)=>timers.push(setTimeout(()=>!dead&&f(),ms/speed));
  // ---- scene ----
- const world=new THREE.Group();scene.add(world);let balls=[],cue,lineA,lineB,ghost,handRing;
+ const world=new THREE.Group();scene.add(world);if(inWorld){const c=host.table.surface.center,sz=host.table.surface.size;world.position.set(c[0],c[1],c[2]);world.scale.setScalar(Math.min(sz[0]/2.04,sz[1]/1.04))}let balls=[],cue,lineA,lineB,ghost,handRing;
  const mat=(color,rough=.7,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
  const box=(w,h,d,m,x,y,z,cast=false)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=cast;b.receiveShadow=true;world.add(b);return b};
  const canvas=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t};
@@ -31,7 +31,8 @@ function pool3dGame(el){
    if(!n){g.fillStyle='#c0392b';g.beginPath();g.arc(64,64,6,0,7);g.arc(192,64,6,0,7);g.fill();return}for(const x of[64,192]){g.fillStyle='#f7f4ea';g.beginPath();g.arc(x,64,21,0,7);g.fill();g.fillStyle='#14141a';g.font='bold 27px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(n,x,66)}})}
  const ballGeo=new THREE.SphereGeometry(R,32,24),textures=[];
  function build(){while(world.children.length){const o=world.children.pop();o.traverse&&o.traverse(k=>{if(k.geometry&&k.geometry!==ballGeo)k.geometry.dispose();if(k.material){if(k.material.map&&!textures.includes(k.material.map))k.material.map.dispose();k.material.dispose()}});o.parent=null}
-  const T=PXTHEMES[opt.theme];scene.background=new THREE.Color(T.bg);scene.fog=new THREE.Fog(T.bg,6,13);
+  const T=PXTHEMES[opt.theme];if(inWorld){balls=Array.from({length:16},(_,n)=>{textures[n]=textures[n]||ballTexture(n);const m=new THREE.Mesh(ballGeo,new THREE.MeshStandardMaterial({map:textures[n],roughness:.16,metalness:.05}));m.castShadow=true;m.visible=false;world.add(m);return m});cue=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.0065,.012,.9,12),mat('#d9b27a',.4));shaft.rotation.z=Math.PI/2;shaft.position.x=-.45;const grip=new THREE.Mesh(new THREE.CylinderGeometry(.012,.0145,.45,12),mat('#231418',.5));grip.rotation.z=Math.PI/2;grip.position.x=-1.12;const tip=new THREE.Mesh(new THREE.CylinderGeometry(.0066,.0066,.016,10),mat('#2e6fb0',.8));tip.rotation.z=Math.PI/2;tip.position.x=.006;cue.add(shaft,grip,tip);cue.visible=false;world.add(cue);const line=(color,opacity)=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color,transparent:true,opacity}));l.frustumCulled=false;world.add(l);return l};lineA=line('#ffffff',.85);lineB=line('#ffd35c',.95);const ring=(r,color)=>{const m=new THREE.Mesh(new THREE.RingGeometry(r*.82,r,32),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,transparent:true,opacity:.85}));m.rotation.x=-Math.PI/2;m.visible=false;world.add(m);return m};ghost=ring(R,'#ffffff');handRing=ring(R*2.1,'#ffe27a');syncBalls(true);return}
+  scene.background=new THREE.Color(T.bg);scene.fog=new THREE.Fog(T.bg,6,13);
   world.add(new THREE.HemisphereLight(0xdfe6ff,0x2a1c12,.55));const sun=new THREE.DirectionalLight(new THREE.Color(T.lamp),.75);sun.position.set(-.5,3,.7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-1.5,right:1.5,top:1,bottom:-1,near:.5,far:6});sun.shadow.bias=-.0004;world.add(sun);
   for(const x of[-.55,.55]){const l=new THREE.PointLight(new THREE.Color(T.lamp),.35,3);l.position.set(x,.85,0);world.add(l)}
   const felt=canvas(512,256,g=>{g.fillStyle=T.felt;g.fillRect(0,0,512,256);for(let i=0;i<9000;i++){g.fillStyle=Math.random()<.5?'#ffffff0b':'#0000000f';g.fillRect(Math.random()*512,Math.random()*256,2,2)}const v=g.createRadialGradient(256,128,40,256,128,300);v.addColorStop(0,'#ffffff16');v.addColorStop(1,'#00000044');g.fillStyle=v;g.fillRect(0,0,512,256);g.strokeStyle='#ffffff40';g.lineWidth=2;g.beginPath();g.moveTo(128,8);g.lineTo(128,248);g.stroke();g.fillStyle='#ffffff66';g.beginPath();g.arc(256+.45*256,128,3,0,7);g.fill()});
@@ -55,7 +56,7 @@ function pool3dGame(el){
   for(const b of list){const m=balls[b.n];if(!m||b.in)continue;m.visible=true;m.scale.setScalar(1);if(reset){m.position.set(b.x,R,b.z);m.rotation.set(-1.2,(b.n*2.1)%6.28,0)}else{const dx=b.x-m.position.x,dz=b.z-m.position.z,d=Math.hypot(dx,dz);if(d>1e-6&&d<.2)m.rotateOnWorldAxis(new THREE.Vector3(dz/d,0,-dx/d),d/R);m.position.set(b.x,R,b.z)}}}
  // ---- camera ----
  const camNow=new THREE.Vector3(0,3,.01),lookNow=new THREE.Vector3(),upNow=new THREE.Vector3(0,0,-1);
- function frameCamera(dt){const w=dom.clientWidth||1,h=dom.clientHeight||1,asp=w/h,tan=Math.tan(camera.fov*Math.PI/360),want=new THREE.Vector3(),look=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),portrait=asp<1;
+ function frameCamera(dt){if(inWorld)return;const w=dom.clientWidth||1,h=dom.clientHeight||1,asp=w/h,tan=Math.tan(camera.fov*Math.PI/360),want=new THREE.Vector3(),look=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),portrait=asp<1;
   if(screen==='setup'){const a=performance.now()/9000;want.set(Math.cos(a)*2.4,1.35,Math.sin(a)*2.4);look.set(0,portrait?-.45:0,0)}
   else if(view3d==='cue'&&s&&!s.balls[0].in){const c=s.balls[0],d=(portrait?.95:.7)*zoom;want.set(c.x-Math.cos(angle)*d,.34*zoom+.06,c.z-Math.sin(angle)*d);look.set(c.x+Math.cos(angle)*.3,0,c.z+Math.sin(angle)*.3)}
   else if(view3d==='angle'){const base=portrait?Math.PI:Math.PI/2,a=base+orbit,d=(portrait?Math.max(1.5/tan,.9/(tan*asp)):Math.max(.75/tan,1.35/(tan*asp)))*zoom;want.set(Math.cos(a)*d*.7,d*.72,Math.sin(a)*d*.7);look.set(0,-.05,0)}
@@ -180,7 +181,7 @@ function pool3dGame(el){
   if(aiming){const c=s.balls[0],pullBack=phase==='strike'?Math.max(0,1-strikeT/.13)*power*.28:power*.28,d=R+.008+pullBack;cue.position.set(c.x-Math.cos(angle)*d,R+.004,c.z-Math.sin(angle)*d);cue.rotation.set(0,-angle,0);cue.rotateZ(-.085);handRing.position.set(c.x,.003,c.z);handRing.scale.setScalar(1+Math.sin(now/220)*.08);
    if(opt.guide&&phase==='aim'&&kinds[s.turn]!=='ai'){const t=PX.trace(s.balls,angle),set=(l,a,b,cc,dd)=>{l.visible=true;const p=l.geometry.attributes.position;p.setXYZ(0,a,R,b);p.setXYZ(1,cc,R,dd);p.needsUpdate=true};set(lineA,c.x,c.z,t.x,t.z);ghost.visible=true;ghost.position.set(t.x,.004,t.z);if(t.ball)set(lineB,t.ball.x,t.ball.z,t.ball.x+t.ox*.28,t.ball.z+t.oz*.28)}}
   const bar=ui.querySelector('.pl-power');if(bar){bar.firstChild.style.height=power*100+'%';bar.setAttribute('aria-valuenow',Math.round(power*100))}
-  frameCamera(dt);renderer.render(scene,camera)}
+  if(!inWorld){frameCamera(dt);renderer.render(scene,camera)}}
  build();setupHtml();raf=requestAnimationFrame(frame);
  el._pool={state:()=>s,screen:()=>screen,phase:()=>phase,speed:v=>speed=v,opt:()=>opt,aim:()=>angle,room:()=>room,info:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles})};
- return()=>{dead=true;cancelAnimationFrame(raf);timers.forEach(clearTimeout);closeLobby&&closeLobby();room&&room.leave();ui.onclick=ui.onpointerdown=ui.onpointermove=ui.onpointerup=ui.onpointercancel=null;ui.removeEventListener('keydown',onKey);renderer.dispose();renderer.forceContextLoss();document.body.classList.remove('immersive');delete el._pool}}
+ return()=>{dead=true;cancelAnimationFrame(raf);timers.forEach(clearTimeout);closeLobby&&closeLobby();room&&room.leave();ui.onclick=ui.onpointerdown=ui.onpointermove=ui.onpointerup=ui.onpointercancel=null;ui.removeEventListener('keydown',onKey);if(inWorld){world.traverse(o=>{if(o.geometry&&o.geometry!==ballGeo)o.geometry.dispose();if(o.material){const ms=[].concat(o.material);ms.forEach(m=>m&&m.dispose())}});world.parent&&world.parent.remove(world);host.restore&&host.restore();window.amActiveGameHost=null}else{renderer.dispose();renderer.forceContextLoss();document.body.classList.remove('immersive')}delete el._pool}}
