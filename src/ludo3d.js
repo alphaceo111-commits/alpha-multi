@@ -39,16 +39,21 @@ function makeToken(color,th){const g=new THREE.Group(),m=new THREE.MeshStandardM
  const body=new THREE.Mesh(new THREE.LatheGeometry([[0,0],[.37,0],[.38,.1],[.3,.16],[.18,.3],[.1,.62],[.17,.68],[0,.7]].map(p=>new THREE.Vector2(...p)),28),m),head=new THREE.Mesh(new THREE.SphereGeometry(.24,24,18),m);head.position.y=.84;
  const rim=new THREE.Mesh(new THREE.TorusGeometry(.35,.035,8,32),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.3,metalness:.6}));rim.rotation.x=Math.PI/2;rim.position.y=.09;
  for(const x of[body,head,rim]){x.castShadow=x.receiveShadow=true;g.add(x)}return g}
-function ludo3dGame(el){
- let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e){el.innerHTML='<p>3D is not available on this device, so this is the flat board.</p><div></div>';return ludoGame(el.lastChild)}
- document.body.classList.add('immersive');renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
- el.innerHTML='<div class="ch3"><div class="ch3-view"></div><div class="ch3-ui"></div></div>';const box=el.firstChild.firstChild,ui=el.firstChild.lastChild,dom=renderer.domElement;box.appendChild(dom);dom.setAttribute('aria-label','3D Ludo board');
- const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(38,1,.1,200),stage=new THREE.Group(),pieces=new THREE.Group(),marks=new THREE.Group(),sparks=new THREE.Group();scene.add(stage,pieces,marks,sparks);
+function ludo3dGame(el,host){
+ const inWorld=!!(host&&host.kind==='alpha-city-table-host'&&host.scene&&host.camera&&host.renderer&&host.table&&host.tableId&&window.AlphaLudoCenter);
+ let renderer=inWorld?host.renderer:null;
+ if(!inWorld){try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e){el.innerHTML='<p>3D is not available on this device, so this is the flat board.</p><div></div>';return ludoGame(el.lastChild)}document.body.classList.add('immersive');renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding}
+ el.innerHTML='<div class="ch3"><div class="ch3-view"></div><div class="ch3-ui"></div></div>';const wrap=el.firstChild,box=wrap.firstChild,ui=wrap.lastChild,dom=renderer.domElement;
+ if(!inWorld){box.appendChild(dom);dom.setAttribute('aria-label','3D Ludo board')}else{wrap.style.position='absolute';wrap.style.inset='0';wrap.style.background='transparent';wrap.style.pointerEvents='none';box.style.display='none';ui.style.pointerEvents='none'}
+ const scene=inWorld?host.scene:new THREE.Scene(),camera=inWorld?host.camera:new THREE.PerspectiveCamera(38,1,.1,200),stage=new THREE.Group(),pieces=new THREE.Group(),marks=new THREE.Group(),sparks=new THREE.Group();scene.add(stage,pieces,marks,sparks);if(inWorld)pieces.visible=false;
  let opt={players:4,humans:1,smart:true,theme:'wood',rules:{...LR.defaults}};try{const s=JSON.parse(localStorage.getItem('am-ludo'));if(s)opt={...opt,...s,rules:{...opt.rules,...s.rules}}}catch(e){}
  let t=LU.fresh(),seats=[0,1,2,3],turn=0,die=1,sixes=0,phase='setup',step='roll',msg='',sheet=null,started=0,result=null,log={captures:[0,0,0,0]},tokens=[],tweens=[],timers=[],raf,last=performance.now(),speed=1,job=0;
  const cam={theta:0,phi:.55,zoom:1,goal:{theta:0,phi:.55},top:false};
- const hemi=new THREE.HemisphereLight(0xffffff,0x222233,.62),sun=new THREE.DirectionalLight(0xfff2dc,.72);sun.position.set(-8,18,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});sun.shadow.bias=-.0006;const rim=new THREE.PointLight(0x7d8cff,.35,60);rim.position.set(12,6,-12);scene.add(hemi,sun,rim);
- const die3=makeDie(),rest=new THREE.Vector3(0,1.2,0);scene.add(die3);die3.position.copy(rest);die3.quaternion.copy(dieOrientation(6,.4));
+ if(!inWorld){const hemi=new THREE.HemisphereLight(0xffffff,0x222233,.62),sun=new THREE.DirectionalLight(0xfff2dc,.72);sun.position.set(-8,18,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});sun.shadow.bias=-.0006;const rim=new THREE.PointLight(0x7d8cff,.35,60);rim.position.set(12,6,-12);scene.add(hemi,sun,rim)}
+ const die3=makeDie(),rest=new THREE.Vector3(0,1.2,0);scene.add(die3);die3.position.copy(rest);die3.quaternion.copy(dieOrientation(6,.4));if(inWorld)die3.visible=false;
+ const oldHandlers=inWorld?{down:dom.onpointerdown,move:dom.onpointermove,up:dom.onpointerup,cancel:dom.onpointercancel}:null;
+ const hostApi=inWorld?window.AlphaLudoCenter:null,hostTable=inWorld?host.table:null;
+ function hostWorld(x,z,y){if(!inWorld)return new THREE.Vector3(x,y||0,z);const row=Math.max(0,Math.min(14,Math.round(z+7))),col=Math.max(0,Math.min(14,Math.round(x+7))),p=hostApi.cellToWorld(host.tableId,row,col);if(!p)return new THREE.Vector3(hostTable.position.x,hostTable.board.center.y+.05,hostTable.position.z);const sc=hostTable.scale||.32,dx=(x+7-col)*sc,dz=(z+7-row)*sc,c=Math.cos(hostTable.rotationY||0),sn=Math.sin(hostTable.rotationY||0);return new THREE.Vector3(p.x+dx*c+dz*sn,p.y+(y||.03),p.z-dx*sn+dz*c)}
  const names=['Red','Green','Yellow','Blue'];let me='You';try{me=localStorage.getItem('am-name')||'You'}catch(e){}
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  // with 2 players, opposite colours sit down; the first seats are people
@@ -61,7 +66,7 @@ function ludo3dGame(el){
  const label=p=>net?(gone[p]?names[p]+' AI':roomNames[p]||names[p]):isBot(p)?names[p]+' AI':opt.humans===1?me:names[p];
  const later=(f,ms)=>{const mine=job,id=setTimeout(()=>{if(mine===job)f()},ms/speed);timers.push(id)};
  const tween=(ms,fn,done)=>tweens.push({t:0,ms:ms/speed,fn,done});
- function buildStage(){const th=LTHEMES[opt.theme];stage.clear();scene.background=new THREE.Color(th.bg);scene.fog=new THREE.Fog(th.bg,50,110);
+ function buildStage(){if(inWorld){stage.clear();return}const th=LTHEMES[opt.theme];stage.clear();scene.background=new THREE.Color(th.bg);scene.fog=new THREE.Fog(th.bg,50,110);
   const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.receiveShadow=true;stage.add(m);return m},std=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:th.rough,metalness:th.metal,...o});
   const side=std(new THREE.Color(th.edge)),top=new THREE.MeshStandardMaterial({map:ludoTexture(th,opt.rules),roughness:th.rough,metalness:th.metal*.4});if(th.glow){top.emissive=new THREE.Color(0x333344);top.emissiveMap=top.map;top.emissive.set(0x777777)}
   add(new THREE.BoxGeometry(15,.5,15),[side,side,top,side,side,side],0,-.25,0);
@@ -75,11 +80,12 @@ function ludo3dGame(el){
   const o=[[-1,0],[0,-1],[1,0],[0,1]][p],k=(i-1.5)*.42;return[o[0]*.95+(o[0]?0:k),o[1]*.95+(o[1]?0:k)]}
  // tokens sharing a square shrink and stand side by side
  function layout(){const at={};for(const p of seats)for(let i=0;i<4;i++){const n=t[p][i];if(n<0||n===56){const[x,z]=cellOf(p,i,n),m=tokens[p][i];m.position.set(x,0,z);m.scale.setScalar(n===56?.62:1);continue}const[x,z]=cellOf(p,i,n),k=x+','+z;(at[k]=at[k]||[]).push({p,i,x,z})}
-  for(const list of Object.values(at))list.forEach((q,k)=>{const m=tokens[q.p][q.i],many=list.length>1,off=many?[[-.23,-.23],[.23,.23],[.23,-.23],[-.23,.23]][k%4]:[0,0];m.position.set(q.x+off[0],0,q.z+off[1]);m.scale.setScalar(many?.62:.92)})}
+  for(const list of Object.values(at))list.forEach((q,k)=>{const m=tokens[q.p][q.i],many=list.length>1,off=many?[[-.23,-.23],[.23,.23],[.23,-.23],[-.23,.23]][k%4]:[0,0];m.position.set(q.x+off[0],0,q.z+off[1]);m.scale.setScalar(many?.62:.92)});
+  if(inWorld)for(const p of seats)for(let i=0;i<4;i++){const q=hostWorld(tokens[p][i].position.x,tokens[p][i].position.z,.045);hostApi.moveToken(host.tableId,['red','green','yellow','blue'][p],i,q)}}
  function buildTokens(){pieces.clear();const th=LTHEMES[opt.theme];tokens=[[],[],[],[]];for(const p of seats)for(let i=0;i<4;i++){const m=makeToken(th.col[p],th);tokens[p][i]=m;pieces.add(m)}layout()}
  const movable=()=>step==='pick'&&mineTurn(turn)?LR.options(t,turn,die,opt.rules):[];
- function mark(){marks.clear();if(phase!=='play')return;for(const i of movable()){const m=tokens[turn][i],r=new THREE.Mesh(new THREE.RingGeometry(.4,.55,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.set(m.position.x,.03,m.position.z);marks.add(r);
-   const n=t[turn][i],to=n<0?0:n+die,[x,z]=cellOf(turn,i,to),d=new THREE.Mesh(new THREE.CircleGeometry(.22,24),new THREE.MeshBasicMaterial({color:LTHEMES[opt.theme].col[turn],transparent:true,opacity:.9,depthWrite:false}));d.rotation.x=-Math.PI/2;d.position.set(x,.04,z);marks.add(d)}}
+ function mark(){marks.clear();if(phase!=='play')return;for(const i of movable()){const m=tokens[turn][i],r=new THREE.Mesh(new THREE.RingGeometry(.4,.55,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.copy(hostWorld(m.position.x,m.position.z,.07));marks.add(r);
+   const n=t[turn][i],to=n<0?0:n+die,[x,z]=cellOf(turn,i,to),d=new THREE.Mesh(new THREE.CircleGeometry(.22,24),new THREE.MeshBasicMaterial({color:LTHEMES[opt.theme].col[turn],transparent:true,opacity:.9,depthWrite:false}));d.rotation.x=-Math.PI/2;d.position.copy(hostWorld(x,z,.08));marks.add(d)}}
  function burst(x,z,color,n){for(let k=0;k<n;k++){const m=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.14),new THREE.MeshBasicMaterial({color:k%3?color:0xffffff,transparent:true}));m.position.set(x,.4,z);const a=Math.random()*7,v=1+Math.random()*3;m.userData={v:new THREE.Vector3(Math.cos(a)*v,3+Math.random()*5,Math.sin(a)*v),life:900+Math.random()*500};sparks.add(m)}}
  function save(){if(net)return;try{if(phase==='play')localStorage.setItem('am-ludo-game',JSON.stringify({t,seats,turn,die,sixes,step,msg,log,opt,secs:(Date.now()-started)/1000}));else if(phase==='over')localStorage.removeItem('am-ludo-game')}catch(e){}}
  const saved=()=>{try{return JSON.parse(localStorage.getItem('am-ludo-game'))}catch(e){return null}};
@@ -156,21 +162,20 @@ function ludo3dGame(el){
   if(a==='camera'){cam.top=!cam.top;cam.goal={theta:0,phi:cam.top?.02:.55};cam.zoom=1;return hud()}
   if(a==='roll'&&mineTurn(turn))askRoll()};
  const ptr=new Map();let drag=null,pinch=0;
- function tap(e){if(phase!=='play'||!mineTurn(turn)||sheet)return;const r=dom.getBoundingClientRect(),v=new THREE.Vector3(),near=(pos,lift)=>{v.set(pos.x,pos.y+lift,pos.z).project(camera);return Math.hypot(e.clientX-r.left-(v.x+1)/2*r.width,e.clientY-r.top-(1-v.y)/2*r.height)};
-  if(step==='roll'){if(near(die3.position,0)<48)askRoll();return}let best=-1,bd=44;for(const i of movable()){const d=Math.min(near(tokens[turn][i].position,.2),near(tokens[turn][i].position,.8));if(d<bd){bd=d;best=i}}if(best>=0)askPick(best)}
- dom.onpointerdown=e=>{try{dom.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,[e.clientX,e.clientY]);drag=ptr.size===1?{x:e.clientX,y:e.clientY,theta:cam.goal.theta,phi:cam.goal.phi,moved:false}:null;if(ptr.size===2){const[a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}};
+ function tap(e){if(phase!=='play'||!mineTurn(turn)||sheet)return;const r=dom.getBoundingClientRect(),v=new THREE.Vector3(),near=(pos,lift)=>{const p=inWorld?hostWorld(pos.x,pos.z,lift):new THREE.Vector3(pos.x,pos.y+lift,pos.z);if(inWorld)p.y+=lift;else p.y=pos.y+lift;p.project(camera);return Math.hypot(e.clientX-r.left-(p.x+1)/2*r.width,e.clientY-r.top-(1-p.y)/2*r.height)};
+  if(step==='roll'){const dp=inWorld?new THREE.Vector3(hostTable.dice.rest.x,hostTable.dice.rest.y,hostTable.dice.rest.z):die3.position;if(near(dp,0)<60)askRoll();return}let best=-1,bd=52;for(const i of movable()){const d=Math.min(near(tokens[turn][i].position,.2),near(tokens[turn][i].position,.8));if(d<bd){bd=d;best=i}}if(best>=0)askPick(best)}
+ dom.onpointerdown=e=>{if(!inWorld){try{dom.setPointerCapture(e.pointerId)}catch(_){}}ptr.set(e.pointerId,[e.clientX,e.clientY]);drag=ptr.size===1?{x:e.clientX,y:e.clientY,theta:cam.goal.theta,phi:cam.goal.phi,moved:false}:null;if(ptr.size===2){const[a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}};
  dom.onpointermove=e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cam.zoom=Math.max(.6,Math.min(1.4,cam.zoom*pinch/d));pinch=d;return}
-  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>10)drag.moved=true;if(drag.moved){cam.goal.theta=drag.theta-dx*.006;cam.goal.phi=Math.max(.02,Math.min(1,drag.phi-dy*.005))}};
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>10)drag.moved=true;if(drag.moved&&!inWorld){cam.goal.theta=drag.theta-dx*.006;cam.goal.phi=Math.max(.02,Math.min(1,drag.phi-dy*.005))}};
  dom.onpointerup=e=>{ptr.delete(e.pointerId);if(drag&&!drag.moved)tap(e);drag=null;pinch=0};dom.onpointercancel=e=>{ptr.delete(e.pointerId);drag=null};
  let vw=0,vh=0;
- function frame(now){const dt=Math.min(250,now-last);last=now;const w=box.clientWidth,h=box.clientHeight;if(w&&h&&(w!==vw||h!==vh)){vw=w;vh=h;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+ function frame(now){const dt=Math.min(250,now-last);last=now;const w=box.clientWidth,h=box.clientHeight;if(!inWorld&&w&&h&&(w!==vw||h!==vh)){vw=w;vh=h;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
   for(const q of tweens.slice()){if(!tweens.includes(q))continue;q.t+=dt;const k=Math.min(1,q.t/q.ms);q.fn(k);if(k===1){const i=tweens.indexOf(q);if(i>=0){tweens.splice(i,1);q.done&&q.done()}}}
   for(const s of sparks.children.slice()){const u=s.userData;u.life-=dt;u.v.y-=12*dt/1000;s.position.addScaledVector(u.v,dt/1000);s.material.opacity=Math.min(1,u.life/400);if(u.life<=0)sparks.remove(s)}
-  for(const m of marks.children)m.scale.setScalar(1+Math.sin(now/160)*.12);if(phase==='setup')cam.goal.theta+=dt*.00008;
+  for(const m of marks.children)m.scale.setScalar(1+Math.sin(now/160)*.12);if(inWorld){const table=hostTable;hostApi.setDiceValue(host.tableId,die,{yaw:table.rotationY})}else{if(phase==='setup')cam.goal.theta+=dt*.00008;
   const e=1-Math.pow(.001,dt/800);cam.theta+=(cam.goal.theta-cam.theta)*e;cam.phi+=(cam.goal.phi-cam.phi)*e;
   const tn=Math.tan(camera.fov*Math.PI/360),dist=Math.max(8.9/(tn*camera.aspect),10.8/tn)*cam.zoom,phi=cam.phi,aim=phase==='setup'?-6.5:0;
-  camera.position.set(Math.sin(cam.theta)*Math.sin(phi)*dist,Math.cos(phi)*dist,Math.cos(cam.theta)*Math.sin(phi)*dist);camera.up.set(-Math.sin(cam.theta),0,-Math.cos(cam.theta));if(phi>.15)camera.up.set(0,1,0);camera.lookAt(0,0,0);if(aim){camera.position.y+=0;camera.lookAt(0,aim,0)}
-  renderer.render(scene,camera);raf=requestAnimationFrame(frame)}
- seats=seatList();buildStage();buildTokens();hud();raf=requestAnimationFrame(frame);
+  camera.position.set(Math.sin(cam.theta)*Math.sin(phi)*dist,Math.cos(phi)*dist,Math.cos(cam.theta)*Math.sin(phi)*dist);camera.up.set(-Math.sin(cam.theta),0,-Math.cos(cam.theta));if(phi>.15)camera.up.set(0,1,0);camera.lookAt(0,0,0);if(aim){camera.position.y+=0;camera.lookAt(0,aim,0)}renderer.render(scene,camera)}raf=requestAnimationFrame(frame)}
+ seats=seatList();buildStage();buildTokens();if(inWorld){hostApi.resetTokens(host.tableId);hostApi.setDiceValue(host.tableId,die,{yaw:hostTable.rotationY});hostApi.playDiceRoll()}hud();raf=requestAnimationFrame(frame);
  el._ludo={room:()=>net,tapPick:()=>{const m=movable();if(m.length)askPick(m[0])},speed:v=>speed=v,state:()=>({t,turn,die,step,phase,seats}),screen:i=>{const v=tokens[turn][i].position.clone();v.y+=.5;v.project(camera);const r=dom.getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}};
- return()=>{job++;closeLobby&&closeLobby();net&&net.leave();cancelAnimationFrame(raf);timers.forEach(clearTimeout);renderer.dispose();renderer.forceContextLoss();document.body.classList.remove('immersive');delete el._ludo}}
+ return()=>{job++;closeLobby&&closeLobby();net&&net.leave();cancelAnimationFrame(raf);timers.forEach(clearTimeout);if(inWorld){stage.parent&&stage.parent.remove(stage);pieces.parent&&pieces.parent.remove(pieces);marks.parent&&marks.parent.remove(marks);sparks.parent&&sparks.parent.remove(sparks);dom.onpointerdown=oldHandlers.down;dom.onpointermove=oldHandlers.move;dom.onpointerup=oldHandlers.up;dom.onpointercancel=oldHandlers.cancel;hostApi.resetTokens(host.tableId);window.amActiveGameHost=null}else{renderer.dispose();renderer.forceContextLoss();document.body.classList.remove('immersive')}delete el._ludo}}
