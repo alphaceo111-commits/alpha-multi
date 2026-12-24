@@ -18,7 +18,7 @@ const buildings=[
  await page.addInitScript(()=>{localStorage.setItem('am-session',JSON.stringify({access:'preview-token',refresh:'preview-refresh',until:Date.now()+3600000,id:'preview-user'}));localStorage.setItem('am-account',JSON.stringify({id:'preview-user',player_id:'AM7K2Q9',username:'preview',display_name:'Alpha Preview',character:{},xp:0}))});
  await page.goto('http://app.test/',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.amReady===true,{timeout:30000});
- await page.waitForFunction(()=>!!window.AMCITY,{timeout:30000});
+ await page.waitForFunction(()=>typeof AMCITY!=='undefined',{timeout:30000});
  await page.waitForTimeout(20000);
  if(await page.evaluate(()=>!AMCITY.on&&typeof AMCITY.show==='function'))await page.evaluate(()=>AMCITY.show());
  await page.waitForTimeout(1500);
