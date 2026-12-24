@@ -45,7 +45,7 @@ const tests={
   const a=await read(h),b=await read(g);console.log('arena: guest moved on host',Math.round(x1-x0),'host',JSON.stringify(a),'guest',JSON.stringify(b));await h.screenshot({path:__dirname+'/../test-out/r-arena-h.png'});await g.screenshot({path:__dirname+'/../test-out/r-arena-g.png'})}
 };
 (async()=>{br=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
- for(const name of process.argv.slice(2).length?process.argv.slice(2):Object.keys(tests)){const h=await phone('Abebe'),g=await phone('Sara');
-  try{await tests[name](h,g);await g.context().close();await h.waitForTimeout(11000);await h.screenshot({path:__dirname+`/../test-out/r-${name}-left.png`});console.log(name,'OK')}catch(e){console.log(name,'FAIL',e.message.slice(0,500));await h.screenshot({path:__dirname+'/../test-out/r-fail-h.png'});await g.screenshot({path:__dirname+'/../test-out/r-fail-g.png'}).catch(()=>{})}
+ const failures=[];for(const name of process.argv.slice(2).length?process.argv.slice(2):Object.keys(tests)){const h=await phone('Abebe'),g=await phone('Sara');
+  try{await tests[name](h,g);await g.context().close();await h.waitForTimeout(11000);await h.screenshot({path:__dirname+`/../test-out/r-${name}-left.png`});console.log(name,'OK')}catch(e){failures.push(name+': '+e.message);console.log(name,'FAIL',e.message.slice(0,500));await h.screenshot({path:__dirname+'/../test-out/r-fail-h.png'});await g.screenshot({path:__dirname+'/../test-out/r-fail-g.png'}).catch(()=>{})}
   await h.context().close();subs.clear()}
- console.log('errors',errs);await br.close()})();
+ console.log('errors',errs);await br.close();if(failures.length||errs.length){console.error('MULTIPLAYER TEST FAILURES',failures,errs);process.exit(1)}})();
