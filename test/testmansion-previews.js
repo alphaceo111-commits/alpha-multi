@@ -10,7 +10,7 @@ const buildings=[
 ];
 (async()=>{
  const browser=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
- const ctx=await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1});
+ const ctx=await browser.newContext({viewport:{width:800,height:360},deviceScaleFactor:1,isMobile:true,hasTouch:true});
  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route(/supabase\.co/,r=>{const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:h});const u=new URL(r.request().url());let body='{}';if(u.pathname==='/rest/v1/profiles')body=JSON.stringify([{id:'preview-user',player_id:'AM7K2Q9',username:'preview',display_name:'Alpha Preview',character:{},xp:0}]);else if(u.pathname==='/rest/v1/player_data')body='[]';else if(u.pathname.startsWith('/rest/v1/rpc/'))body='0';return r.fulfill({status:200,contentType:'application/json',headers:h,body})});
  await page.route('http://app.test/**',r=>r.fulfill({contentType:'text/html',body:html}));
@@ -18,16 +18,17 @@ const buildings=[
  await page.addInitScript(()=>{localStorage.setItem('am-session',JSON.stringify({access:'preview-token',refresh:'preview-refresh',until:Date.now()+3600000,id:'preview-user'}));localStorage.setItem('am-account',JSON.stringify({id:'preview-user',player_id:'AM7K2Q9',username:'preview',display_name:'Alpha Preview',character:{},xp:0}))});
  await page.goto('http://app.test/',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.amReady===true,{timeout:30000});
- await page.waitForFunction(()=>window.AMCITY&&AMCITY.on,{timeout:30000});
- await page.waitForTimeout(1800);
+ await page.waitForFunction(()=>!!window.AMCITY,{timeout:30000});
+ await page.waitForTimeout(20000);
+ if(await page.evaluate(()=>!AMCITY.on&&typeof AMCITY.show==='function'))await page.evaluate(()=>AMCITY.show());
+ await page.waitForTimeout(1500);
  for(const [key,file] of buildings){
   await page.evaluate(k=>AMCITY.enter(k),key);
   await page.waitForTimeout(2200);
-  const state=await page.evaluate(()=>({on:AMCITY.on,mode:AMCITY.mode(),club:AMCITY.club&&AMCITY.club(),title:document.querySelector('#ct-title')?.textContent||document.querySelector('#ct-nm')?.textContent||''}));
+  const state=await page.evaluate(()=>({on:AMCITY.on,mode:AMCITY.mode(),title:document.querySelector('#ct-title')?.textContent||document.querySelector('#ct-nm')?.textContent||''}));
   await page.screenshot({path:path.join(out,file+'.png'),animations:'disabled'});
   console.log('PREVIEW',key,JSON.stringify(state));
-  await page.evaluate(()=>{if(AMCITY.leave)AMCITY.leave();else if(AMCITY.exit)AMCITY.exit()});
-  await page.waitForTimeout(450);
+  await page.waitForTimeout(500);
  }
  if(errors.length)throw new Error('Browser errors: '+errors.join(' | '));
  await browser.close();
