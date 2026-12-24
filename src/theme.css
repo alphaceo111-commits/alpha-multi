@@ -275,7 +275,7 @@ input::placeholder,textarea::placeholder{color:#7885ac}
   --am-control-bg:#111d40;
   --am-control-text:#edf3ff;
 }
-#app button:not(.poster):not(.swatch):not(.dom):not(.die),
+#app button:not(.poster):not(.swatch):not(.dom):not(.die):not(.gc):not(.ttt button):not(.c4 button):not(.chess button):not(.ludo button):not(.ch3 button):not(.ja button):not(.ct-mini-board button),
 .soc-sheet button,.net-panel button,#gate button{
   box-sizing:border-box;
   min-height:var(--am-control-h);
@@ -339,10 +339,17 @@ input::placeholder,textarea::placeholder{color:#7885ac}
 #app .poster{min-height:0;padding:0;border:0;background:none;box-shadow:0 10px 24px #0009}
 #app .dots button{min-height:28px;padding:0;border:0;background:none;box-shadow:none}
 @media(max-width:360px){
-  #app button:not(.poster):not(.swatch):not(.dom):not(.die),
+  #app button:not(.poster):not(.swatch):not(.dom):not(.die):not(.gc):not(.ttt button):not(.c4 button):not(.chess button):not(.ludo button):not(.ch3 button):not(.ja button):not(.ct-mini-board button),
   .soc-sheet button,.net-panel button,#gate button{padding-inline:12px;font-size:13px}
   #app .row{gap:6px}
 }
 @media(prefers-reduced-motion:reduce){
   #app button,.soc-sheet button,.net-panel button,#gate button{transition:none}
 }
+
+/* Game boards and canvases keep their own input geometry. */
+#app .chess button,#app .ludo button,#app .ttt button,#app .c4 button,#app .ch3 button,#app .ja button,#app .ct-mini-board button{box-sizing:border-box;min-width:0;touch-action:manipulation}
+#app .chess button,#app .ludo button,#app .ttt button,#app .c4 button{padding:0;min-height:0;border-radius:0;box-shadow:none}
+#app .gc{display:block;min-height:0;padding:0;text-align:left}
+#app .gc:focus-visible{outline:2px solid var(--am-blue-hi);outline-offset:3px}
+#app :is(.ch3,.ja,.pl-stage,.ct-mini) button{max-width:100%;touch-action:manipulation}

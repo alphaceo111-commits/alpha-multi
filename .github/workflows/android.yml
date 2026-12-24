@@ -75,7 +75,13 @@ jobs:
       - name: Test account and email code flows
         run: node test/testaccount.js && node test/testotp.js
       - name: Test in-building club games
-        run: node test/testclubs.js
+        run: node test/testclubs.js && node test/testcity.js
+      - name: Test real multiplayer room synchronization
+        run: node test/testrooms.js
+      - name: Test same-Wi-Fi multiplayer transport
+        run: node test/testwifi.js
+      - name: Platform-wide game inventory audit
+        run: node test/test-platform-audit.js
       - name: Allow hardware acceleration for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

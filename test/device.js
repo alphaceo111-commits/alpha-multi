@@ -6,7 +6,7 @@ const say=l=>{console.log(l);report.push(l);fs.writeFileSync(path.join(outDir,'r
 // nothing may wait for ever
 const within=(promise,ms,what)=>Promise.race([promise,new Promise((_,no)=>setTimeout(()=>no(new Error('gave up waiting for '+what)),ms).unref())]);
 const check=(ok,what,detail='')=>{say(`${ok?'PASS':'FAIL'} | ${what}${detail?' | '+detail:''}`);if(!ok)failed.push(what)};
-const adb=(...a)=>cp.execFileSync('adb',a,{encoding:'utf8',timeout:60000});
+const adb=(...a)=>{let last;for(let attempt=0;attempt<3;attempt++){try{return cp.execFileSync('adb',a,{encoding:'utf8',timeout:60000})}catch(e){last=e;if(!/ETIMEDOUT|ECONNRESET|device offline|no devices/i.test(String(e.message)))throw e;try{cp.execFileSync('adb',['start-server'],{encoding:'utf8',timeout:15000})}catch(_){}try{cp.execFileSync('adb',['wait-for-device'],{encoding:'utf8',timeout:20000})}catch(_){} }}throw last};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let device,page;
 const shot=async n=>{try{fs.writeFileSync(path.join(outDir,n+'.png'),cp.execFileSync('adb',['exec-out','screencap','-p'],{timeout:30000,maxBuffer:5e7}))}catch(e){say('note | no screenshot '+n)}};

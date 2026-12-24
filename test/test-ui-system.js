@@ -8,3 +8,7 @@ assert(css.includes('#app .poster,#app .dots button'),'game poster and carousel 
 assert(css.includes('button:focus-visible'),'keyboard focus treatment missing');
 assert(base.includes('<nav id="nav"></nav>'),'single application navigation mount missing');
 console.log('UI consistency system: PASS');
+assert(css.includes(':not(.ch3 button)'),'3D game controls must be excluded from the global control reset');
+assert(css.includes(':not(.chess button)')&&css.includes(':not(.ludo button)'),'classic board cells must be excluded from global button sizing');
+assert(css.includes(':not(.ct-mini-board button)'),'club mini-game cells must keep their own geometry');
+assert(css.includes('#app .gc{display:block;min-height:0;padding:0;text-align:left}'),'game cards retain block layout and compact geometry');
