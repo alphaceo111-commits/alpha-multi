@@ -1,0 +1,10 @@
+const fs=require('fs');const assert=require('assert');
+const css=fs.readFileSync('src/theme.css','utf8');
+const base=fs.readFileSync('src/base.html','utf8');
+assert(css.includes('--am-control-h:44px'),'shared control height token missing');
+assert(css.includes('#app button.on:not(.poster)'),'selected action state missing');
+assert(css.includes('#app nav button.on'),'navigation state override missing');
+assert(css.includes('#app .poster,#app .dots button'),'game poster and carousel exclusions missing');
+assert(css.includes('button:focus-visible'),'keyboard focus treatment missing');
+assert(base.includes('<nav id="nav"></nav>'),'single application navigation mount missing');
+console.log('UI consistency system: PASS');

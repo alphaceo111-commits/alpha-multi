@@ -265,3 +265,84 @@ input::placeholder,textarea::placeholder{color:#7885ac}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+/* Alpha Multi UI consistency pass — shared controls, clear hierarchy, no layout bleed. */
+:root{
+  --am-control-h:44px;
+  --am-control-radius:12px;
+  --am-control-gap:8px;
+  --am-control-border:#536b9f;
+  --am-control-bg:#111d40;
+  --am-control-text:#edf3ff;
+}
+#app button:not(.poster):not(.swatch):not(.dom):not(.die),
+.soc-sheet button,.net-panel button,#gate button{
+  box-sizing:border-box;
+  min-height:var(--am-control-h);
+  padding:10px 16px;
+  border:1px solid var(--am-control-border);
+  border-radius:var(--am-control-radius);
+  background:linear-gradient(180deg,#1a2850 0%,#0c1532 100%);
+  color:var(--am-control-text);
+  font:700 14px/1.15 var(--body);
+  letter-spacing:.01em;
+  text-align:center;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  box-shadow:inset 0 1px 0 #ffffff20,0 2px 0 #02040d;
+}
+#app .row,#app .tools,.soc-actions,.net-panel .row{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:var(--am-control-gap);
+}
+#app .row>button,.soc-actions>button,.net-panel .row>button{
+  flex:0 1 auto;
+  min-width:0;
+}
+#app button.on:not(.poster),#app button.primary,
+.soc-sheet button.on,.net-panel button.on,
+#gate button[type=submit]{
+  background:linear-gradient(135deg,#ffe28a 0%,#ffc43d 48%,#e88a16 100%);
+  border-color:#fff0ad;color:#241300;
+  box-shadow:inset 0 1px 0 #fff9,inset 0 -2px 0 #9b5208,0 3px 0 #402307;
+}
+#app button.play,#app .play,#app button.primary{
+  min-height:48px;padding:12px 22px;border-radius:12px;
+  font-weight:900;letter-spacing:.045em;
+}
+#app button:focus-visible,.soc-sheet button:focus-visible,
+.net-panel button:focus-visible,#gate button:focus-visible{
+  outline:2px solid var(--am-blue-hi);outline-offset:3px;
+}
+#app button:disabled,.soc-sheet button:disabled,
+.net-panel button:disabled,#gate button:disabled{
+  opacity:.42;cursor:not-allowed;filter:saturate(.45);box-shadow:none;
+}
+#app nav button{
+  min-height:42px;padding:7px 5px;border:0;border-radius:10px;
+  background:transparent;box-shadow:none;white-space:nowrap;
+}
+#app nav button.on{
+  color:var(--am-blue-hi);background:#20396a66;
+  box-shadow:inset 0 2px 0 var(--am-blue);
+}
+#app .poster,#app .dots button,#app .chess button,#app .ludo button,
+#app .ch3 button,#app .ja button{
+  display:initial;white-space:normal;overflow-wrap:normal;
+}
+#app .poster{min-height:0;padding:0;border:0;background:none;box-shadow:0 10px 24px #0009}
+#app .dots button{min-height:28px;padding:0;border:0;background:none;box-shadow:none}
+@media(max-width:360px){
+  #app button:not(.poster):not(.swatch):not(.dom):not(.die),
+  .soc-sheet button,.net-panel button,#gate button{padding-inline:12px;font-size:13px}
+  #app .row{gap:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  #app button,.soc-sheet button,.net-panel button,#gate button{transition:none}
+}
