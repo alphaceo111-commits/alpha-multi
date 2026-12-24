@@ -1,4 +1,4 @@
-// Capture every real Alpha City interior in a clean browser session.
+// Capture verified, authenticated Alpha City building interiors as PNGs.
 const {chromium}=require('playwright');
 const fs=require('fs'),path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
@@ -6,10 +6,10 @@ const out=path.resolve('test-out/mansion-previews');fs.mkdirSync(out,{recursive:
 const buildings=[['chess','01-chess-club'],['ludo','02-ludo-center'],['pool','03-pool-hall'],['mafia','04-mafia-mansion'],['arena','05-jackpot-arena'],['social','06-social-club'],['mall','07-alpha-mall'],['event','08-event-center']];
 (async()=>{
  const browser=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
- const ctx=await browser.newContext({viewport:{width:800,height:390},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+ const ctx=await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1});
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const me={id:'preview-user',player_id:'AM7K2Q9',username:'preview',display_name:'Alpha Preview',character:{},xp:250};
- await page.route(/supabase\\.co/,r=>{
+ await page.route(/supabase\.co/,r=>{
   const u=r.request().url(),h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
   if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:h});
   const j=o=>r.fulfill({status:200,contentType:'application/json',headers:h,body:JSON.stringify(o)});
@@ -23,23 +23,27 @@ const buildings=[['chess','01-chess-club'],['ludo','02-ludo-center'],['pool','03
   return j({});
  });
  await page.route('http://app.test/**',r=>r.fulfill({contentType:'text/html',body:html}));
- await page.route(/fonts\\./,r=>r.abort());
+ await page.route(/fonts\./,r=>r.abort());
  await page.addInitScript(me=>{localStorage.setItem('am-session',JSON.stringify({access:'preview-token',refresh:'preview-refresh',until:Date.now()+3600000,id:me.id,email:'preview@example.invalid'}));localStorage.setItem('am-account',JSON.stringify(me))},me);
  for(const [key,file] of buildings){
   await page.goto('http://app.test/',{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>window.amReady===true,{timeout:60000});
+  await page.waitForFunction(()=>window.amReady===true,{timeout:30000});
+  await page.waitForFunction(()=>!document.querySelector('#gate'),null,{timeout:15000});
+  await page.waitForFunction(()=>typeof AMCITY!=='undefined',{timeout:30000});
   await page.evaluate(()=>AMCITY.show());
-  await page.waitForTimeout(20000);
-  const city=await page.evaluate(()=>({mode:AMCITY.mode(),failed:AMCITY.failed,on:AMCITY.on}));
-  if(city.failed||!city.on)throw new Error('Alpha City did not initialize for '+key+': '+JSON.stringify(city));
+  await page.waitForFunction(()=>AMCITY.on===true,{timeout:30000});
+  await page.waitForTimeout(5000);
+  const city=await page.evaluate(()=>({on:AMCITY.on,failed:AMCITY.failed,gate:!!document.querySelector('#gate')}));
+  if(!city.on||city.failed||city.gate)throw new Error('Authenticated Alpha City did not initialize for '+key+': '+JSON.stringify(city));
   await page.evaluate(k=>AMCITY.enter(k),key);
+  await page.waitForFunction(k=>AMCITY.mode()==='inside'&&AMCITY.inn()?.b?.k===k,key,{timeout:20000});
   await page.waitForTimeout(2500);
-  const state=await page.evaluate(()=>({mode:AMCITY.mode(),building:AMCITY.inn()?.b?.n||''}));
-  if(state.mode!=='inside'||!state.building)throw new Error('Interior did not load for '+key+': '+JSON.stringify(state));
+  const state=await page.evaluate(()=>({mode:AMCITY.mode(),building:AMCITY.inn()?.b?.n||'',key:AMCITY.inn()?.b?.k||'',gate:!!document.querySelector('#gate')}));
+  if(state.mode!=='inside'||state.key!==key||state.gate)throw new Error('Wrong or missing interior for '+key+': '+JSON.stringify(state));
   await page.screenshot({path:path.join(out,file+'.png'),animations:'disabled'});
   console.log('PREVIEW',key,JSON.stringify(state));
  }
  if(errors.length)throw new Error('Browser errors: '+errors.join(' | '));
  await browser.close();
- console.log('Captured '+buildings.length+' real Alpha City building PNG previews in '+out);
+ console.log('Captured and verified '+buildings.length+' unique Alpha City interior PNG previews in '+out);
 })().catch(e=>{console.error(e);process.exit(1)});
