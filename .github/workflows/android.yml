@@ -70,7 +70,7 @@ jobs:
           path: alpha-multi.apk
       - name: Install the test tools
         run: |
-          npm install --no-save playwright@1.47.2
+          npm install --no-save playwright@1.50.1
           npx playwright install --with-deps chromium
       - name: Test account and email code flows
         run: node test/testaccount.js && node test/testotp.js
