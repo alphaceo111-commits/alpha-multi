@@ -76,6 +76,8 @@ jobs:
         run: node test/testaccount.js && node test/testotp.js
       - name: Test in-building club games
         run: node test/testclubs.js && node test/testcity.js
+      - name: Capture all mansion and building previews
+        run: node test/testmansion-previews.js
       - name: Test real multiplayer room synchronization
         run: node test/testrooms.js
       - name: Test same-Wi-Fi multiplayer transport
