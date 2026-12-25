@@ -28,6 +28,13 @@ function lobbyCoins(){try{return typeof WAL!=='undefined'&&WAL.w&&WAL.w.balance!
 function lobbyVip(){try{return typeof WAL!=='undefined'&&WAL.vip&&WAL.vip.active?String(WAL.vip.tier||'VIP').toUpperCase():'GET VIP'}catch(e){return 'GET VIP'}}
 function lobbyCountry(){try{const c=amUser&&(amUser.country_name||amUser.country||amUser.country_code);return c?safe(c):''}catch(e){return ''}}
 function lobbyFlag(){try{const c=String(amUser&&(amUser.country_code||amUser.country_iso2)||'').trim().toUpperCase();return /^[A-Z]{2}$/.test(c)?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))):''}catch(e){return ''}}
+let amLobbyEventsStarted=false;
+function lobbyPromoHtml(){const ev=typeof WAL!=='undefined'&&Array.isArray(WAL.events)?WAL.events.find(x=>x&&x.status==='active'&&new Date(x.ends_at).getTime()>Date.now()):null;
+ if(!ev)return '<div class="lobby-promo"><small>LIVE ACTIVITIES</small><b>NO LIVE EVENT</b><span>Check current events and tournaments</span><button data-lobby="events">VIEW EVENTS ›</button></div>';
+ const left=Math.max(0,Math.floor((new Date(ev.ends_at).getTime()-Date.now())/1000)),hours=Math.floor(left/3600),mins=Math.floor(left%3600/60);
+ return `<div class="lobby-promo"><small>LIVE EVENT · ${hours}H ${mins}M LEFT</small><b>${safe(ev.title||'Live event')}</b><span>${safe(ev.descr||'Join the community event')}</span><button data-lobby="tournament">VIEW EVENT ›</button></div>`;
+}
+async function lobbyLoadEvents(){if(amLobbyEventsStarted||typeof call!=='function'||typeof WAL==='undefined')return;amLobbyEventsStarted=true;try{const e=await call('events_list');WAL.events=Array.isArray(e)?e:[];if(view==='home'){const p=document.querySelector('.lobby-promo');if(p){const n=document.createElement('div');n.innerHTML=lobbyPromoHtml();p.replaceWith(n.firstElementChild)}}}catch(e){WAL.events=[]}}
 function homeHtml(level){const country=lobbyCountry(),gain=xp()%100;
  return`<section class="lobby" aria-label="Alpha Multi home lobby">
  <header class="lobby-header">
@@ -45,7 +52,7 @@ function homeHtml(level){const country=lobbyCountry(),gain=xp()%100;
   <div class="lobby-editbar" id="lobby-editbar" hidden><button data-lobby="character">EDIT CHARACTER</button><button data-lobby="vehicle">EDIT VEHICLE</button></div>
  </div>
  <aside class="lobby-side lobby-left" aria-label="Player activities"><button data-lobby="events"><i>✦</i><span>Events</span></button><button data-lobby="daily"><i>♛</i><span>Daily Rewards</span></button><button data-lobby="missions"><i>☑</i><span>Missions</span></button><button data-lobby="pass"><i>⬡</i><span>Battle Pass</span></button></aside>
- <aside class="lobby-side lobby-right" aria-label="Featured activities"><div class="lobby-promo"><small>LIMITED TIME</small><b>CHAMPIONSHIP</b><span>FIGHT FOR GLORY</span><button data-lobby="tournament">VIEW EVENT ›</button></div><button data-lobby="shop"><i>🛒</i><span>Shop</span></button><button data-lobby="topup"><i>💎</i><span>Top Up</span></button><button data-lobby="redeem"><i>🎁</i><span>Redeem</span></button></aside>
+ <aside class="lobby-side lobby-right" aria-label="Featured activities">${lobbyPromoHtml()}<button data-lobby="shop"><i>🛒</i><span>Shop</span></button><button data-lobby="topup"><i>💎</i><span>Top Up</span></button><button data-lobby="redeem"><i>🎁</i><span>Redeem</span></button></aside>
  <footer class="lobby-footer">
   <button class="lobby-chat" data-lobby="mail"><i>💬</i><span><b>WORLD</b> Join your community</span></button>
   <div class="lobby-dock"><button data-lobby="shop"><i>🛒</i><span>Store</span></button><button data-lobby="inventory"><i>🎒</i><span>Inventory</span></button><button data-lobby="collection"><i>▣</i><span>Collection</span></button><button data-lobby="ranks"><i>🏆</i><span>Leaderboard</span></button><button data-view="friends"><i>♟</i><span>Friends</span></button><button data-lobby="more"><i>☷</i><span>More</span></button></div>
@@ -105,7 +112,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.joincode){const game=(document.querySelector('#code-game .on')||{}).dataset?.codegame,code=document.getElementById('room-code').value.toUpperCase().replace(/[^A-Z0-9]/g,''),note=document.getElementById('code-note');
   if(code.length!==6){note.textContent='A room code has 6 characters.';return}note.textContent='';if(typeof socJoin==='function')socJoin({game,code})}});
 // tab bar with icons
-const navBase=render;render=function(){navBase();const nav=document.getElementById('nav');if(nav)nav.innerHTML=TABS.map(([v,t])=>`<button data-view="${v}" class="${v===view?'on':''}" ${v===view?'aria-current="page"':''}>${icon(v)}<span>${t}</span></button>`).join('');if(typeof socBadge==='function')socBadge();document.body.classList.toggle('lobby-home',view==='home');if(view==='home'&&typeof socHome==='function')socHome();if(view==='home'){amLobbyMount();if(amSession&&typeof walLoad==='function'&&!(typeof WAL!=='undefined'&&WAL.w)&&!amLobbyWalletStarted){amLobbyWalletStarted=true;walLoad().then(()=>{if(view==='home')render()})}}};
+const navBase=render;render=function(){navBase();const nav=document.getElementById('nav');if(nav)nav.innerHTML=TABS.map(([v,t])=>`<button data-view="${v}" class="${v===view?'on':''}" ${v===view?'aria-current="page"':''}>${icon(v)}<span>${t}</span></button>`).join('');if(typeof socBadge==='function')socBadge();document.body.classList.toggle('lobby-home',view==='home');if(view==='home'&&typeof socHome==='function')socHome();if(view==='home'){amLobbyMount();if(amSession)lobbyLoadEvents();if(amSession&&typeof walLoad==='function'&&!(typeof WAL!=='undefined'&&WAL.w)&&!amLobbyWalletStarted){amLobbyWalletStarted=true;walLoad().then(()=>{if(view==='home')render()})}}};
 
 // the first screen is drawn once every part above has loaded
 view='home';render();
