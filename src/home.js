@@ -25,7 +25,7 @@ const goalsHtml=()=>{const{d,t}=daily(),list=[['Play 3 matches',t.g-d.g0,3,'bolt
 const tags=k=>INFO[k][2].map(m=>`<i>${MODEICON[m]||m}</i>`).join('');
 const gcard=(k,shape)=>{const g=GAME[k];return`<button class="gc ${shape}" style="--ac:${g[1]}" data-play="${k}" aria-label="Play ${INFO[k][0]}. ${INFO[k][2].join(', ')}"><img src="${art(k,shape==='tall'?300:480,shape==='tall'?400:shape==='round'?480:280)}" alt=""><span class="gc-body"><small>${g[2]}</small><b>${INFO[k][0]}</b>${shape==='row'?`<em>${g[0]}</em>`:''}<span class="tags">${tags(k)}</span></span></button>`};
 function lobbyCoins(){try{return typeof WAL!=='undefined'&&WAL.w&&WAL.w.balance!=null?Number(WAL.w.balance).toLocaleString('en-US'):'—'}catch(e){return '—'}}
-function lobbyVip(){try{return typeof WAL!=='undefined'&&WAL.vip&&WAL.vip.active?String(WAL.vip.tier||'VIP').toUpperCase():'VIP'}catch(e){return 'VIP'}}
+function lobbyVip(){try{return typeof WAL!=='undefined'&&WAL.vip&&WAL.vip.active?String(WAL.vip.tier||'VIP').toUpperCase():'GET VIP'}catch(e){return 'GET VIP'}}
 function lobbyCountry(){try{const c=amUser&&(amUser.country_name||amUser.country||amUser.country_code);return c?safe(c):''}catch(e){return ''}}
 function homeHtml(level){const country=lobbyCountry(),gain=xp()%100;
  return`<section class="lobby" aria-label="Alpha Multi home lobby">
