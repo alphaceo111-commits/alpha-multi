@@ -10,7 +10,7 @@ for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:
   const j=o=>r.fulfill({status:200,contentType:'application/json',headers:h,body:JSON.stringify(o)});
   if(u.includes('my_wallet'))return j({balance:4321,earned:0,purchased:0});if(u.includes('vip_status'))return j({active:false});if(u.includes('daily_status'))return j({can_claim:false});if(u.includes('unread')||u.includes('counts'))return j({alerts:2,messages:5,requests:1});return j({})});
  await p.route('http://app.test/**',r=>r.fulfill({contentType:'text/html',body:html}));await p.route(/fonts\./,r=>r.abort());
- await p.addInitScript(me=>{localStorage.setItem('am-session',JSON.stringify({access:'t',refresh:'r',until:Date.now()+3600000,id:'u1',email:'me@example.invalid'}));localStorage.setItem('am-account',JSON.stringify(me))},me);
+ await p.addInitScript(me=>{localStorage.setItem('am-session',JSON.stringify({access:'t',refresh:'r',until:Date.now()+3600000,id:'u1',email:'me@example.invalid'}));localStorage.setItem('am-account',JSON.stringify(me));localStorage.setItem('am-xp','250')},me);
  await p.goto('http://app.test/',{waitUntil:'domcontentloaded'});
  await p.waitForSelector('.lobby',{timeout:30000});
  await p.waitForTimeout(500);
