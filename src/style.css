@@ -288,3 +288,10 @@ body.lobby-home #nav,body.lobby-home #coinpill{display:none!important}
  .lobby-map i{font-size:18px;line-height:20px}
  .lobby-world{height:48vh;min-height:300px}
 }
+
+@media(max-width:900px) and (orientation:landscape){
+ .lobby-shortcuts{gap:4px;max-width:46vw;overflow-x:auto;scrollbar-width:none}
+ .lobby-shortcuts::-webkit-scrollbar{display:none}
+ .lobby-shortcuts button{min-width:40px;flex:0 0 auto;padding:2px 4px}
+ .lobby-shortcuts small{display:none}
+}
