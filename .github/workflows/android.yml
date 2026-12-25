@@ -10,8 +10,8 @@ permissions:
 
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: false
-  # Keep in-flight verification alive when a follow-up fix is pushed.
+  cancel-in-progress: true
+  # Prefer the newest source revision; stale runs must not block verification.
 
 jobs:
   build-and-test:
