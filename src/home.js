@@ -40,7 +40,7 @@ function homeHtml(level){const country=lobbyCountry(),gain=xp()%100;
  <header class="lobby-header">
   <div class="lobby-player"><button class="lobby-profile" data-view="profile" aria-label="Open player profile">${avatar()}<span><b>${safe(playerName)}</b><small>LV. ${level} · ${gain} / 100 XP</small>${lobbyFlag()?`<small>${lobbyFlag()} ${country}</small>`:country?`<small>${country}</small>`:''}</span></button></div>
   <div class="lobby-economy"><button class="lobby-coins" data-lobby="shop"><span>COINS</span><b>${lobbyCoins()}</b><i>＋</i></button><button class="lobby-vip" data-lobby="vip">♛ <span>${lobbyVip()}</span></button></div>
-  <div class="lobby-shortcuts"><button class="lobby-map" data-lobby="map" aria-label="Open Alpha City map"><i>⌖</i><small>MAP</small></button><button data-lobby="events">🎁<small>Events</small></button><button data-lobby="ranks">🏆<small>Rank</small></button><button data-view="friends">♟<small>Friends</small></button><button data-lobby="mail">✉<small>Mail</small></button><button data-lobby="settings">⚙<small>Settings</small></button></div>
+  <div class="lobby-shortcuts"><button class="lobby-map" data-lobby="map" aria-label="Open Alpha City map"><i>⌖</i><small>MAP</small></button><button data-lobby="events">🎁<small>Events</small></button><button data-lobby="ranks">🏆<small>Rank</small></button><button data-view="friends">♟<small>Friends</small></button><button data-lobby="mail">✉<small>Mail</small></button><button data-lobby="notifications">♧<small>Alerts</small></button><button data-lobby="settings">⚙<small>Settings</small></button></div>
  </header>
  <div class="lobby-world">
   <div class="lobby-city-lights" aria-hidden="true"></div><div class="lobby-cityline" aria-hidden="true"></div>
@@ -90,6 +90,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lobby]');i
  if(a==='ranks')return typeof walOpen==='function'?walOpen('ranks'):null;
  if(a==='inventory'||a==='collection')return typeof walOpen==='function'?walOpen('items'):null;
  if(a==='mail')return typeof socInbox==='function'?socInbox():null;
+ if(a==='notifications')return typeof ntfList==='function'?ntfList():null;
  if(a==='settings'){view='profile';render();return}
  if(a==='more'){view='games';render();return}
 });
