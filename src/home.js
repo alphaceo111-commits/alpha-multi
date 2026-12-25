@@ -27,12 +27,13 @@ const gcard=(k,shape)=>{const g=GAME[k];return`<button class="gc ${shape}" style
 function lobbyCoins(){try{return typeof WAL!=='undefined'&&WAL.w&&WAL.w.balance!=null?Number(WAL.w.balance).toLocaleString('en-US'):'—'}catch(e){return '—'}}
 function lobbyVip(){try{return typeof WAL!=='undefined'&&WAL.vip&&WAL.vip.active?String(WAL.vip.tier||'VIP').toUpperCase():'GET VIP'}catch(e){return 'GET VIP'}}
 function lobbyCountry(){try{const c=amUser&&(amUser.country_name||amUser.country||amUser.country_code);return c?safe(c):''}catch(e){return ''}}
+function lobbyFlag(){try{const c=String(amUser&&(amUser.country_code||amUser.country_iso2)||'').trim().toUpperCase();return /^[A-Z]{2}$/.test(c)?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))):''}catch(e){return ''}}
 function homeHtml(level){const country=lobbyCountry(),gain=xp()%100;
  return`<section class="lobby" aria-label="Alpha Multi home lobby">
  <header class="lobby-header">
-  <div class="lobby-player"><button class="lobby-profile" data-view="profile" aria-label="Open player profile">${avatar()}<span><b>${safe(playerName)}</b><small>LV. ${level} · ${gain} / 100 XP</small>${country?`<small>${country}</small>`:''}</span></button><button class="lobby-map" data-lobby="map"><i>⌖</i><span>MAP</span></button></div>
+  <div class="lobby-player"><button class="lobby-profile" data-view="profile" aria-label="Open player profile">${avatar()}<span><b>${safe(playerName)}</b><small>LV. ${level} · ${gain} / 100 XP</small>${lobbyFlag()?`<small>${lobbyFlag()} ${country}</small>`:country?`<small>${country}</small>`:''}</span></button></div>
   <div class="lobby-economy"><button class="lobby-coins" data-lobby="shop"><span>COINS</span><b>${lobbyCoins()}</b><i>＋</i></button><button class="lobby-vip" data-lobby="vip">♛ <span>${lobbyVip()}</span></button></div>
-  <div class="lobby-shortcuts"><button data-lobby="events">🎁<small>Events</small></button><button data-lobby="ranks">🏆<small>Rank</small></button><button data-view="friends">♟<small>Friends</small></button><button data-lobby="mail">✉<small>Mail</small></button><button data-lobby="settings">⚙<small>Settings</small></button></div>
+  <div class="lobby-shortcuts"><button class="lobby-map" data-lobby="map" aria-label="Open Alpha City map"><i>⌖</i><small>MAP</small></button><button data-lobby="events">🎁<small>Events</small></button><button data-lobby="ranks">🏆<small>Rank</small></button><button data-view="friends">♟<small>Friends</small></button><button data-lobby="mail">✉<small>Mail</small></button><button data-lobby="settings">⚙<small>Settings</small></button></div>
  </header>
  <div class="lobby-world">
   <div class="lobby-city-lights" aria-hidden="true"></div><div class="lobby-cityline" aria-hidden="true"></div>
