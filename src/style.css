@@ -295,3 +295,29 @@ body.lobby-home #nav,body.lobby-home #coinpill{display:none!important}
  .lobby-shortcuts button{min-width:40px;flex:0 0 auto;padding:2px 4px}
  .lobby-shortcuts small{display:none}
 }
+
+@media(max-height:480px) and (orientation:landscape){
+ .lobby{height:100vh;min-height:0;padding:6px 8px 0;overflow:hidden}
+ .lobby-header{min-height:52px;grid-template-columns:minmax(150px,1fr) auto minmax(230px,1fr);gap:6px}
+ .lobby-profile .hex{width:40px;height:40px}
+ .lobby-world{height:calc(100vh - 165px);min-height:180px;max-height:240px}
+ .lobby-side{top:72px;width:116px;gap:4px}
+ .lobby-side>button{min-height:30px;padding:4px 6px;gap:6px}
+ .lobby-side>button i{font-size:17px}
+ .lobby-side>button span{font-size:10px}
+ .lobby-promo{min-height:80px;padding:6px}
+ .lobby-promo b{font-size:14px}
+ .lobby-promo button{min-height:24px}
+ .lobby-footer{left:8px;right:8px;bottom:6px;grid-template-columns:0 minmax(300px,1fr) 160px;gap:6px}
+ .lobby-chat{display:none}
+ .lobby-dock{padding:3px;gap:1px}
+ .lobby-dock button{min-height:42px}
+ .lobby-dock button i{font-size:18px}
+ .lobby-dock button span{font-size:8px}
+ .lobby-play{gap:3px}
+ .lobby-city-select{min-height:30px;padding:3px 8px}
+ .lobby-play-button{min-height:52px;padding:3px 8px}
+ .lobby-play-button b{font-size:30px}
+ .lobby-play-button i{font-size:28px}
+ .lobby-editbar{bottom:64px}
+}
