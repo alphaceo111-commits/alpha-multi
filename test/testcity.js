@@ -13,7 +13,7 @@ for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:
  await p.addInitScript(me=>{localStorage.setItem('am-session',JSON.stringify({access:'t',refresh:'r',until:Date.now()+3600000,id:'u1',email:'me@example.invalid'}));localStorage.setItem('am-account',JSON.stringify(me));localStorage.setItem('am-xp','250')},me);
  await p.goto('http://app.test/',{waitUntil:'domcontentloaded'});
  await p.waitForSelector('.lobby',{timeout:30000});
- await p.waitForTimeout(500);
+ await p.waitForSelector('#splash',{state:'hidden',timeout:15000}).catch(()=>{});await p.waitForTimeout(500);
  const lobby=await p.evaluate(()=>({visible:getComputedStyle(document.querySelector('.lobby')).display!=='none',stage:!!document.querySelector('#lobby-stage'),cityOn:!!(window.AMCITY&&AMCITY.on),profile:document.querySelector('.lobby-profile')?.innerText,play:!!document.querySelector('.lobby-play-button')}));
  console.log(name,'lobby',JSON.stringify(lobby));
  const stage=await p.evaluate(()=>{const box=new THREE.Box3().setFromObject(amLobbyStage.figure),size=box.getSize(new THREE.Vector3());let meshes=0;amLobbyStage.figure.traverse(o=>{if(o.isMesh)meshes++});return {display:getComputedStyle(document.querySelector('#lobby-stage')).display,width:document.querySelector('#lobby-stage').width,height:document.querySelector('#lobby-stage').height,figure:amLobbyStage?.figure?.children.length||0,meshes,size:[size.x,size.y,size.z],calls:amLobbyStage?.renderer?.info?.render?.calls||0,bike:!!amLobbyStage?.bike}});console.log(name,'3D stage',JSON.stringify(stage));ok(stage.display!=='none'&&stage.width>0&&stage.height>0&&stage.figure>0&&stage.bike,name+': 3D character and vehicle are mounted');
