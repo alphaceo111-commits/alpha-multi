@@ -24,7 +24,7 @@ for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:
  const info=await p.evaluate(()=>({on:AMCITY.on,mode:AMCITY.mode(),nm:document.querySelector('#ct-nm')?.textContent,lv:document.querySelector('#ct-lv')?.textContent,logo:!!document.querySelector('#city .ctlogo img'),nav:getComputedStyle(document.getElementById('nav')).display,back:document.querySelector('#citybk')?.textContent}));
  console.log(name,'city',JSON.stringify(info));
  ok(info.on&&info.mode==='play',name+': Map opens the 3D city');
- ok(info.nm==='Zelalem','real player name');ok(/Lv\\. 1/.test(info.lv||''),'level shown from real XP');ok(info.logo,'Alpha Multi city logo present');ok(info.back==='◀ Lobby','city has a Lobby return button');
+ ok(info.nm==='Zelalem','real player name');ok(/Lv\. 1/.test(info.lv||''),'level shown from real XP');ok(info.logo,'Alpha Multi city logo present');ok(info.back==='◀ Lobby','city has a Lobby return button');
  await p.screenshot({path:`/tmp/city-${name}.png`});
  if(name==='portrait'){
   await p.evaluate(()=>{const d=document.querySelector('#ct-skip');d&&d.click()});await p.waitForTimeout(500);
