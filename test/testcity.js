@@ -4,7 +4,7 @@ const html=fs.readFileSync(__dirname+'/../index.html','utf8');
 let fails=0;const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m);if(!c)fails++};
 for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:800,height:390}]]){
  const ctx=await b.newContext({viewport:vp,isMobile:true,hasTouch:true});const p=await ctx.newPage();
- p.on('pageerror',e=>{console.log('ERR',e.message);fails++});
+ p.on('pageerror',e=>{console.log('ERR',e.message);fails++});p.on('console',m=>{if(m.type()==='error')console.log('BROWSER ERROR',m.text())});
  const me={id:'u1',player_id:'AM7K2Q9',username:'me',display_name:'Zelalem',country_code:'ET',character:{},xp:250};
  await p.route(/supabase\.co/,r=>{const u=r.request().url();const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:h});
   const j=o=>r.fulfill({status:200,contentType:'application/json',headers:h,body:JSON.stringify(o)});
@@ -16,6 +16,7 @@ for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:
  await p.waitForTimeout(500);
  const lobby=await p.evaluate(()=>({visible:getComputedStyle(document.querySelector('.lobby')).display!=='none',stage:!!document.querySelector('#lobby-stage'),cityOn:!!(window.AMCITY&&AMCITY.on),profile:document.querySelector('.lobby-profile')?.innerText,play:!!document.querySelector('.lobby-play-button')}));
  console.log(name,'lobby',JSON.stringify(lobby));
+ const stage=await p.evaluate(()=>({display:getComputedStyle(document.querySelector('#lobby-stage')).display,width:document.querySelector('#lobby-stage').width,height:document.querySelector('#lobby-stage').height,figure:amLobbyStage?.figure?.children.length||0,bike:!!amLobbyStage?.bike}));console.log(name,'3D stage',JSON.stringify(stage));ok(stage.display!=='none'&&stage.width>0&&stage.height>0&&stage.figure>0&&stage.bike,name+': 3D character and vehicle are mounted');
  ok(lobby.visible&&lobby.stage&&!lobby.cityOn,name+': character-first lobby is the landing page');
  ok(lobby.play,name+': Play button is present');
  const hud=await p.evaluate(()=>({mapRight:!!document.querySelector('.lobby-shortcuts .lobby-map'),flag:document.querySelector('.lobby-profile')?.innerText.includes('🇪🇹'),vip:document.querySelector('.lobby-vip')?.innerText,live:document.querySelector('.lobby-promo')?.innerText,drag:getComputedStyle(document.querySelector('#lobby-stage')).touchAction}));
