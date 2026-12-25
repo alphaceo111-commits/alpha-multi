@@ -104,7 +104,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.joincode){const game=(document.querySelector('#code-game .on')||{}).dataset?.codegame,code=document.getElementById('room-code').value.toUpperCase().replace(/[^A-Z0-9]/g,''),note=document.getElementById('code-note');
   if(code.length!==6){note.textContent='A room code has 6 characters.';return}note.textContent='';if(typeof socJoin==='function')socJoin({game,code})}});
 // tab bar with icons
-const navBase=render;render=function(){navBase();const nav=document.getElementById('nav');if(nav)nav.innerHTML=TABS.map(([v,t])=>`<button data-view="${v}" class="${v===view?'on':''}" ${v===view?'aria-current="page"':''}>${icon(v)}<span>${t}</span></button>`).join('');if(typeof socBadge==='function')socBadge();if(view==='home'&&typeof socHome==='function')socHome()};
+const navBase=render;render=function(){navBase();const nav=document.getElementById('nav');if(nav)nav.innerHTML=TABS.map(([v,t])=>`<button data-view="${v}" class="${v===view?'on':''}" ${v===view?'aria-current="page"':''}>${icon(v)}<span>${t}</span></button>`).join('');if(typeof socBadge==='function')socBadge();document.body.classList.toggle('lobby-home',view==='home');if(view==='home'&&typeof socHome==='function')socHome();if(view==='home')amLobbyMount()};
 
 // the first screen is drawn once every part above has loaded
 view='home';render();
