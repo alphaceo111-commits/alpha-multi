@@ -76,6 +76,7 @@ function amLobbyMount(){const canvas=document.getElementById('lobby-stage');if(!
   amLobbyRaf=requestAnimationFrame(frame);
  }catch(e){console.warn('Lobby 3D stage unavailable',e);canvas.style.display='none';const fallback=document.querySelector('.lobby-fallback');if(fallback)fallback.style.display='block'}
 }
+function lobbySettingsOpen(){let e=document.getElementById('lobby-settings');if(!e){e=document.createElement('div');e.id='lobby-settings';e.className='soc-sheet';e.setAttribute('role','dialog');e.setAttribute('aria-label','Alpha Multi settings');document.body.append(e)}e.innerHTML=`<header><button data-lobby="settings-close">Back</button><b>Settings</b><span></span></header><div class="shop-body">${typeof ntfCardHtml==='function'?ntfCardHtml():'<p class="soc-empty">Notification settings are unavailable.</p>'}<section class="notice"><h2>Account</h2><p class="sys">Sign out of this Alpha Multi account on this device.</p><button data-lobby="signout">Sign out</button></section></div>`;if(typeof ntfLoadPrefs==='function')ntfLoadPrefs()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lobby]');if(!b)return;const a=b.dataset.lobby;
  if(a==='map'){view='city';render();return}
  if(a==='select-character'||a==='select-vehicle'){const bar=document.getElementById('lobby-editbar');if(bar){bar.hidden=false;bar.classList.toggle('vehicle-selected',a==='select-vehicle');bar.classList.toggle('character-selected',a==='select-character')}return}
@@ -91,7 +92,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lobby]');i
  if(a==='inventory'||a==='collection')return typeof walOpen==='function'?walOpen('items'):null;
  if(a==='mail')return typeof socInbox==='function'?socInbox():null;
  if(a==='notifications')return typeof ntfList==='function'?ntfList():null;
- if(a==='settings'){view='profile';render();return}
+ if(a==='settings'){lobbySettingsOpen();return}
+ if(a==='settings-close'){document.getElementById('lobby-settings')?.remove();return}
+ if(a==='signout'){if(typeof amSignOut==='function')amSignOut();return}
  if(a==='more'){view='games';render();return}
 });
 const gamesHtml=()=>{const filters=['All','AI','Same phone','Wi-Fi','Online','Solo'];if(!filters.includes(cat))cat='All';
