@@ -321,3 +321,7 @@ body.lobby-home #nav,body.lobby-home #coinpill{display:none!important}
  .lobby-play-button i{font-size:28px}
  .lobby-editbar{bottom:64px}
 }
+
+/* Let taps pass through unused currency-row space to adjacent map shortcuts. */
+.lobby-economy{pointer-events:none}
+.lobby-economy>*{pointer-events:auto}
