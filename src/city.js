@@ -2243,7 +2243,7 @@ return{inn:()=>IN,tour:g=>tournamentMenu(g),tourShow:()=>tourShow(),snd:()=>({ct
   const canCity=!!(amSession&&amUser&&!document.getElementById('gate')&&typeof THREE!=='undefined'&&!AMCITY.failed);
   if(view==='city'&&!canCity)view='home';
   const want=view==='city'&&canCity;
-  if(want){AMCITY.show();const a=document.getElementById('app');if(a)a.style.visibility='hidden'}
+  if(want){if(typeof amLobbyDispose==='function')amLobbyDispose();AMCITY.show();const a=document.getElementById('app');if(a)a.style.visibility='hidden'}
   else{AMCITY.hide();const a=document.getElementById('app');if(a)a.style.visibility='';base()}
   let bk=document.getElementById('citybk');const need=view!=='home'&&view!=='play'&&view!=='ext'&&amSession&&amUser&&!AMCITY.failed&&!document.getElementById('gate');
   if(need&&!bk){bk=document.createElement('button');bk.id='citybk';bk.textContent='◀ Lobby';bk.onclick=()=>{view='home';render()};document.body.append(bk)}else if(need&&bk){bk.textContent='◀ Lobby'}else if(!need&&bk)bk.remove()};
