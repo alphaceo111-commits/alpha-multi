@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
   # Prefer the newest source revision; stale runs must not block verification.
 
