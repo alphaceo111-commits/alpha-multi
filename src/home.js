@@ -56,7 +56,7 @@ function homeHtml(level){const country=lobbyCountry(),gain=xp()%100;
  <footer class="lobby-footer">
   <button class="lobby-chat" data-lobby="mail"><i>💬</i><span><b>WORLD</b> Join your community</span></button>
   <div class="lobby-dock"><button data-lobby="shop"><i>🛒</i><span>Store</span></button><button data-lobby="inventory"><i>🎒</i><span>Inventory</span></button><button data-lobby="collection"><i>▣</i><span>Collection</span></button><button data-lobby="ranks"><i>🏆</i><span>Leaderboard</span></button><button data-view="friends"><i>♟</i><span>Friends</span></button><button data-lobby="more"><i>☷</i><span>More</span></button></div>
-  <div class="lobby-play"><button class="lobby-city-select" data-lobby="map"><span>SELECT CITY</span><b>ALPHA CITY</b><i>⌖</i></button><button class="lobby-play-button" data-play="${FEATURED[feat]}"><b>PLAY</b><span>START YOUR JOURNEY</span><i>»</i></button></div>
+  <div class="lobby-play"><button class="lobby-city-select" data-lobby="map"><span>CURRENT CITY</span><b>ALPHA CITY</b><i>⌖</i></button><button class="lobby-play-button" data-lobby="map"><b>PLAY</b><span>ENTER ALPHA CITY</span><i>»</i></button></div>
  </footer>
  <div class="lobby-vehicle-modal" id="lobby-vehicle-modal" hidden><div class="lobby-vehicle-card"><button class="lobby-modal-close" data-lobby="vehicle-close" aria-label="Close">×</button><small>SHOWCASE VEHICLE</small><h2>ALPHA BIKE</h2><p>Your current ride is displayed beside your character. Explore Alpha City to ride it through the world.</p><button class="lobby-modal-action" data-lobby="map">RIDE IN ALPHA CITY</button></div></div>
  </section>`;}
