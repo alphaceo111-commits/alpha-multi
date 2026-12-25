@@ -24,15 +24,67 @@ const goalsHtml=()=>{const{d,t}=daily(),list=[['Play 3 matches',t.g-d.g0,3,'bolt
  return`<div class="goals">${list.map(([n,v,max,i])=>{const done=v>=max;return`<div class="goal${done?' done':''}">${icon(i)}<b>${n}</b><span class="gbar"><i style="width:${Math.min(100,v/max*100)}%"></i></span><small>${done?'Done':Math.min(v,max)+' / '+max}</small></div>`}).join('')}</div><p class="note">Counts Chess, Pool, Arena, Ludo and Mafia matches played today on this phone.</p>`};
 const tags=k=>INFO[k][2].map(m=>`<i>${MODEICON[m]||m}</i>`).join('');
 const gcard=(k,shape)=>{const g=GAME[k];return`<button class="gc ${shape}" style="--ac:${g[1]}" data-play="${k}" aria-label="Play ${INFO[k][0]}. ${INFO[k][2].join(', ')}"><img src="${art(k,shape==='tall'?300:480,shape==='tall'?400:shape==='round'?480:280)}" alt=""><span class="gc-body"><small>${g[2]}</small><b>${INFO[k][0]}</b>${shape==='row'?`<em>${g[0]}</em>`:''}<span class="tags">${tags(k)}</span></span></button>`};
-function homeHtml(level){const gain=xp()%100;
- return`<header class="top">${AM_WORD}<button class="chip" data-view="friends" aria-label="Friends and messages">${icon('friends')}</button></header>
- <section class="hero"><div class="hero-art"></div><div class="hero-id">${avatar()}<div><small>Welcome back</small><b>${safe(playerName)}</b><span class="lv"><i>LV</i>${level}</span></div></div>
-  <div class="xpbar" role="img" aria-label="${gain} of 100 XP to level ${level+1}"><i style="width:${gain}%"></i></div><div class="xpmeta"><span>${xp()} XP</span><span>${100-gain} to level ${level+1}</span></div>
-  <div class="hero-act"><button class="play" data-play="${FEATURED[feat]}">Play now</button><button data-view="profile">Edit character</button></div></section>
- <div id="home-social"></div>
- <section class="featured" aria-roledescription="carousel">${featured()}</section>
- <div class="sec"><h2>Daily goals</h2></div>${goalsHtml()}
- ${SHELVES.map(([title,shape,list])=>`<div class="sec"><h2>${title}</h2>${shape==='wide'?'<button class="more" data-view="games">All games</button>':''}</div><div class="shelf ${shape}">${list.map(k=>gcard(k,shape)).join('')}</div>`).join('')}`}
+function lobbyCoins(){try{return typeof WAL!=='undefined'&&WAL.w&&WAL.w.balance!=null?Number(WAL.w.balance).toLocaleString('en-US'):'—'}catch(e){return '—'}}
+function lobbyVip(){try{return typeof WAL!=='undefined'&&WAL.vip&&WAL.vip.active?String(WAL.vip.tier||'VIP').toUpperCase():'VIP'}catch(e){return 'VIP'}}
+function lobbyCountry(){try{const c=amUser&&(amUser.country_name||amUser.country||amUser.country_code);return c?safe(c):''}catch(e){return ''}}
+function homeHtml(level){const country=lobbyCountry(),gain=xp()%100;
+ return`<section class="lobby" aria-label="Alpha Multi home lobby">
+ <header class="lobby-header">
+  <div class="lobby-player"><button class="lobby-profile" data-view="profile" aria-label="Open player profile">${avatar()}<span><b>${safe(playerName)}</b><small>LV. ${level} · ${gain} / 100 XP</small>${country?`<small>${country}</small>`:''}</span></button><button class="lobby-map" data-lobby="map"><i>⌖</i><span>MAP</span></button></div>
+  <div class="lobby-economy"><button class="lobby-coins" data-lobby="shop"><span>COINS</span><b>${lobbyCoins()}</b><i>＋</i></button><button class="lobby-vip" data-lobby="vip">♛ <span>${lobbyVip()}</span></button></div>
+  <div class="lobby-shortcuts"><button data-lobby="events">🎁<small>Events</small></button><button data-lobby="ranks">🏆<small>Rank</small></button><button data-view="friends">♟<small>Friends</small></button><button data-lobby="mail">✉<small>Mail</small></button><button data-lobby="settings">⚙<small>Settings</small></button></div>
+ </header>
+ <div class="lobby-world">
+  <div class="lobby-city-lights" aria-hidden="true"></div><div class="lobby-cityline" aria-hidden="true"></div>
+  <canvas id="lobby-stage" aria-label="Your 3D character and selected vehicle on the Alpha Multi showcase stage"></canvas>
+  <img class="lobby-fallback" src="${amPortrait||''}" alt="" aria-hidden="true">
+  <button class="lobby-select-character" data-lobby="select-character" aria-label="Select your character"></button>
+  <button class="lobby-select-vehicle" data-lobby="select-vehicle" aria-label="Select your vehicle"></button>
+  <div class="lobby-nameplate"><span class="lobby-wolf">✦</span><span><b>${safe(playerName)}</b><small>PLAYER LEVEL ${level}</small></span></div>
+  <div class="lobby-editbar" id="lobby-editbar" hidden><button data-lobby="character">EDIT CHARACTER</button><button data-lobby="vehicle">EDIT VEHICLE</button></div>
+ </div>
+ <aside class="lobby-side lobby-left" aria-label="Player activities"><button data-lobby="events"><i>✦</i><span>Events</span></button><button data-lobby="daily"><i>♛</i><span>Daily Rewards</span></button><button data-lobby="missions"><i>☑</i><span>Missions</span></button><button data-lobby="pass"><i>⬡</i><span>Battle Pass</span></button></aside>
+ <aside class="lobby-side lobby-right" aria-label="Featured activities"><div class="lobby-promo"><small>LIMITED TIME</small><b>CHAMPIONSHIP</b><span>FIGHT FOR GLORY</span><button data-lobby="tournament">VIEW EVENT ›</button></div><button data-lobby="shop"><i>🛒</i><span>Shop</span></button><button data-lobby="topup"><i>💎</i><span>Top Up</span></button><button data-lobby="redeem"><i>🎁</i><span>Redeem</span></button></aside>
+ <footer class="lobby-footer">
+  <button class="lobby-chat" data-lobby="mail"><i>💬</i><span><b>WORLD</b> Join your community</span></button>
+  <div class="lobby-dock"><button data-lobby="shop"><i>🛒</i><span>Store</span></button><button data-lobby="inventory"><i>🎒</i><span>Inventory</span></button><button data-lobby="collection"><i>▣</i><span>Collection</span></button><button data-lobby="ranks"><i>🏆</i><span>Leaderboard</span></button><button data-view="friends"><i>♟</i><span>Friends</span></button><button data-lobby="more"><i>☷</i><span>More</span></button></div>
+  <div class="lobby-play"><button class="lobby-city-select" data-lobby="map"><span>SELECT CITY</span><b>ALPHA CITY</b><i>⌖</i></button><button class="lobby-play-button" data-play="${FEATURED[feat]}"><b>PLAY</b><span>START YOUR JOURNEY</span><i>»</i></button></div>
+ </footer>
+ <div class="lobby-vehicle-modal" id="lobby-vehicle-modal" hidden><div class="lobby-vehicle-card"><button class="lobby-modal-close" data-lobby="vehicle-close" aria-label="Close">×</button><small>SHOWCASE VEHICLE</small><h2>ALPHA BIKE</h2><p>Your current ride is displayed beside your character. Explore Alpha City to ride it through the world.</p><button class="lobby-modal-action" data-lobby="map">RIDE IN ALPHA CITY</button></div></div>
+ </section>`;}
+let amLobbyStage=null,amLobbyRaf=0;
+function amLobbyMount(){const canvas=document.getElementById('lobby-stage');if(!canvas)return;
+ if(amLobbyStage){cancelAnimationFrame(amLobbyRaf);try{amLobbyStage.done()}catch(e){}amLobbyStage=null}
+ try{const w=Math.max(1,canvas.clientWidth||720),h=Math.max(1,canvas.clientHeight||420),r=new THREE.WebGLRenderer({canvas,antialias:false,alpha:true,powerPreference:'low-power'});r.setPixelRatio(Math.min(devicePixelRatio||1,1.35));r.setSize(w,h,false);r.outputEncoding=THREE.sRGBEncoding;
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,w/h,.1,80);scene.add(new THREE.HemisphereLight('#dceaff','#10152b',1.25));const key=new THREE.DirectionalLight('#fff0d8',1.5);key.position.set(-3,7,6);scene.add(key);const rim=new THREE.DirectionalLight('#258cff',1.5);rim.position.set(4,4,-5);scene.add(rim);
+  const platform=new THREE.Mesh(new THREE.CylinderGeometry(3.3,3.5,.16,64),new THREE.MeshStandardMaterial({color:'#111a31',metalness:.78,roughness:.28}));platform.position.set(.1,-.14,0);scene.add(platform);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(3.25,.035,8,96),new THREE.MeshStandardMaterial({color:'#36caff',emissive:'#168cff',emissiveIntensity:1.2,metalness:.6,roughness:.25}));ring.rotation.x=Math.PI/2;ring.position.set(.1,-.045,0);scene.add(ring);
+  const figure=amFigure(typeof amMyLook==='function'?amMyLook():(amUser&&amUser.character||amDefault()));figure.scale.setScalar(.9);figure.position.set(-.72,0,0);scene.add(figure);
+  let bike=null;try{bike=amBlazeBike();const bb=new THREE.Box3().setFromObject(bike.group),sz=bb.getSize(new THREE.Vector3()),k=2.65/Math.max(sz.x,sz.z,.1);bike.group.scale.setScalar(k);bike.group.position.set(1.55,-bb.min.y*k+.02,.1);bike.group.rotation.y=2.4;scene.add(bike.group)}catch(e){console.warn('Lobby vehicle preview unavailable',e)}
+  cam.position.set(.05,2.65,10.8);cam.lookAt(.1,1.35,0);
+  let last=0,disposed=false;const resize=()=>{if(disposed)return;const nw=Math.max(1,canvas.clientWidth||w),nh=Math.max(1,canvas.clientHeight||h);r.setSize(nw,nh,false);cam.aspect=nw/nh;cam.updateProjectionMatrix()};
+  const frame=t=>{if(disposed||!canvas.isConnected)return;amLobbyRaf=requestAnimationFrame(frame);const dt=last?Math.min(.05,(t-last)/1000):0;last=t;figure.rotation.y=Math.sin(t/3200)*.13;figure.position.y=Math.sin(t/760)*.025;if(bike)bike.update(dt);r.render(scene,cam)};
+  window.addEventListener('resize',resize);amLobbyStage={done(){disposed=true;window.removeEventListener('resize',resize);amFree(figure);if(bike&&bike.mixer)bike.mixer.stopAllAction();platform.geometry.dispose();platform.material.dispose();ring.geometry.dispose();ring.material.dispose();r.dispose();r.forceContextLoss()}};
+  amLobbyRaf=requestAnimationFrame(frame);
+ }catch(e){console.warn('Lobby 3D stage unavailable',e);canvas.style.display='none';const fallback=document.querySelector('.lobby-fallback');if(fallback)fallback.style.display='block'}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lobby]');if(!b)return;const a=b.dataset.lobby;
+ if(a==='map'){view='city';render();return}
+ if(a==='select-character'||a==='select-vehicle'){const bar=document.getElementById('lobby-editbar');if(bar){bar.hidden=false;bar.classList.toggle('vehicle-selected',a==='select-vehicle');bar.classList.toggle('character-selected',a==='select-character')}return}
+ if(a==='character'){if(typeof amEdOpen==='function'&&amUser)amEdOpen();else{view='profile';render()}return}
+ if(a==='vehicle'){const m=document.getElementById('lobby-vehicle-modal');if(m)m.hidden=false;return}
+ if(a==='vehicle-close'){const m=document.getElementById('lobby-vehicle-modal');if(m)m.hidden=true;return}
+ if(a==='shop')return typeof walOpen==='function'?walOpen('shop'):null;
+ if(a==='coins'||a==='topup')return typeof walOpen==='function'?walOpen('coins'):null;
+ if(a==='vip')return typeof walOpen==='function'?walOpen('vip'):null;
+ if(a==='events'||a==='tournament')return typeof walOpen==='function'?walOpen('events'):null;
+ if(a==='daily'||a==='missions'||a==='pass'||a==='redeem')return typeof walOpen==='function'?walOpen('rewards'):null;
+ if(a==='ranks')return typeof walOpen==='function'?walOpen('ranks'):null;
+ if(a==='inventory'||a==='collection')return typeof walOpen==='function'?walOpen('items'):null;
+ if(a==='mail')return typeof socInbox==='function'?socInbox():null;
+ if(a==='settings'){view='profile';render();return}
+ if(a==='more'){view='games';render();return}
+});
 const gamesHtml=()=>{const filters=['All','AI','Same phone','Wi-Fi','Online','Solo'];if(!filters.includes(cat))cat='All';
  return`<div class="pagehead"><h1>Games</h1><p>${Object.keys(INFO).length} games. Everything except online rooms works without internet.</p></div><div class="chips">${filters.map(f=>`<button data-cat="${f}" class="${f===cat?'on':''}">${MODEICON[f]||f}</button>`).join('')}</div><div class="list">${Object.keys(INFO).filter(k=>cat==='All'||INFO[k][2].includes(cat)).map(k=>gcard(k,'row')).join('')}</div>`};
 const partyHtml=()=>`<div class="pagehead"><h1>Party</h1><p>Rooms for friends nearby or far away, and games to pass around one phone.</p></div>
