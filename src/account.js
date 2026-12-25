@@ -107,16 +107,16 @@ async function amSubmit(e){e.preventDefault();if(amBusy)return;const f=e.target,
 // ---- opening screen: the bar follows real steps, and nothing waits longer than the animation ----
 async function amBoot(){const splash=document.getElementById('splash'),bar=splash&&splash.querySelector('.sp-bar i'),word=splash&&splash.querySelector('.sp-step'),began=window.amStart||performance.now();
  const step=(done,text)=>{if(bar)bar.style.transform=`scaleX(${done})`;if(word)word.textContent=text};
- step(1/3,'Opening your account');let next=null,note='';
+ step(1/3,'Preparing your profile');let next=null,note='';
  if(amSession&&amUser){amShow(amUser);
-  const fresh=(async()=>{await amLoadProfile();step(2/3,'Getting your progress');await amSync()})();
+  const fresh=(async()=>{await amLoadProfile();step(2/3,'Syncing your progress');await amSync()})();
   // a slow or missing connection must not keep a signed-in player out
   try{await Promise.race([fresh,new Promise(r=>setTimeout(r,3500))])}catch(e){if(amDead(e)){amForget();next='login';note='Please log in again.'}}
   fresh.then(()=>{amMakePortrait();if(view==='home'||view==='profile')render()}).catch(()=>{})}
  else next=amSession?'login':'register';
  if(amSession&&!amUser){try{await amLoadProfile();next=null}catch(e){note=e.message}}
  if(next)amGate(next,note);else{amMakePortrait();render()}
- step(1,'Ready');const wait=Math.max(0,(matchMedia('(prefers-reduced-motion:reduce)').matches?300:2100)-(performance.now()-began));
+ step(1,'Ready to play');const wait=Math.max(0,(matchMedia('(prefers-reduced-motion:reduce)').matches?300:2100)-(performance.now()-began));
  await new Promise(r=>{const t=setTimeout(r,wait);if(splash)splash.onclick=()=>{clearTimeout(t);r()}});
  if(splash){splash.classList.add('gone');setTimeout(()=>splash.remove(),450)}window.amReady=true}
 amBoot();
