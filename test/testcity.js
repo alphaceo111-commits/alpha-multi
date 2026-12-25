@@ -20,6 +20,7 @@ for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:
  ok(lobby.play,name+': Play button is present');
  const hud=await p.evaluate(()=>({mapRight:!!document.querySelector('.lobby-shortcuts .lobby-map'),flag:document.querySelector('.lobby-profile')?.innerText.includes('🇪🇹'),vip:document.querySelector('.lobby-vip')?.innerText,live:document.querySelector('.lobby-promo')?.innerText,drag:getComputedStyle(document.querySelector('#lobby-stage')).touchAction}));
  ok(hud.mapRight,name+': circular map is in the top-right shortcut group');ok(hud.flag,name+': country flag is shown from the profile');ok(/GET VIP/.test(hud.vip||''),name+': inactive VIP status is not misrepresented');ok(/NO LIVE EVENT/.test(hud.live||''),name+': no fabricated tournament is shown when there is no event');ok(hud.drag==='none',name+': character stage supports touch drag inspection');
+ await p.locator('[data-lobby="settings"]').click();await p.waitForSelector('#lobby-settings [data-lobby="signout"]',{timeout:5000});ok(await p.locator('#lobby-settings [data-ntfgo="list"]').count()>0,name+': Settings opens real notification controls');await p.locator('#lobby-settings [data-lobby="settings-close"]').click();
  await p.screenshot({path:__dirname+`/../test-out/lobby-previews/lobby-${name}.png`});
  await p.locator('.lobby-play-button').click();
  await p.waitForFunction(()=>window.AMCITY&&AMCITY.on&&AMCITY.mode()==='play',null,{timeout:60000}).catch(()=>{});
