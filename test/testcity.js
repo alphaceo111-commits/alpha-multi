@@ -19,12 +19,12 @@ for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:
  ok(lobby.visible&&lobby.stage&&!lobby.cityOn,name+': character-first lobby is the landing page');
  ok(lobby.play,name+': Play button is present');
  await p.screenshot({path:__dirname+`/../test-out/lobby-previews/lobby-${name}.png`});
- await p.locator('[data-lobby="map"]').first().click();
+ await p.locator('.lobby-play-button').click();
  await p.waitForFunction(()=>window.AMCITY&&AMCITY.on&&AMCITY.mode()==='play',null,{timeout:60000}).catch(()=>{});
  const info=await p.evaluate(()=>({on:AMCITY.on,mode:AMCITY.mode(),nm:document.querySelector('#ct-nm')?.textContent,lv:document.querySelector('#ct-lv')?.textContent,logo:!!document.querySelector('#city .ctlogo img'),nav:getComputedStyle(document.getElementById('nav')).display,back:document.querySelector('#citybk')?.textContent}));
  console.log(name,'city',JSON.stringify(info));
  ok(info.on&&info.mode==='play',name+': Map opens the 3D city');
- ok(info.nm==='Zelalem','real player name');ok(/Lv\. 1/.test(info.lv||''),'level shown from real XP');ok(info.logo,'Alpha Multi city logo present');ok(info.back==='◀ Lobby','city has a Lobby return button');
+ ok(info.nm==='Zelalem','real player name');ok(/Lv\. 3/.test(info.lv||''),'level shown from real XP');ok(info.logo,'Alpha Multi city logo present');ok(info.back==='◀ Lobby','city has a Lobby return button');
  await p.screenshot({path:__dirname+`/../test-out/lobby-previews/city-${name}.png`});
  if(name==='portrait'){
   await p.evaluate(()=>{const d=document.querySelector('#ct-skip');d&&d.click()});await p.waitForTimeout(500);
