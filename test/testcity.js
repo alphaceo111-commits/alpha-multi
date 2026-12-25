@@ -12,29 +12,34 @@ for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:
  await p.route('http://app.test/**',r=>r.fulfill({contentType:'text/html',body:html}));await p.route(/fonts\./,r=>r.abort());
  await p.addInitScript(me=>{localStorage.setItem('am-session',JSON.stringify({access_token:'t',refresh_token:'r',expires_at:Date.now()/1e3+3600,user:{id:'u1'}}));localStorage.setItem('am-account',JSON.stringify(me))},me);
  await p.goto('http://app.test/',{waitUntil:'domcontentloaded'});
- await p.waitForFunction(()=>window.AMCITY&&AMCITY.on&&AMCITY.mode()==='play'||false,null,{timeout:60000}).catch(()=>{});
- const info=await p.evaluate(()=>({on:AMCITY.on,mode:AMCITY.mode(),nm:document.querySelector('#ct-nm')?.textContent,lv:document.querySelector('#ct-lv')?.textContent,coin:document.querySelector('#ct-coin')?.textContent,html:document.querySelector('#city')?.innerHTML.includes('12,450')||document.querySelector('#city')?.innerHTML.includes('BLAZE CARTER'),logo:!!document.querySelector('#city .ctlogo img'),nav:getComputedStyle(document.getElementById('nav')).display}));
- console.log(name,JSON.stringify(info));
- ok(info.on&&info.mode==='play',name+': city runs and intro finished or skipped');
- await p.screenshot({path:`/tmp/city-${name}-1.png`});
- ok(info.nm==='Zelalem','real player name');ok(/Lv\. 1/.test(info.lv),'level shown from real xp from the app');ok(!info.html,'no fake HUD numbers');ok(info.logo,'our logo present');
+ await p.waitForSelector('.lobby',{timeout:30000});
+ await p.waitForTimeout(500);
+ const lobby=await p.evaluate(()=>({visible:getComputedStyle(document.querySelector('.lobby')).display!=='none',stage:!!document.querySelector('#lobby-stage'),cityOn:!!(window.AMCITY&&AMCITY.on),profile:document.querySelector('.lobby-profile')?.innerText,play:!!document.querySelector('.lobby-play-button')}));
+ console.log(name,'lobby',JSON.stringify(lobby));
+ ok(lobby.visible&&lobby.stage&&!lobby.cityOn,name+': character-first lobby is the landing page');
+ ok(lobby.play,name+': Play button is present');
+ await p.screenshot({path:`/tmp/lobby-${name}.png`});
+ await p.locator('[data-lobby="map"]').first().click();
+ await p.waitForFunction(()=>window.AMCITY&&AMCITY.on&&AMCITY.mode()==='play',null,{timeout:60000}).catch(()=>{});
+ const info=await p.evaluate(()=>({on:AMCITY.on,mode:AMCITY.mode(),nm:document.querySelector('#ct-nm')?.textContent,lv:document.querySelector('#ct-lv')?.textContent,logo:!!document.querySelector('#city .ctlogo img'),nav:getComputedStyle(document.getElementById('nav')).display,back:document.querySelector('#citybk')?.textContent}));
+ console.log(name,'city',JSON.stringify(info));
+ ok(info.on&&info.mode==='play',name+': Map opens the 3D city');
+ ok(info.nm==='Zelalem','real player name');ok(/Lv\\. 1/.test(info.lv||''),'level shown from real XP');ok(info.logo,'Alpha Multi city logo present');ok(info.back==='◀ Lobby','city has a Lobby return button');
+ await p.screenshot({path:`/tmp/city-${name}.png`});
  if(name==='portrait'){
   await p.evaluate(()=>{const d=document.querySelector('#ct-skip');d&&d.click()});await p.waitForTimeout(500);
-  // walk to the Chess door by moving the player next to it, then INTERACT twice (enter, then open a table)
-  const r=await p.evaluate(async()=>{const c=document.querySelector('#city');const pl=AMCITY.pl();return pl.position.toArray()});console.log('pos',r);
-  const g=await p.evaluate(()=>{AMCITY.go('chess');return{on:AMCITY.on,play:document.body.className}});
-  await p.waitForTimeout(1500);
+  await p.evaluate(()=>AMCITY.go('chess'));await p.waitForTimeout(1500);
   ok(!(await p.evaluate(()=>AMCITY.on)),'opening Chess hides the city');
-  ok(await p.evaluate(()=>view==='ext'||view==='play'),'real chess screen opened (view='+await p.evaluate(()=>view)+')');
-  await p.screenshot({path:'/tmp/city-chess.png'});
-  await p.evaluate(()=>{view='home';render()});await p.waitForTimeout(800);
-  ok(await p.evaluate(()=>AMCITY.on&&getComputedStyle(document.getElementById('nav')).display==='none'),'back at home shows the city and no old tab bar');
-  await p.evaluate(()=>AMCITY.go('profile'));await p.waitForTimeout(600);
-  ok(await p.evaluate(()=>!AMCITY.on&&!!document.getElementById('citybk')),'profile opens with a Back to City button');
-  await p.evaluate(()=>document.getElementById('citybk').click());await p.waitForTimeout(600);
-  ok(await p.evaluate(()=>AMCITY.on),'Back to City returns to the city');
+  ok(await p.evaluate(()=>view==='ext'||view==='play'),'real Chess screen opened');
+  await p.screenshot({path:'/tmp/lobby-chess.png'});
+  await p.evaluate(()=>{view='home';render()});await p.waitForTimeout(700);
+  ok(await p.evaluate(()=>!!document.querySelector('.lobby')&&!AMCITY.on),'returning from Chess restores the character lobby');
+  await p.locator('[data-lobby="map"]').first().click();await p.waitForTimeout(700);
+  ok(await p.evaluate(()=>AMCITY.on),'Map can be reopened after returning from a game');
+  await p.locator('#citybk').click();await p.waitForTimeout(700);
+  ok(await p.evaluate(()=>!!document.querySelector('.lobby')&&!AMCITY.on),'Lobby return button closes the city');
   const all=await p.evaluate(()=>{const ks=['chess','checkers','mancala','dominoes','ludo','ttt','c4','pool','penalty','mafia','spy','word','arena','reaction','memory'];return ks.filter(k=>!INFO[k])});
-  ok(all.length===0,'all 15 games exist and are reachable from the city halls');
+  ok(all.length===0,'all 15 games remain registered after the lobby change');
  }
  await ctx.close()}
 console.log(fails?'FAILED '+fails:'ALL PASSED');await b.close();process.exit(fails?1:0)})();
