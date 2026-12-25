@@ -4,7 +4,7 @@ const html=fs.readFileSync(__dirname+'/../index.html','utf8');
 let fails=0;const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m);if(!c)fails++};
 for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:800,height:390}]]){
  const ctx=await b.newContext({viewport:vp,isMobile:true,hasTouch:true});const p=await ctx.newPage();
- p.on('pageerror',e=>{console.log('ERR',e.message);fails++});p.on('console',m=>{if(m.type()==='error')console.log('BROWSER ERROR',m.text())});
+ p.on('pageerror',e=>{console.log('ERR',e.stack||e.message);fails++});p.on('console',m=>{if(m.type()==='error')console.log('BROWSER ERROR',m.text())});
  const me={id:'u1',player_id:'AM7K2Q9',username:'me',display_name:'Zelalem',country_code:'ET',character:{},xp:250};
  await p.route(/supabase\.co/,r=>{const u=r.request().url();const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:h});
   const j=o=>r.fulfill({status:200,contentType:'application/json',headers:h,body:JSON.stringify(o)});
@@ -25,7 +25,7 @@ for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:
  await p.locator('.lobby-select-vehicle').click();await p.locator('#lobby-editbar [data-lobby="vehicle"]').click();await p.waitForSelector('#lobby-vehicle-modal:not([hidden])',{timeout:5000});await p.locator('[data-lobby-paint="purple"]').click();const paint=await p.evaluate(()=>({saved:amGet('am-vehicle-paint'),swatch:document.querySelector('[data-lobby-paint="purple"]').classList.contains('selected'),materials:(()=>{const a=[];amLobbyStage.bike.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material||[]))if(m&&['or','red','yel','blu'].includes(m.name))a.push(m.color.getHexString())});return a})()}));ok(paint.saved==='purple'&&paint.swatch&&paint.materials.includes('884cff'),name+': Edit Vehicle changes the 3D bike paint and saves the choice',JSON.stringify(paint));await p.locator('#lobby-vehicle-modal .lobby-modal-action').click();
  await p.screenshot({path:__dirname+`/../test-out/lobby-previews/lobby-${name}.png`});
  await p.locator('.lobby-play-button').click();
- await p.waitForFunction(()=>AMCITY&&AMCITY.on,null,{timeout:15000});await p.evaluate(()=>document.querySelector('#ct-skip')?.click());await p.waitForFunction(()=>AMCITY.mode()==='play',null,{timeout:15000}).catch(()=>{});
+ await p.waitForFunction(()=>AMCITY&&AMCITY.on&&AMCITY.mode()==='intro',null,{timeout:20000});await p.evaluate(()=>document.querySelector('#ct-skip')?.click());await p.waitForFunction(()=>AMCITY.mode()==='play',null,{timeout:5000}).catch(()=>{});
  const info=await p.evaluate(()=>({on:AMCITY.on,mode:AMCITY.mode(),nm:document.querySelector('#ct-nm')?.textContent,lv:document.querySelector('#ct-lv')?.textContent,logo:!!document.querySelector('#city .ctlogo img'),nav:getComputedStyle(document.getElementById('nav')).display,back:document.querySelector('#citybk')?.textContent}));
  console.log(name,'city',JSON.stringify(info));
  ok(info.on&&info.mode==='play',name+': Map opens the 3D city');
