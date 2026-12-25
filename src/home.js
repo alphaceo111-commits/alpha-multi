@@ -37,7 +37,7 @@ function homeHtml(level){const country=lobbyCountry(),gain=xp()%100;
  <div class="lobby-world">
   <div class="lobby-city-lights" aria-hidden="true"></div><div class="lobby-cityline" aria-hidden="true"></div>
   <canvas id="lobby-stage" aria-label="Your 3D character and selected vehicle on the Alpha Multi showcase stage"></canvas>
-  <img class="lobby-fallback" src="${amPortrait||''}" alt="" aria-hidden="true">
+  <img class="lobby-fallback" ${amPortrait?`src="${amPortrait}"`:''} alt="" aria-hidden="true">
   <button class="lobby-select-character" data-lobby="select-character" aria-label="Select your character"></button>
   <button class="lobby-select-vehicle" data-lobby="select-vehicle" aria-label="Select your vehicle"></button>
   <div class="lobby-nameplate"><span class="lobby-wolf">✦</span><span><b>${safe(playerName)}</b><small>PLAYER LEVEL ${level}</small></span></div>
