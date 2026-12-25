@@ -262,3 +262,8 @@ body.lobby-home #nav,body.lobby-home #coinpill{display:none!important}
 #splash:before{content:"";position:absolute;inset:42% 0 0;background:linear-gradient(180deg,transparent,#050713dd),repeating-linear-gradient(90deg,transparent 0 5%,#24457844 5.2% 5.8%,transparent 6% 10%);clip-path:polygon(0 42%,6% 42%,6% 20%,11% 20%,11% 55%,17% 55%,17% 12%,23% 12%,23% 50%,29% 50%,29% 28%,35% 28%,35% 58%,42% 58%,42% 8%,48% 8%,48% 52%,55% 52%,55% 18%,61% 18%,61% 55%,68% 55%,68% 0,74% 0,74% 52%,81% 52%,81% 25%,87% 25%,87% 58%,94% 58%,94% 18%,100% 18%,100% 100%,0 100%);opacity:.55;pointer-events:none}
 #splash>*{position:relative;z-index:1}
 #citybk{position:fixed;z-index:1000;top:max(8px,env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));min-height:38px;padding:6px 14px;border:1px solid #65c9ff;border-radius:10px;background:#07152be8;color:#fff;font:800 12px var(--body);box-shadow:0 4px 18px #0008}
+
+.lobby-vehicle-swatches{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:18px 0 12px}
+.lobby-vehicle-swatches button{width:42px;height:42px;min-width:42px;min-height:42px;padding:0;border-radius:50%;border:3px solid #dce8ff88;background:var(--paint);box-shadow:0 3px 12px #0008,inset 0 1px #ffffff66}
+.lobby-vehicle-swatches button.selected{outline:2px solid #fff;outline-offset:4px;box-shadow:0 0 18px var(--paint)}
+.lobby-vehicle-note{font-size:11px;color:#aebdd7;margin:8px 0 14px}
