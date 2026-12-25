@@ -7,7 +7,7 @@ function amGlb(b64){const u=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)),d=new 
 function amGlbRead(j,i){if(j.cache[i])return j.cache[i];const a=j.accessors[i],v=j.bufferViews[a.bufferView],n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],T={5126:Float32Array,5123:Uint16Array,5125:Uint32Array}[a.componentType],start=(v.byteOffset||0)+(a.byteOffset||0);
  return j.cache[i]=new T(j.bin.slice(start,start+a.count*n*T.BYTES_PER_ELEMENT))}
 // how a glTF colour (linear) looks on screen: the app's plain renderers show values as they are, so convert to sRGB
-function amGlbMat(m){const p=m.pbrMetallicRoughness||{},f=p.baseColorFactor||[1,1,1,1],c=new THREE.Color(f[0],f[1],f[2]);c.convertLinearToSRGB();const o=new THREE.MeshStandardMaterial({color:c,metalness:p.metallicFactor==null?0:p.metallicFactor,roughness:p.roughnessFactor==null?1:p.roughnessFactor});
+function amGlbMat(m){const p=m.pbrMetallicRoughness||{},f=p.baseColorFactor||[1,1,1,1],c=new THREE.Color(f[0],f[1],f[2]);c.convertLinearToSRGB();const o=new THREE.MeshStandardMaterial({color:c,metalness:p.metallicFactor==null?0:p.metallicFactor,roughness:p.roughnessFactor==null?1:p.roughnessFactor});o.name=m.name||'';
  if(m.emissiveFactor){o.emissive=new THREE.Color(m.emissiveFactor[0],m.emissiveFactor[1],m.emissiveFactor[2]).convertLinearToSRGB()}return o}
 function amGlbBuild(b64){const j=amGlb(b64),mats=j.materials.map(amGlbMat),geos={},nodes=[];
  j.nodes.forEach((n,i)=>{const o=n.mesh!=null?new THREE.Group():new THREE.Object3D();o.name=n.name||('n'+i);if(n.translation)o.position.fromArray(n.translation);if(n.rotation)o.quaternion.fromArray(n.rotation);if(n.scale)o.scale.fromArray(n.scale);
