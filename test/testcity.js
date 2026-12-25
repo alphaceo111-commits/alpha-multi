@@ -5,7 +5,7 @@ let fails=0;const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m);if(!c)fails++};
 for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:800,height:390}]]){
  const ctx=await b.newContext({viewport:vp,isMobile:true,hasTouch:true});const p=await ctx.newPage();
  p.on('pageerror',e=>{console.log('ERR',e.message);fails++});
- const me={id:'u1',player_id:'AM7K2Q9',username:'me',display_name:'Zelalem',character:{},xp:250};
+ const me={id:'u1',player_id:'AM7K2Q9',username:'me',display_name:'Zelalem',country_code:'ET',character:{},xp:250};
  await p.route(/supabase\.co/,r=>{const u=r.request().url();const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:h});
   const j=o=>r.fulfill({status:200,contentType:'application/json',headers:h,body:JSON.stringify(o)});
   if(u.includes('my_wallet'))return j({balance:4321,earned:0,purchased:0});if(u.includes('vip_status'))return j({active:false});if(u.includes('daily_status'))return j({can_claim:false});if(u.includes('unread')||u.includes('counts'))return j({alerts:2,messages:5,requests:1});return j({})});
@@ -18,6 +18,8 @@ for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:
  console.log(name,'lobby',JSON.stringify(lobby));
  ok(lobby.visible&&lobby.stage&&!lobby.cityOn,name+': character-first lobby is the landing page');
  ok(lobby.play,name+': Play button is present');
+ const hud=await p.evaluate(()=>({mapRight:!!document.querySelector('.lobby-shortcuts .lobby-map'),flag:document.querySelector('.lobby-profile')?.innerText.includes('🇪🇹'),vip:document.querySelector('.lobby-vip')?.innerText,live:document.querySelector('.lobby-promo')?.innerText,drag:getComputedStyle(document.querySelector('#lobby-stage')).touchAction}));
+ ok(hud.mapRight,name+': circular map is in the top-right shortcut group');ok(hud.flag,name+': country flag is shown from the profile');ok(/GET VIP/.test(hud.vip||''),name+': inactive VIP status is not misrepresented');ok(/NO LIVE EVENT/.test(hud.live||''),name+': no fabricated tournament is shown when there is no event');ok(hud.drag==='none',name+': character stage supports touch drag inspection');
  await p.screenshot({path:__dirname+`/../test-out/lobby-previews/lobby-${name}.png`});
  await p.locator('.lobby-play-button').click();
  await p.waitForFunction(()=>window.AMCITY&&AMCITY.on&&AMCITY.mode()==='play',null,{timeout:60000}).catch(()=>{});
