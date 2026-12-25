@@ -28,7 +28,7 @@ const amDead=e=>e.status===401||e.status===403||(e.status===400&&/refresh_token|
 
 // ---- profile and saved progress ----
 function amShow(p){amUser=p;amPut('am-account',p);playerName=p.display_name;amRaw('am-name',p.display_name);amRaw('am-hue',String(amHue(p.character)));playerHue=amHue(p.character)}
-async function amLoadProfile(){const rows=await amAuthed('/rest/v1/profiles?select=*&id=eq.'+amSession.id);if(!rows.length)throw new AmError('This account no longer exists',401,'gone');amShow(rows[0]);return rows[0]}
+async function amLoadProfile(){const rows=await amAuthed('/rest/v1/profiles?select=*&id=eq.'+amSession.id);if(!Array.isArray(rows))throw new AmError('The profile service returned an invalid response. Your saved profile is still available.',503,'profile_response');if(!rows.length)throw new AmError('This account no longer exists',401,'gone');amShow(rows[0]);return rows[0]}
 const amSnapshot=()=>{const keys={};for(const k of AM_SAVES){const v=amRaw(k);if(v!==null)keys[k]=v}return keys};
 function amApply(keys){for(const k of AM_SAVES)amRaw(k,k in keys?keys[k]:null);const s=amGet('am')||{};stats=s.stats||{ttt:{w:0,l:0,d:0},c4:{w:0,l:0,d:0}};last=s.last||null;bonus=+(amRaw('am-xp')||0)}
 async function amPush(){if(!amSession||!amUser)return;const keys=amSnapshot(),print=JSON.stringify(keys),mark=amGet('am-sync')||{};if(mark.print===print&&mark.id===amSession.id)return;
