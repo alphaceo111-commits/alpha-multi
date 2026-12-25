@@ -325,3 +325,8 @@ body.lobby-home #nav,body.lobby-home #coinpill{display:none!important}
 /* Let taps pass through unused currency-row space to adjacent map shortcuts. */
 .lobby-economy{pointer-events:none}
 .lobby-economy>*{pointer-events:auto}
+
+/* Character/vehicle hit targets must remain visually transparent over the 3D stage. */
+.lobby .lobby-select-character,.lobby .lobby-select-vehicle{background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;appearance:none!important}
+.lobby .lobby-select-character:focus,.lobby .lobby-select-vehicle:focus,.lobby .lobby-select-character:focus-visible,.lobby .lobby-select-vehicle:focus-visible{background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important}
+@media(max-height:480px) and (orientation:landscape){.lobby-footer .lobby-chat{display:none!important}}
