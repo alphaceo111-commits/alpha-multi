@@ -2238,12 +2238,14 @@ function show(){mount();if(ride)bsStart();root.classList.add('on');document.body
 function hide(){active=false;bsStop();if(root)root.classList.remove('on');document.body.classList.remove('incity')}
 return{inn:()=>IN,tour:g=>tournamentMenu(g),tourShow:()=>tourShow(),snd:()=>({ctx:!!BS.ctx,bufs:Object.keys(BS.buf),on:BS.on,src:!!BS.src}),ride:()=>ride,bike:()=>bikeG&&bikeG.position.toArray(),setRide:()=>{if(BIKE){pl.position.set(bikeG.position.x+1,0,bikeG.position.z+1);rideOn()}},enter:k=>{const b=B.find(x=>x.k===k);if(b){mode='inside';enterInterior(b,{x:0,z:30})}},sc:()=>scene,dbg:()=>({cam:cam.position.toArray(),pl:pl.position.toArray(),mode,kids:scene.children.length,w:ren.domElement.width,h:ren.domElement.height,ready}),show,hide,refresh,get on(){return active},get failed(){return failed},mode:()=>mode,pl:()=>pl,go:amCityGo};
 })();
-let amClassic=(()=>{try{return localStorage.getItem('am-classic')==='1'}catch(e){return false}})();
-(function(){const base=render;let hold=null;
- render=function(){if(view==='games'&&!amClassic&&amSession&&amUser&&typeof THREE!=='undefined'&&!AMCITY.failed)view='home';const want=view==='home'&&!amClassic&&amSession&&amUser&&!document.getElementById('gate')&&typeof THREE!=='undefined'&&!(AMCITY.failed);
-  if(want){base();AMCITY.show();const a=document.getElementById('app');if(a)a.style.visibility='hidden'}
+(function(){const base=render;
+ render=function(){
+  const canCity=!!(amSession&&amUser&&!document.getElementById('gate')&&typeof THREE!=='undefined'&&!AMCITY.failed);
+  if(view==='city'&&!canCity)view='home';
+  const want=view==='city'&&canCity;
+  if(want){AMCITY.show();const a=document.getElementById('app');if(a)a.style.visibility='hidden'}
   else{AMCITY.hide();const a=document.getElementById('app');if(a)a.style.visibility='';base()}
-  let bk=document.getElementById('citybk');const need=view!=='home'&&view!=='play'&&view!=='ext'&&amSession&&amUser&&!amClassic&&!AMCITY.failed&&!document.getElementById('gate');
-  if(need&&!bk){bk=document.createElement('button');bk.id='citybk';bk.textContent='◀ City';bk.onclick=()=>{view='home';render()};document.body.append(bk)}else if(!need&&bk)bk.remove()};
+  let bk=document.getElementById('citybk');const need=view!=='home'&&view!=='play'&&view!=='ext'&&amSession&&amUser&&!AMCITY.failed&&!document.getElementById('gate');
+  if(need&&!bk){bk=document.createElement('button');bk.id='citybk';bk.textContent='◀ Lobby';bk.onclick=()=>{view='home';render()};document.body.append(bk)}else if(need&&bk){bk.textContent='◀ Lobby'}else if(!need&&bk)bk.remove()};
  setInterval(()=>{if(AMCITY.on)AMCITY.refresh()},4000);
 })();
