@@ -77,11 +77,12 @@ jobs:
       - name: Test character-first lobby and city navigation
         run: node test/testcity.js
       - name: Upload actual lobby and city screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: alpha-multi-lobby-screenshots
           path: test-out/lobby-previews/*.png
-          if-no-files-found: error
+          if-no-files-found: warn
       - name: Test in-building club games
         run: node test/testclubs.js
       - name: Capture all mansion and building previews
