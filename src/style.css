@@ -274,3 +274,17 @@ body.lobby-home #nav,body.lobby-home #coinpill{display:none!important}
 .lobby-footer>*{pointer-events:auto}
 .lobby-editbar{bottom:108px}
 @media(max-height:480px){.lobby-editbar{bottom:68px}}
+
+@media(max-width:760px){
+ .lobby-header{grid-template-columns:minmax(0,1fr);gap:5px;min-height:0}
+ .lobby-player{grid-column:1;grid-row:1;min-width:0}
+ .lobby-profile{width:100%;max-width:none}
+ .lobby-economy{grid-column:1;grid-row:2;justify-content:flex-start;gap:6px}
+ .lobby-shortcuts{grid-column:1;grid-row:3;justify-content:flex-start;gap:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100%;padding:2px 0}
+ .lobby-shortcuts::-webkit-scrollbar{display:none}
+ .lobby-shortcuts button{min-width:38px;min-height:38px;padding:2px 5px;font-size:18px;flex:0 0 auto}
+ .lobby-shortcuts small{display:none}
+ .lobby-map{min-width:40px;min-height:40px;width:40px;height:40px}
+ .lobby-map i{font-size:18px;line-height:20px}
+ .lobby-world{height:48vh;min-height:300px}
+}
