@@ -76,6 +76,12 @@ jobs:
         run: node test/testaccount.js && node test/testotp.js
       - name: Test in-building club games
         run: node test/testclubs.js && node test/testcity.js
+      - name: Upload actual lobby and city screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha-multi-lobby-screenshots
+          path: test-out/lobby-previews/*.png
+          if-no-files-found: error
       - name: Capture all mansion and building previews
         run: node test/testmansion-previews.js
       - name: Upload mansion preview PNGs
