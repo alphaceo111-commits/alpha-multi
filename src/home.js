@@ -52,7 +52,7 @@ function homeHtml(level){const country=lobbyCountry(),gain=xp()%100;
  </footer>
  <div class="lobby-vehicle-modal" id="lobby-vehicle-modal" hidden><div class="lobby-vehicle-card"><button class="lobby-modal-close" data-lobby="vehicle-close" aria-label="Close">×</button><small>SHOWCASE VEHICLE</small><h2>ALPHA BIKE</h2><p>Your current ride is displayed beside your character. Explore Alpha City to ride it through the world.</p><button class="lobby-modal-action" data-lobby="map">RIDE IN ALPHA CITY</button></div></div>
  </section>`;}
-let amLobbyStage=null,amLobbyRaf=0;
+let amLobbyStage=null,amLobbyRaf=0,amLobbyWalletStarted=false;
 function amLobbyMount(){const canvas=document.getElementById('lobby-stage');if(!canvas)return;
  if(amLobbyStage){cancelAnimationFrame(amLobbyRaf);try{amLobbyStage.done()}catch(e){}amLobbyStage=null}
  try{const w=Math.max(1,canvas.clientWidth||720),h=Math.max(1,canvas.clientHeight||420),r=new THREE.WebGLRenderer({canvas,antialias:false,alpha:true,powerPreference:'low-power'});r.setPixelRatio(Math.min(devicePixelRatio||1,1.35));r.setSize(w,h,false);r.outputEncoding=THREE.sRGBEncoding;
@@ -104,7 +104,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.joincode){const game=(document.querySelector('#code-game .on')||{}).dataset?.codegame,code=document.getElementById('room-code').value.toUpperCase().replace(/[^A-Z0-9]/g,''),note=document.getElementById('code-note');
   if(code.length!==6){note.textContent='A room code has 6 characters.';return}note.textContent='';if(typeof socJoin==='function')socJoin({game,code})}});
 // tab bar with icons
-const navBase=render;render=function(){navBase();const nav=document.getElementById('nav');if(nav)nav.innerHTML=TABS.map(([v,t])=>`<button data-view="${v}" class="${v===view?'on':''}" ${v===view?'aria-current="page"':''}>${icon(v)}<span>${t}</span></button>`).join('');if(typeof socBadge==='function')socBadge();document.body.classList.toggle('lobby-home',view==='home');if(view==='home'&&typeof socHome==='function')socHome();if(view==='home')amLobbyMount()};
+const navBase=render;render=function(){navBase();const nav=document.getElementById('nav');if(nav)nav.innerHTML=TABS.map(([v,t])=>`<button data-view="${v}" class="${v===view?'on':''}" ${v===view?'aria-current="page"':''}>${icon(v)}<span>${t}</span></button>`).join('');if(typeof socBadge==='function')socBadge();document.body.classList.toggle('lobby-home',view==='home');if(view==='home'&&typeof socHome==='function')socHome();if(view==='home'){amLobbyMount();if(amSession&&typeof walLoad==='function'&&!(typeof WAL!=='undefined'&&WAL.w)&&!amLobbyWalletStarted){amLobbyWalletStarted=true;walLoad().then(()=>{if(view==='home')render()})}}};
 
 // the first screen is drawn once every part above has loaded
 view='home';render();
