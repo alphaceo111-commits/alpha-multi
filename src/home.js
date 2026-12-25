@@ -85,7 +85,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lobby]');i
  if(a==='map'){view='city';render();return}
  if(a==='select-character'||a==='select-vehicle'){const bar=document.getElementById('lobby-editbar');if(bar){bar.hidden=false;bar.classList.toggle('vehicle-selected',a==='select-vehicle');bar.classList.toggle('character-selected',a==='select-character')}return}
  if(a==='character'){if(typeof amEdOpen==='function'&&amUser)amEdOpen();else{view='profile';render()}return}
- if(a==='vehicle'){const m=document.getElementById('lobby-vehicle-modal');if(m)m.hidden=false;return}
+ if(a==='vehicle'){const m=document.getElementById('lobby-vehicle-modal');if(m)m.hidden=false;document.querySelectorAll('[data-lobby-paint]').forEach(x=>x.classList.toggle('selected',x.dataset.lobbyPaint===lobbyVehiclePaint()));return}
  if(a==='vehicle-close'){const m=document.getElementById('lobby-vehicle-modal');if(m)m.hidden=true;return}
  if(a==='shop')return typeof walOpen==='function'?walOpen('shop'):null;
  if(a==='coins'||a==='topup')return typeof walOpen==='function'?walOpen('coins'):null;
