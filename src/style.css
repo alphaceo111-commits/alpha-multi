@@ -268,3 +268,9 @@ body.lobby-home #nav,body.lobby-home #coinpill{display:none!important}
 .lobby-vehicle-swatches button{width:42px;height:42px;min-width:42px;min-height:42px;padding:0;border-radius:50%;border:3px solid #dce8ff88;background:var(--paint);box-shadow:0 3px 12px #0008,inset 0 1px #ffffff66}
 .lobby-vehicle-swatches button.selected{outline:2px solid #fff;outline-offset:4px;box-shadow:0 0 18px var(--paint)}
 .lobby-vehicle-note{font-size:11px;color:#aebdd7;margin:8px 0 14px}
+
+/* Keep the footer's empty space transparent to taps on contextual character/vehicle actions. */
+.lobby-footer{pointer-events:none}
+.lobby-footer>*{pointer-events:auto}
+.lobby-editbar{bottom:108px}
+@media(max-height:480px){.lobby-editbar{bottom:68px}}
