@@ -1,4 +1,4 @@
-const {chromium}=require('playwright');const fs=require('fs');
+const {chromium}=require('playwright');const fs=require('fs');fs.mkdirSync(__dirname+'/../test-out/lobby-previews',{recursive:true});
 const html=fs.readFileSync(__dirname+'/../index.html','utf8');
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});
 let fails=0;const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m);if(!c)fails++};
@@ -18,20 +18,20 @@ for(const [name,vp] of [['portrait',{width:390,height:800}],['landscape',{width:
  console.log(name,'lobby',JSON.stringify(lobby));
  ok(lobby.visible&&lobby.stage&&!lobby.cityOn,name+': character-first lobby is the landing page');
  ok(lobby.play,name+': Play button is present');
- await p.screenshot({path:`/tmp/lobby-${name}.png`});
+ await p.screenshot({path:__dirname+`/../test-out/lobby-previews/lobby-${name}.png`});
  await p.locator('[data-lobby="map"]').first().click();
  await p.waitForFunction(()=>window.AMCITY&&AMCITY.on&&AMCITY.mode()==='play',null,{timeout:60000}).catch(()=>{});
  const info=await p.evaluate(()=>({on:AMCITY.on,mode:AMCITY.mode(),nm:document.querySelector('#ct-nm')?.textContent,lv:document.querySelector('#ct-lv')?.textContent,logo:!!document.querySelector('#city .ctlogo img'),nav:getComputedStyle(document.getElementById('nav')).display,back:document.querySelector('#citybk')?.textContent}));
  console.log(name,'city',JSON.stringify(info));
  ok(info.on&&info.mode==='play',name+': Map opens the 3D city');
  ok(info.nm==='Zelalem','real player name');ok(/Lv\. 1/.test(info.lv||''),'level shown from real XP');ok(info.logo,'Alpha Multi city logo present');ok(info.back==='◀ Lobby','city has a Lobby return button');
- await p.screenshot({path:`/tmp/city-${name}.png`});
+ await p.screenshot({path:__dirname+`/../test-out/lobby-previews/city-${name}.png`});
  if(name==='portrait'){
   await p.evaluate(()=>{const d=document.querySelector('#ct-skip');d&&d.click()});await p.waitForTimeout(500);
   await p.evaluate(()=>AMCITY.go('chess'));await p.waitForTimeout(1500);
   ok(!(await p.evaluate(()=>AMCITY.on)),'opening Chess hides the city');
   ok(await p.evaluate(()=>view==='ext'||view==='play'),'real Chess screen opened');
-  await p.screenshot({path:'/tmp/lobby-chess.png'});
+  await p.screenshot({path:__dirname+'/../test-out/lobby-previews/lobby-chess.png'});
   await p.evaluate(()=>{view='home';render()});await p.waitForTimeout(700);
   ok(await p.evaluate(()=>!!document.querySelector('.lobby')&&!AMCITY.on),'returning from Chess restores the character lobby');
   await p.locator('[data-lobby="map"]').first().click();await p.waitForTimeout(700);
