@@ -330,3 +330,12 @@ body.lobby-home #nav,body.lobby-home #coinpill{display:none!important}
 .lobby .lobby-select-character,.lobby .lobby-select-vehicle{background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;appearance:none!important}
 .lobby .lobby-select-character:focus,.lobby .lobby-select-vehicle:focus,.lobby .lobby-select-character:focus-visible,.lobby .lobby-select-vehicle:focus-visible{background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important}
 @media(max-height:480px) and (orientation:landscape){.lobby-footer .lobby-chat{display:none!important}}
+
+@media(max-height:480px) and (orientation:landscape){
+ .lobby-header{grid-template-columns:minmax(150px,1fr) auto;grid-template-rows:50px 38px;min-height:92px}
+ .lobby-player{grid-column:1;grid-row:1}
+ .lobby-economy{grid-column:2;grid-row:1;justify-content:flex-end}
+ .lobby-shortcuts{grid-column:1/-1;grid-row:2;justify-content:flex-end;max-width:100%;gap:5px}
+ .lobby-world{height:calc(100vh - 200px);min-height:160px;max-height:205px}
+ .lobby-side{top:102px}
+}
