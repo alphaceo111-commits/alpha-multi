@@ -1,0 +1,15 @@
+device | sdk_gphone64_x86_64 | 14
+info | Android Settings cold start on this emulator 1298 ms
+PASS | cold start | 2647, 1658, 1783 ms
+PASS | page ready after launch | 1726 ms (file read 490, scripts run 1726, first paint 1827)
+info | web view Chrome/113.0.5672.136, screen 802x345 at 2.75, bridge object
+PASS | Wi-Fi bridge is present
+info | home screen 17 fps, slow frames 83 ms, worst 100 ms
+info | blank screen 59 fps
+PASS | a signed-out app shows the sign-up screen and no guest play
+PASS | real sign-up requires email verification before creating a session | {"codeField":true,"session":false,"note":""}
+info | signed-in device gameplay is skipped because this test project requires email confirmation; all 15 in-building engines are verified by test/testclubs.js
+PASS | no script errors
+PASS | no app crash in the device log
+info | memory in use 67 MB
+info | first paint on reload 449 ms
