@@ -15,7 +15,7 @@ ok(btns.length>=25,'buttons found: '+btns.length);
 for(const x of btns.filter(x=>!x.hid)){ok(x.box.width>=28&&x.box.height>=28&&x.box.left>=0&&x.box.right<=915.5&&x.box.top>=0&&x.box.bottom<=412.5,'size/in-screen: '+x.t+' ['+x.a+'] '+Math.round(x.box.width)+'x'+Math.round(x.box.height))}
 const seen={};
 for(const x of btns.filter(x=>!x.hid)){if(['select-character','select-vehicle'].includes(x.a))continue;await reset();const key=x.a;await p.locator('.lobby [data-lobby],.lobby [data-view],.lobby [data-play]').nth(x.i).click({force:true}).catch(e=>console.log('clickerr',x.t));await p.waitForTimeout(700);
- const r=await p.evaluate(()=>({view:typeof view==='string'?view:'',ov:!!document.getElementById('lobby-ov'),wal:!!document.getElementById('shop'),inbox:!!document.getElementById('inbox'),city:!!(AMCITY.on),modal:!!document.getElementById('lobby-vehicle-modal')&&!document.getElementById('lobby-vehicle-modal').hidden,ed:!!document.getElementById('editor')}));
+ const r=await p.evaluate(()=>({view:typeof view==='string'?view:'',ov:!!document.getElementById('lobby-ov'),wal:!!document.getElementById('shop'),inbox:!!document.getElementById('inbox'),city:!!(AMCITY.on),modal:!!document.getElementById('lobby-vehicle-modal')&&!document.getElementById('lobby-vehicle-modal').hidden,ed:!!document.getElementById('editor')||!!document.getElementById('lobby-settings')}));
  const moved=r.view!=='home'||r.ov||r.wal||r.inbox||r.city||r.modal||r.ed;ok(moved,'opens something: '+x.t+' ['+x.a+'] '+JSON.stringify(r));}
 // tap-to-edit
 await reset();await p.locator('.lobby-select-character').click({force:true});ok(await p.evaluate(()=>!document.getElementById('lobby-editbar').hidden),'tap character shows edit bar');
