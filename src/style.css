@@ -336,6 +336,7 @@ body.lobby-home #app::after{display:none!important}
 .lobby-left,.lobby-right{top:calc(var(--u)*23)}
 .lobby-side>button span{font-size:calc(var(--u)*2.4)}
 }
+@media(orientation:portrait){.lobby-nameplate{bottom:calc(var(--u)*38)}.lobby-editbar{bottom:calc(var(--u)*48)}}
 /* Cinematic loading tagline and consistent return-to-lobby control */
 .sp-tagline{font:800 11px/1.4 var(--body);letter-spacing:.2em;text-align:center;color:#d7e9ff;text-shadow:0 0 14px #38aaff99;padding:0 16px}
 #splash{background:radial-gradient(ellipse at 50% 82%,#234a83 0%,#101a3b 34%,#050713 76%);overflow:hidden}
