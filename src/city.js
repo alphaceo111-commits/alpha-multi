@@ -2236,7 +2236,16 @@ async function start(){if(started)return;started=true;try{await loadLogo();await
 function show(){mount();if(ride)bsStart();root.classList.add('on');document.body.classList.add('incity');active=true;refresh();if(typeof walLoad==='function'&&!(WAL&&WAL.w))walLoad().then(refresh).catch(()=>{});if(typeof socCountsLoad==='function')socCountsLoad().then(refresh).catch(()=>{});
  setTimeout(tourShow,700);if(!started){$('load').classList.add('on');start()}if(!looping){looping=true;last=0;requestAnimationFrame(loop)}if(ren)onResize()}
 function hide(){active=false;bsStop();if(root)root.classList.remove('on');document.body.classList.remove('incity')}
-return{inn:()=>IN,tour:g=>tournamentMenu(g),tourShow:()=>tourShow(),snd:()=>({ctx:!!BS.ctx,bufs:Object.keys(BS.buf),on:BS.on,src:!!BS.src}),ride:()=>ride,bike:()=>bikeG&&bikeG.position.toArray(),setRide:()=>{if(BIKE){pl.position.set(bikeG.position.x+1,0,bikeG.position.z+1);rideOn()}},enter:k=>{const b=B.find(x=>x.k===k);if(b){mode='inside';enterInterior(b,{x:0,z:30})}},sc:()=>scene,dbg:()=>({cam:cam.position.toArray(),pl:pl.position.toArray(),mode,kids:scene.children.length,w:ren.domElement.width,h:ren.domElement.height,ready}),show,hide,refresh,get on(){return active},get failed(){return failed},mode:()=>mode,pl:()=>pl,go:amCityGo};
+const BLD=[
+  {n:"CHESS CLUB",c:"#00e5ff",p:[-1,-1],k:"chess",d:"Tables, rooms and friendly matches."},
+  {n:"LUDO CENTER",c:"#ffd400",p:[0,-1],k:"ludo",d:"Colorful boards and multiplayer rooms."},
+  {n:"POOL HALL",c:"#2cff8a",p:[1,-1],k:"pool",d:"Billiards tables and matchmaking."},
+  {n:"MAFIA MANSION",c:"#ff2d55",p:[-1,0],k:"mafia",d:"Join a Mafia session."},
+  {n:"JACKPOT ARENA",c:"#ff8a00",p:[1,0],k:"arena",d:"Fight in front of the crowd."},
+  {n:"SOCIAL CLUB",c:"#c06bff",p:[-1,1],k:"social",d:"Meet friends, chat and hang out."},
+  {n:"ALPHA MALL",c:"#4da3ff",p:[0,1],k:"mall",d:"Characters, clothing and marketplace."},
+  {n:"EVENT CENTER",c:"#ff4fd8",p:[1,1],k:"event",d:"Tournaments and sponsored events."}];
+return{inn:()=>IN,tour:g=>tournamentMenu(g),tourShow:()=>tourShow(),snd:()=>({ctx:!!BS.ctx,bufs:Object.keys(BS.buf),on:BS.on,src:!!BS.src}),ride:()=>ride,bike:()=>bikeG&&bikeG.position.toArray(),setRide:()=>{if(BIKE){pl.position.set(bikeG.position.x+1,0,bikeG.position.z+1);rideOn()}},enter:k=>{const b=B.find(x=>x.k===k);if(b){mode='inside';enterInterior(b,{x:0,z:30})}},sc:()=>scene,dbg:()=>({cam:cam.position.toArray(),pl:pl.position.toArray(),mode,kids:scene.children.length,w:ren.domElement.width,h:ren.domElement.height,ready}),show,hide,refresh,get on(){return active},get failed(){return failed},mode:()=>mode,pl:()=>pl,go:amCityGo,layout:()=>BLD.map(b=>({k:b.k,n:b.n,c:b.c,d:b.d,x:b.p[0]*50,z:b.p[1]*50})),me:()=>({pl:pl.position.toArray(),bike:bikeG?bikeG.position.toArray():null}),warp:k=>{const b=BLD.find(x=>x.k===k);if(!b)return;const x=b.p[0]*50,z=b.p[1]*50,L=Math.hypot(x,z)||1,qx=x-x/L*26,qz=z-z/L*26;let n=0;const t=setInterval(()=>{if(mode==='play'&&!ride){pl.position.set(qx,0,qz);face=Math.atan2(-x,-z)+Math.PI;camYaw=face;clearInterval(t);return}if(++n>80)clearInterval(t)},250)}};
 })();
 (function(){const base=render;
  render=function(){

@@ -107,16 +107,21 @@ async function amSubmit(e){e.preventDefault();if(amBusy)return;const f=e.target,
 // ---- opening screen: the bar follows real steps, and nothing waits longer than the animation ----
 async function amBoot(){const splash=document.getElementById('splash'),bar=splash&&splash.querySelector('.sp-bar i'),word=splash&&splash.querySelector('.sp-step'),began=window.amStart||performance.now();
  const step=(done,text)=>{if(bar)bar.style.transform=`scaleX(${done})`;if(word)word.textContent=text};
- step(1/3,'Preparing your profile');let next=null,note='';
+ const tag=splash&&splash.querySelector('.sp-tagline'),PH=['ENTER THE ALPHA WORLD','YOUR CITY. YOUR GAMES. YOUR LEGACY.','CONNECT. COMPETE. DOMINATE.','A NEW WORLD IS WAITING','BUILD YOUR LEGEND'];let pi=0;
+ if(splash){const pr=document.createElement('div');pr.className='sp-parts';pr.setAttribute('aria-hidden','true');for(let i=0;i<16;i++){const d=document.createElement('i');d.style.cssText=`left:${(i*37+11)%100}%;--d:${5+(i*7)%6}s;--w:${(i*13)%7-3}vw;animation-delay:-${(i*5)%9}s;width:${2+i%3}px;height:${2+i%3}px`;pr.append(d)}splash.prepend(pr)}
+ if(tag){tag.textContent=PH[0];window.amPhT=setInterval(()=>{if(!document.getElementById('splash')){clearInterval(window.amPhT);return}tag.classList.add('sw');setTimeout(()=>{pi=(pi+1)%PH.length;tag.textContent=PH[pi];tag.classList.remove('sw')},220)},1700)}
+ const off=typeof navigator!=='undefined'&&navigator.onLine===false;
+ step(1/4,off?'Offline: using your saved data':'Preparing your profile');let next=null,note='';
  if(amSession&&amUser){amShow(amUser);
-  const fresh=(async()=>{await amLoadProfile();step(2/3,'Syncing your progress');await amSync()})();
+  const fresh=(async()=>{await amLoadProfile();step(2/4,'Syncing your progress');await amSync()})();
   // a slow or missing connection must not keep a signed-in player out
   try{await Promise.race([fresh,new Promise(r=>setTimeout(r,3500))])}catch(e){if(amDead(e)){amForget();next='login';note='Please log in again.'}}
   fresh.then(()=>{amMakePortrait();if(view==='home'||view==='profile')render()}).catch(()=>{})}
  else next=amSession?'login':'register';
  if(amSession&&!amUser){try{await amLoadProfile();next=null}catch(e){note=e.message}}
+ if(!next){step(3/4,'Loading your character');await new Promise(r=>setTimeout(r,30));try{if(typeof amBlaze==='function'&&typeof THREE!=='undefined'){amBlaze({}).dispose();amBlazeBike()}}catch(e){}}
  if(next)amGate(next,note);else{amMakePortrait();render()}
- step(1,'Ready to play');const wait=Math.max(0,(matchMedia('(prefers-reduced-motion:reduce)').matches?300:2100)-(performance.now()-began));
+ step(1,'Ready to play');const wait=Math.max(0,(matchMedia('(prefers-reduced-motion:reduce)').matches?300:1500)-(performance.now()-began));
  await new Promise(r=>{const t=setTimeout(r,wait);if(splash)splash.onclick=()=>{clearTimeout(t);r()}});
  if(splash){splash.classList.add('gone');setTimeout(()=>splash.remove(),450)}window.amReady=true}
 amBoot();
