@@ -10,8 +10,8 @@ permissions:
 
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: false
-  # Keep in-flight verification alive when a follow-up fix is pushed.
+  cancel-in-progress: true
+  # Prefer the newest source revision; stale runs must not block verification.
 
 jobs:
   build-and-test:
@@ -74,8 +74,17 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test account and email code flows
         run: node test/testaccount.js && node test/testotp.js
+      - name: Test character-first lobby and city navigation
+        run: node test/testcity.js
+      - name: Upload actual lobby and city screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha-multi-lobby-screenshots
+          path: test-out/lobby-previews/*.png
+          if-no-files-found: warn
       - name: Test in-building club games
-        run: node test/testclubs.js && node test/testcity.js
+        run: node test/testclubs.js
       - name: Capture all mansion and building previews
         run: node test/testmansion-previews.js
       - name: Upload mansion preview PNGs

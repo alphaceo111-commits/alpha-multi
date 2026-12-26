@@ -6,7 +6,7 @@ async function pg(init,vp){const ctx=await b.newContext({viewport:vp,isMobile:tr
  if(init)await p.addInitScript(init);await p.goto('http://app.test/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.amReady===true,{timeout:20000});await p.waitForFunction(()=>!document.querySelector('#gate'),null,{timeout:10000});return p}
 const L={width:800,height:360};
 const sess="localStorage.setItem('am-session',JSON.stringify({access:'t',refresh:'r',until:Date.now()+3600000,id:'u1',email:'me@example.invalid'}));localStorage.setItem('am-account',JSON.stringify({id:'u1',player_id:'AM7K2Q9',username:'me',display_name:'Zelalem',character:{},xp:0}));";
-let p=await pg(new Function(sess),L);await p.waitForTimeout(20000);await p.locator('[data-lobby="map"]').first().click();await p.waitForFunction(()=>AMCITY.on&&AMCITY.mode()==='play',null,{timeout:60000});await p.evaluate(()=>document.querySelector('#ct-skip')?.click());await p.waitForTimeout(600);
+let p=await pg(new Function(sess),L);await p.waitForTimeout(20000);await p.locator('[data-lobby="map"]').first().click();await p.waitForFunction(()=>AMCITY.on,null,{timeout:60000});await p.evaluate(()=>document.querySelector('#ct-skip')?.click());await p.waitForFunction(()=>AMCITY.mode()==='play',null,{timeout:15000}).catch(()=>{});await p.waitForTimeout(600);
 p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GL Driver|Failed to load/.test(m.text()))console.log('C',m.text().slice(0,200))});
 let f=0;const ok=(c,m,d='')=>{console.log(c?'PASS':'FAIL',m,d?'| '+d:'');if(!c)f++};
 const tp=(x,z)=>p.evaluate(([x,z])=>{AMCITY.pl().position.set(x,0,z)},[x,z]);

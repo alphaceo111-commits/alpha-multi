@@ -25,7 +25,7 @@ const goalsHtml=()=>{const{d,t}=daily(),list=[['Play 3 matches',t.g-d.g0,3,'bolt
 const tags=k=>INFO[k][2].map(m=>`<i>${MODEICON[m]||m}</i>`).join('');
 const gcard=(k,shape)=>{const g=GAME[k];return`<button class="gc ${shape}" style="--ac:${g[1]}" data-play="${k}" aria-label="Play ${INFO[k][0]}. ${INFO[k][2].join(', ')}"><img src="${art(k,shape==='tall'?300:480,shape==='tall'?400:shape==='round'?480:280)}" alt=""><span class="gc-body"><small>${g[2]}</small><b>${INFO[k][0]}</b>${shape==='row'?`<em>${g[0]}</em>`:''}<span class="tags">${tags(k)}</span></span></button>`};
 function lobbyCoins(){try{return typeof WAL!=='undefined'&&WAL.w&&WAL.w.balance!=null?Number(WAL.w.balance).toLocaleString('en-US'):'—'}catch(e){return '—'}}
-function lobbyVip(){try{return typeof WAL!=='undefined'&&WAL.vip&&WAL.vip.active?String(WAL.vip.tier||'VIP').toUpperCase():'VIP'}catch(e){return 'VIP'}}
+function lobbyVip(){try{return typeof WAL!=='undefined'&&WAL.vip&&WAL.vip.active?String(WAL.vip.tier||'VIP').toUpperCase():'GET VIP'}catch(e){return 'GET VIP'}}
 function lobbyCountry(){try{const c=amUser&&(amUser.country_name||amUser.country||amUser.country_code);return c?safe(c):''}catch(e){return ''}}
 function lobbyFlag(){try{const c=String(amUser&&(amUser.country_code||'')).toUpperCase();return/^[A-Z]{2}$/.test(c)?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)))+' ':''}catch(e){return ''}}
 function lobbyEvent(){try{const e=(WAL.events||[])[0];if(!e)return{t:'NO LIVE EVENT',s:'Check back soon',c:''};const ms=new Date(e.ends_at)-Date.now(),h=Math.max(0,ms/36e5|0),d=h/24|0;return{t:safe(e.title),s:(e.prize_coins?'Prize '+Number(e.prize_coins).toLocaleString('en-US')+' coins':'Open to all'),c:ms>0?'Ends in '+(d?d+'d '+h%24+'h':h+'h'):'Ended'}}catch(e){return{t:'EVENTS',s:'',c:''}}}
@@ -54,11 +54,15 @@ function homeHtml(level){const country=lobbyCountry(),gain=xp()%100,c=window.soc
   <div class="lobby-dock"><button data-lobby="shop"><i>🛒</i><span>Store</span></button><button data-lobby="inventory"><i>🎒</i><span>Inventory</span></button><button data-lobby="collection"><i>▣</i><span>Collection</span></button><button data-lobby="ranks"><i>🏆</i><span>Leaderboard</span></button><button data-view="friends"><i>♟</i><span>Friends</span></button><button data-lobby="more"><i>☷</i><span>More</span></button></div>
   <div class="lobby-play"><button class="lobby-city-select" data-lobby="cities"><span>SELECT CITY</span><b>ALPHA CITY</b><i>⌄</i></button><button class="lobby-play-button" data-lobby="play"><b>PLAY</b><span>ENTER ALPHA CITY</span><i>»</i></button></div>
  </footer>
- <div class="lobby-vehicle-modal" id="lobby-vehicle-modal" hidden><div class="lobby-vehicle-card"><button class="lobby-modal-close" data-lobby="vehicle-close" aria-label="Close">×</button><small>SHOWCASE VEHICLE</small><h2>ALPHA BIKE</h2><p>Your current ride is displayed beside your character. Explore Alpha City to ride it through the world.</p><button class="lobby-modal-action" data-lobby="map">RIDE IN ALPHA CITY</button></div></div>
+ <div class="lobby-vehicle-modal" id="lobby-vehicle-modal" hidden><div class="lobby-vehicle-card"><button class="lobby-modal-close" data-lobby="vehicle-close" aria-label="Close">×</button><small>VEHICLE CUSTOMIZATION</small><h2>ALPHA BIKE</h2><p>Choose a paint finish for your selected bike. Your choice is saved with your player progress.</p><div class="lobby-vehicle-swatches"><button data-lobby-paint="blue" style="--paint:#1777d8" aria-label="Blue paint"></button><button data-lobby-paint="purple" style="--paint:#884cff" aria-label="Purple paint"></button><button data-lobby-paint="red" style="--paint:#d83b4b" aria-label="Red paint"></button><button data-lobby-paint="gold" style="--paint:#d9a52c" aria-label="Gold paint"></button><button data-lobby-paint="green" style="--paint:#1eaa78" aria-label="Green paint"></button></div><p class="lobby-vehicle-note" role="status">Paint is cosmetic and does not affect gameplay.</p><button class="lobby-modal-action" data-lobby="vehicle-close">DONE</button></div></div>
  </section>`;}
 let amLobbyStage=null,amLobbyRaf=0,amLobbyWalletStarted=false;
+function amLobbyDispose(){if(!amLobbyStage)return;cancelAnimationFrame(amLobbyRaf);try{amLobbyStage.done()}catch(e){}amLobbyStage=null}
+const AM_LOBBY_PAINTS={blue:'#1777d8',purple:'#884cff',red:'#d83b4b',gold:'#d9a52c',green:'#1eaa78'};
+function lobbyVehiclePaint(){try{return amGet('am-vehicle-paint')||'blue'}catch(e){return 'blue'}}
+function amLobbyPaintApply(group,key){if(!group)return;const color=AM_LOBBY_PAINTS[key]||AM_LOBBY_PAINTS.blue;group.traverse(o=>{if(!o.isMesh)return;const list=Array.isArray(o.material)?o.material:[o.material];for(const m of list)if(m&&['or','red','yel','blu'].includes(m.name)){m.color.set(color);m.needsUpdate=true}})}
 function amLobbyMount(){const canvas=document.getElementById('lobby-stage');if(!canvas)return;
- if(amLobbyStage){cancelAnimationFrame(amLobbyRaf);try{amLobbyStage.done()}catch(e){}amLobbyStage=null}
+ amLobbyDispose()
  try{const w=Math.max(1,canvas.clientWidth||720),h=Math.max(1,canvas.clientHeight||420),r=new THREE.WebGLRenderer({canvas,antialias:false,alpha:true,powerPreference:'low-power'});r.setPixelRatio(Math.min(devicePixelRatio||1,1.35));r.setSize(w,h,false);r.outputEncoding=THREE.sRGBEncoding;
   const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,w/h,.1,80);scene.add(new THREE.HemisphereLight('#dceaff','#10152b',1.25));const key=new THREE.DirectionalLight('#fff0d8',1.5);key.position.set(-3,7,6);scene.add(key);const rim=new THREE.DirectionalLight('#258cff',1.5);rim.position.set(4,4,-5);scene.add(rim);
   const platform=new THREE.Mesh(new THREE.CylinderGeometry(3.3,3.5,.16,64),new THREE.MeshStandardMaterial({color:'#111a31',metalness:.78,roughness:.28}));platform.position.set(-1.5,-.14,0);platform.scale.set(1.45,1,1.2);scene.add(platform);
@@ -72,6 +76,8 @@ function amLobbyMount(){const canvas=document.getElementById('lobby-stage');if(!
   amLobbyRaf=requestAnimationFrame(frame);
  }catch(e){console.warn('Lobby 3D stage unavailable',e);canvas.style.display='none';const fallback=document.querySelector('.lobby-fallback');if(fallback)fallback.style.display='block'}
 }
+function lobbySettingsOpen(){let e=document.getElementById('lobby-settings');if(!e){e=document.createElement('div');e.id='lobby-settings';e.className='soc-sheet';e.setAttribute('role','dialog');e.setAttribute('aria-label','Alpha Multi settings');document.body.append(e)}e.innerHTML=`<header><button data-lobby="settings-close">Back</button><b>Settings</b><span></span></header><div class="shop-body">${typeof ntfCardHtml==='function'?ntfCardHtml():'<p class="soc-empty">Notification settings are unavailable.</p>'}<section class="notice"><h2>Account</h2><p class="sys">Sign out of this Alpha Multi account on this device.</p><button data-lobby="signout">Sign out</button></section></div>`;if(typeof ntfLoadPrefs==='function')ntfLoadPrefs()}
+document.addEventListener('click',e=>{const p=e.target.closest('[data-lobby-paint]');if(!p)return;const key=p.dataset.lobbyPaint;if(!AM_LOBBY_PAINTS[key])return;amPut('am-vehicle-paint',key);amLobbyPaintApply(amLobbyStage&&amLobbyStage.bike,key);document.querySelectorAll('[data-lobby-paint]').forEach(x=>x.classList.toggle('selected',x===p));if(typeof amPush==='function')amPush().catch(()=>{})});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lobby]');if(!b)return;const a=b.dataset.lobby;
  if(a==='map'||a==='play'){lobbyClose();view='city';render();return}
  if(a==='citymap'){lobbyMap();return}
@@ -80,7 +86,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lobby]');i
  if(a==='warp'){const k=b.dataset.k;lobbyClose();view='city';render();if(typeof AMCITY!=='undefined')AMCITY.warp(k);return}
  if(a==='select-character'||a==='select-vehicle'){const bar=document.getElementById('lobby-editbar');if(bar){bar.hidden=false;bar.classList.toggle('vehicle-selected',a==='select-vehicle');bar.classList.toggle('character-selected',a==='select-character')}return}
  if(a==='character'){if(typeof amEdOpen==='function'&&amUser)amEdOpen();else{view='profile';render()}return}
- if(a==='vehicle'){const m=document.getElementById('lobby-vehicle-modal');if(m)m.hidden=false;return}
+ if(a==='vehicle'){const m=document.getElementById('lobby-vehicle-modal');if(m)m.hidden=false;document.querySelectorAll('[data-lobby-paint]').forEach(x=>x.classList.toggle('selected',x.dataset.lobbyPaint===lobbyVehiclePaint()));return}
  if(a==='vehicle-close'){const m=document.getElementById('lobby-vehicle-modal');if(m)m.hidden=true;return}
  if(a==='shop')return typeof walOpen==='function'?walOpen('shop'):null;
  if(a==='coins'||a==='topup')return typeof walOpen==='function'?walOpen('coins'):null;
@@ -90,7 +96,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lobby]');i
  if(a==='ranks')return typeof walOpen==='function'?walOpen('ranks'):null;
  if(a==='inventory'||a==='collection')return typeof walOpen==='function'?walOpen('items'):null;
  if(a==='mail')return typeof socInbox==='function'?socInbox():null;
- if(a==='settings'){view='profile';render();return}
+ if(a==='notifications')return typeof ntfList==='function'?ntfList():null;
+ if(a==='settings'){lobbySettingsOpen();return}
+ if(a==='settings-close'){document.getElementById('lobby-settings')?.remove();return}
+ if(a==='signout'){if(typeof amSignOut==='function')amSignOut();return}
  if(a==='more'){view='games';render();return}
 });
 const gamesHtml=()=>{const filters=['All','AI','Same phone','Wi-Fi','Online','Solo'];if(!filters.includes(cat))cat='All';
@@ -112,7 +121,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.joincode){const game=(document.querySelector('#code-game .on')||{}).dataset?.codegame,code=document.getElementById('room-code').value.toUpperCase().replace(/[^A-Z0-9]/g,''),note=document.getElementById('code-note');
   if(code.length!==6){note.textContent='A room code has 6 characters.';return}note.textContent='';if(typeof socJoin==='function')socJoin({game,code})}});
 // tab bar with icons
-const navBase=render;render=function(){navBase();const nav=document.getElementById('nav');if(nav)nav.innerHTML=TABS.map(([v,t])=>`<button data-view="${v}" class="${v===view?'on':''}" ${v===view?'aria-current="page"':''}>${icon(v)}<span>${t}</span></button>`).join('');if(typeof socBadge==='function')socBadge();document.body.classList.toggle('lobby-home',view==='home');if(view==='home'&&typeof socHome==='function')socHome();if(view==='home'){amLobbyMount();if(amSession&&typeof walLoad==='function'&&!(typeof WAL!=='undefined'&&WAL.w)&&!amLobbyWalletStarted){amLobbyWalletStarted=true;walLoad().then(()=>{if(view==='home')render()})}}};
+const navBase=render;render=function(){navBase();const nav=document.getElementById('nav');if(nav)nav.innerHTML=TABS.map(([v,t])=>`<button data-view="${v}" class="${v===view?'on':''}" ${v===view?'aria-current="page"':''}>${icon(v)}<span>${t}</span></button>`).join('');if(typeof socBadge==='function')socBadge();document.body.classList.toggle('lobby-home',view==='home');if(view==='home'&&typeof socHome==='function')socHome();if(view==='home'){amLobbyMount();if(amSession)lobbyLoadEvents();if(amSession&&typeof walLoad==='function'&&!(typeof WAL!=='undefined'&&WAL.w)&&!amLobbyWalletStarted){amLobbyWalletStarted=true;walLoad().then(()=>{if(view==='home')render()})}}};
 
 // the first screen is drawn once every part above has loaded
 view='home';render();

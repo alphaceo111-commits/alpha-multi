@@ -3,7 +3,7 @@
 // read or change is enforced on the server by row security (supabase/migrations).
 const AM_API={url:'https://vosquzjdskvtxhknufqp.supabase.co',key:'sb_publishable_xAKNLacNPNEpBMaojWimLA_s6_37rFC'};
 var amPortrait='';
-const AM_SAVES=['am','am-xp','am-arena','am-arena-record','am-chess-record','am-chess3d','am-ludo','am-ludo-game','am-ludo-record','am-mafia','am-mafia-game','am-mafia-record','am-pool','am-pool-record'];
+const AM_SAVES=['am','am-xp','am-arena','am-arena-record','am-chess-record','am-chess3d','am-ludo','am-ludo-game','am-ludo-record','am-mafia','am-mafia-game','am-mafia-record','am-pool','am-pool-record','am-vehicle-paint'];
 const amGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const amPut=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const amRaw=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return null}};
