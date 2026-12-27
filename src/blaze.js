@@ -20,8 +20,15 @@ function amGlbBuild(b64){const j=amGlb(b64),mats=j.materials.map(amGlbMat),geos=
   clips[a.name]=new THREE.AnimationClip(a.name,-1,tracks)});
  return{root:nodes[j.scenes[0].nodes[0]],clips,nodes}}
 // one Blaze: his own copy of the node tree (geometry and materials are shared), a mixer, and helpers to play a body clip with a face clip on top
+const AM_BLAZE_SLOTS=[['Jacket',['jkt']],['Jacket trim',['jkt2']],['Pants',['pant']],['Accent',['or']],['Skin',['skin','skin2']],['Hair',['hair','stub']]];
+const AM_BLAZE_SWATCH={Jacket:['#26282f','#1b3a6b','#7a1f1f','#1f5a3a','#5a2a7a','#8a8f99','#d9d2c0','#c26a00'],'Jacket trim':['#3a3d48','#2b5ca8','#b03030','#2f8a56','#8a4fb5','#aab0ba','#f4f1ea','#ffb400'],Pants:['#1e2028','#14305a','#3a1c1c','#17402a','#2b1c3d','#5c6068','#c9c0a8','#2a2a2a'],Accent:['#f26a14','#18b4ff','#e02814','#38d27a','#c24dff','#ffd400','#f4f1ea','#ff4fa0'],Skin:['#f1c9a5','#e0ac82','#ca8b5d','#a56a43','#7d4a2c','#5a3320','#3d2316','#f7dcc4'],Hair:['#160f0a','#3a2414','#6b4423','#b8872b','#d9d2c0','#7a1f1f','#1b3a6b','#38d27a']};
+function amBlazeLook(){try{return JSON.parse(localStorage.getItem('am-blaze-look')||'{}')||{}}catch(e){return{}}}
+function amBlazeSaveLook(l){try{localStorage.setItem('am-blaze-look',JSON.stringify(l))}catch(e){}}
+function amBlazePaint(root,look){const map={};AM_BLAZE_SLOTS.forEach(([n,ms])=>{if(look[n])ms.forEach(m=>map[m]=look[n])});if(!Object.keys(map).length&&!root.userData.painted)return;root.userData.painted=true;
+ root.traverse(o=>{if(!o.isMesh||!o.material)return;const m=o.material,orig=o.userData.origColor||(o.userData.origColor=m.color.clone());if(!o.userData.own){o.material=m.clone();o.userData.own=true;o.userData.mname=m.name}const nm=o.userData.mname;o.material.color.copy(map[nm]?new THREE.Color(map[nm]):orig)})}
 function amBlaze(opts={}){const proto=amBlazeCache.body||(amBlazeCache.body=amGlbBuild(AM_BLAZE_GLB)),root=proto.root.clone(true);
  root.traverse(o=>{if(o.isMesh){o.castShadow=true}});
+ if(!opts.plain)amBlazePaint(root,amBlazeLook());
  const mixer=new THREE.AnimationMixer(root),act={};let body=null,faceAct=null;
  const hide=n=>{const o=root.getObjectByName(n);if(o)o.visible=false};
  const B={group:root,clips:proto.clips,names:Object.keys(proto.clips),mixer,
@@ -32,6 +39,6 @@ function amBlaze(opts={}){const proto=amBlazeCache.body||(amBlazeCache.body=amGl
   duration:n=>proto.clips[n]?proto.clips[n].duration:0,
   dispose(){mixer.stopAllAction()}};
  if(!opts.props){hide('HelmetWorn');hide('HelmetHeld');hide('Baton');hide('Cue')}
- B.show=(n,v=true)=>{const o=root.getObjectByName(n);if(o)o.visible=v};
+ B.repaint=l=>amBlazePaint(root,l);B.show=(n,v=true)=>{const o=root.getObjectByName(n);if(o)o.visible=v};
  B.play(opts.clip||'idle');return B}
 function amBlazeBike(){const p=amBlazeCache.bike||(amBlazeCache.bike=amGlbBuild(AM_BLAZE_BIKE)),root=p.root.clone(true),mixer=new THREE.AnimationMixer(root);return{group:root,clips:p.clips,mixer,play(){const a=mixer.clipAction(p.clips.entrance_ride);a.reset();a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true;a.play()},update:dt=>mixer.update(dt)}}

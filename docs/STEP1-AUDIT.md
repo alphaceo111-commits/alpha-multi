@@ -41,3 +41,15 @@ See F5-F12. Hidden-information games (Mafia roles, Spy, Quiz) need server-side r
 3. Real-device FPS and memory run.
 4. R8 minify test.
 5. Step 2, game by game.
+
+## Addendum 2026-12-27 (visual check of every main screen, landscape 915x412)
+The first pass above was measurements only. A visual check of Games, Friends, Party and Profile found:
+| ID | Screen | Problem | Severity | Status |
+|---|---|---|---|---|
+| V1 | Games, Friends, Party, Profile | Old portrait layout: 720 px column, bottom tab bar covering the content | High | Fixed: left rail, full-width grid |
+| V2 | Profile | Generic cartoon avatar instead of Blaze | High | Fixed: Blaze on the profile stage |
+| V3 | Profile | "Edit character" still opens the old cartoon dress-up editor, not Blaze | High | Open |
+| V4 | Friends | With an empty or malformed server reply the tab shows a raw "Cannot read properties of undefined (reading 'id')" | Medium | Open |
+| V5 | Games | Games tiles are screenshots; 8 of 15 titles unverified as real 3D | High | Open (Step 2 audit) |
+| V6 | All pages | The "Lobby" button floats over page content at top-left | Low | Open |
+Not yet audited by screen: wallet, shop, settings, login/register, notifications, tournaments, mail, daily/missions panels, each game's own screens. The full static reports (games, UI, code, Android and backend, art and 3D) were started but failed on a usage limit and are not written.

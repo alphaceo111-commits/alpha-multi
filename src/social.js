@@ -33,7 +33,7 @@ function socPage(){const app=document.getElementById('app');if(!app||view!=='fri
  app.innerHTML=`<div class="pagehead"><h1>Friends</h1><button class="play" data-soc="inbox">Messages${n('messages')}</button></div>
  <div class="soc-tabs" role="tablist">${SOC_TABS.map(([k,l])=>`<button role="tab" aria-selected="${k===socTab}" data-tab="${k}" class="${k===socTab?'on':''}">${l}${k==='requests'?n('requests'):k==='alerts'?n('alerts'):''}</button>`).join('')}</div>
  <div id="soc-invites">${socInviteHtml()}</div><div id="soc-body" aria-live="polite"></div><p class="am-note" id="soc-note">${safe(socNote)}</p>
- <section class="notice"><h2>Play together</h2><p>Pool, Ludo, Chess and Jackpot Arena have rooms: over the same Wi-Fi or a hotspot, or online with a room code.</p><div class="row">${['pool','ludo','chess','arena'].map(k=>`<button data-play="${k}">${INFO[k][0]}</button>`).join('')}</div></section>`;
+ <section class="panel code"><h2>Join a room</h2><p>Got a room code from a friend? Pick the game and type it in. To host a game, sit at a table in Alpha City and choose Online.</p><div class="chips" id="code-game">${ROOMS.map((k,i)=>`<button data-codegame="${k}" class="${i===0?'on':''}">${INFO[k][0]}</button>`).join('')}</div><div class="codeline"><input id="room-code" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC234" aria-label="Room code"><button class="play" data-joincode="1">Join</button></div><p class="note" id="code-note"></p></section>`;
  socFill();socFaces(document.getElementById('soc-invites'))}
 const socSay=t=>{socNote=t;const e=document.getElementById('soc-note');if(e)e.textContent=t};
 async function socFill(){const body=document.getElementById('soc-body');if(!body)return;const id=++socLoadId;

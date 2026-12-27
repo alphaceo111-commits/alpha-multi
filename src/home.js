@@ -103,7 +103,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lobby]');i
  if(a==='settings'){lobbySettingsOpen();return}
  if(a==='settings-close'){document.getElementById('lobby-settings')?.remove();return}
  if(a==='signout'){if(typeof amSignOut==='function')amSignOut();return}
- if(a==='more'){view='games';render();return}
+ if(a==='more'){lobbyOv(`<div class="lobby-card"><button class="lobby-modal-close" data-lobby="lobby-x" aria-label="Close">×</button><small>MORE</small><h2>Menu</h2><button class="lobby-modal-action" data-lobby="profile-page">MY PROFILE</button><button class="lobby-modal-action" data-lobby="join-room">JOIN A ROOM WITH A CODE</button><button class="lobby-modal-action" data-lobby="settings">SETTINGS</button></div>`);return}
+ if(a==='profile-page'){lobbyClose();view='profile';render();return}
+ if(a==='join-room'){lobbyClose();view='friends';render();return}
 });
 const gamesHtml=()=>{const filters=['All','AI','Same phone','Wi-Fi','Online','Solo'];if(!filters.includes(cat))cat='All';
  return`<div class="pagehead"><h1>Games</h1><p>${Object.keys(INFO).length} games. Everything except online rooms works without internet.</p></div><div class="chips">${filters.map(f=>`<button data-cat="${f}" class="${f===cat?'on':''}">${MODEICON[f]||f}</button>`).join('')}</div><div class="list">${Object.keys(INFO).filter(k=>cat==='All'||INFO[k][2].includes(cat)).map(k=>gcard(k,'row')).join('')}</div>`};
@@ -124,7 +126,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.joincode){const game=(document.querySelector('#code-game .on')||{}).dataset?.codegame,code=document.getElementById('room-code').value.toUpperCase().replace(/[^A-Z0-9]/g,''),note=document.getElementById('code-note');
   if(code.length!==6){note.textContent='A room code has 6 characters.';return}note.textContent='';if(typeof socJoin==='function')socJoin({game,code})}});
 // tab bar with icons
-const navBase=render;render=function(){navBase();const nav=document.getElementById('nav');if(nav)nav.innerHTML=TABS.map(([v,t])=>`<button data-view="${v}" class="${v===view?'on':''}" ${v===view?'aria-current="page"':''}>${icon(v)}<span>${t}</span></button>`).join('');if(typeof socBadge==='function')socBadge();document.body.classList.toggle('lobby-home',view==='home');if(view==='home'&&typeof socHome==='function')socHome();if(view==='home'){amLobbyMount();if(amSession)lobbyLoadEvents();if(amSession&&typeof walLoad==='function'&&!(typeof WAL!=='undefined'&&WAL.w)&&!amLobbyWalletStarted){amLobbyWalletStarted=true;walLoad().then(()=>{if(view==='home')render()})}}};
+const navBase=render;render=function(){if(view==='games'||view==='party')view='home';navBase();const nav=document.getElementById('nav');if(nav)nav.innerHTML=[].map(([v,t])=>`<button data-view="${v}" class="${v===view?'on':''}" ${v===view?'aria-current="page"':''}>${icon(v)}<span>${t}</span></button>`).join('');if(typeof socBadge==='function')socBadge();document.body.classList.toggle('lobby-home',view==='home');if(view==='home'&&typeof socHome==='function')socHome();if(view==='home'){amLobbyMount();if(amSession)lobbyLoadEvents();if(amSession&&typeof walLoad==='function'&&!(typeof WAL!=='undefined'&&WAL.w)&&!amLobbyWalletStarted){amLobbyWalletStarted=true;walLoad().then(()=>{if(view==='home')render()})}}};
 
 // the first screen is drawn once every part above has loaded
 view='home';render();

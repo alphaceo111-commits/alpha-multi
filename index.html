@@ -451,6 +451,24 @@ body.lobby-home #app::after{display:none!important}
 .lobby-mini button{min-width:40px;min-height:40px}
 .ntf-row{min-height:48px}.ntf-row input{width:26px;height:26px}
 
+#nav{display:none!important}
+#app{max-width:none;width:100%;margin:0;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 18px calc(104px + env(safe-area-inset-left,0px))}
+#app>*{max-width:none!important}
+body.lobby-home #app{padding:0}
+#app .pagehead,#app>h1{margin:2px 0 10px}
+/* Profile: character left, details right (landscape) */
+#app .am-card{display:grid;grid-template-columns:minmax(220px,34%) 1fr;gap:6px 18px;align-items:center}
+#app .am-card .am-stage{grid-row:1/span 6}#app .am-card canvas{height:min(300px,62vh)}
+
+.ed-blaze{position:fixed;inset:0;z-index:120;display:grid;grid-template-columns:1fr minmax(300px,42%);background:radial-gradient(ellipse at 30% 40%,#16306a,#070a1c 70%);padding:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));gap:12px}
+.ed-blaze canvas{width:100%;height:100%;min-height:0}.ed-blaze .panel{display:flex;flex-direction:column;gap:10px;overflow:auto;align-self:center;max-height:100%}
+.ed-blaze .tabs{display:flex;flex-wrap:wrap;gap:6px}.ed-blaze .tabs button.on{border-color:var(--accent);color:var(--accent)}
+.ed-blaze .sws{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.ed-blaze .sw{height:44px;border-radius:12px;border:2px solid #ffffff33;padding:0}.ed-blaze .sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+.ed-blaze .row{display:flex;gap:10px}
+#editor.ed-blaze{display:grid!important;grid-template-columns:1fr minmax(300px,42%)!important;grid-template-rows:100%!important;flex-direction:row!important;height:100%!important;overflow:hidden!important}
+#editor.ed-blaze canvas{height:100%!important;max-height:none!important;width:100%!important}
+.ed-blaze .tabs button.on{color:#fff!important;border-color:var(--accent)!important}
+
 /* ===== Alpha Multi design system 2: ink, cyan, violet, magenta. Angular type, slanted actions, one signature mark. ===== */
 :root,:root:not([data-theme="light"]),:root[data-theme="dark"],:root[data-theme="light"]{--bg:#04060f;--panel:#0a1030;--panel2:#101a44;--fg:#eef1ff;--muted:#98a0c8;--line:#26357a;--accent:#3aa8ff;--accent2:#8a5cff;--hot:#b04dff;--lime:#b8ff5c;--amber:#ffb547;--on:#050716;--win:#3aa8ff;--display:'Chakra Petch','Rajdhani',system-ui,sans-serif;--body:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--slant:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);color-scheme:dark}
 body{background:radial-gradient(70% 38% at 12% -6%,#3b2b97 0,#3b2b9700 70%),radial-gradient(55% 32% at 100% 4%,#0b6d8a 0,#0b6d8a00 72%),#04060f fixed;font-family:var(--body);letter-spacing:.005em}
@@ -3115,8 +3133,15 @@ function amGlbBuild(b64){const j=amGlb(b64),mats=j.materials.map(amGlbMat),geos=
   clips[a.name]=new THREE.AnimationClip(a.name,-1,tracks)});
  return{root:nodes[j.scenes[0].nodes[0]],clips,nodes}}
 // one Blaze: his own copy of the node tree (geometry and materials are shared), a mixer, and helpers to play a body clip with a face clip on top
+const AM_BLAZE_SLOTS=[['Jacket',['jkt']],['Jacket trim',['jkt2']],['Pants',['pant']],['Accent',['or']],['Skin',['skin','skin2']],['Hair',['hair','stub']]];
+const AM_BLAZE_SWATCH={Jacket:['#26282f','#1b3a6b','#7a1f1f','#1f5a3a','#5a2a7a','#8a8f99','#d9d2c0','#c26a00'],'Jacket trim':['#3a3d48','#2b5ca8','#b03030','#2f8a56','#8a4fb5','#aab0ba','#f4f1ea','#ffb400'],Pants:['#1e2028','#14305a','#3a1c1c','#17402a','#2b1c3d','#5c6068','#c9c0a8','#2a2a2a'],Accent:['#f26a14','#18b4ff','#e02814','#38d27a','#c24dff','#ffd400','#f4f1ea','#ff4fa0'],Skin:['#f1c9a5','#e0ac82','#ca8b5d','#a56a43','#7d4a2c','#5a3320','#3d2316','#f7dcc4'],Hair:['#160f0a','#3a2414','#6b4423','#b8872b','#d9d2c0','#7a1f1f','#1b3a6b','#38d27a']};
+function amBlazeLook(){try{return JSON.parse(localStorage.getItem('am-blaze-look')||'{}')||{}}catch(e){return{}}}
+function amBlazeSaveLook(l){try{localStorage.setItem('am-blaze-look',JSON.stringify(l))}catch(e){}}
+function amBlazePaint(root,look){const map={};AM_BLAZE_SLOTS.forEach(([n,ms])=>{if(look[n])ms.forEach(m=>map[m]=look[n])});if(!Object.keys(map).length&&!root.userData.painted)return;root.userData.painted=true;
+ root.traverse(o=>{if(!o.isMesh||!o.material)return;const m=o.material,orig=o.userData.origColor||(o.userData.origColor=m.color.clone());if(!o.userData.own){o.material=m.clone();o.userData.own=true;o.userData.mname=m.name}const nm=o.userData.mname;o.material.color.copy(map[nm]?new THREE.Color(map[nm]):orig)})}
 function amBlaze(opts={}){const proto=amBlazeCache.body||(amBlazeCache.body=amGlbBuild(AM_BLAZE_GLB)),root=proto.root.clone(true);
  root.traverse(o=>{if(o.isMesh){o.castShadow=true}});
+ if(!opts.plain)amBlazePaint(root,amBlazeLook());
  const mixer=new THREE.AnimationMixer(root),act={};let body=null,faceAct=null;
  const hide=n=>{const o=root.getObjectByName(n);if(o)o.visible=false};
  const B={group:root,clips:proto.clips,names:Object.keys(proto.clips),mixer,
@@ -3127,7 +3152,7 @@ function amBlaze(opts={}){const proto=amBlazeCache.body||(amBlazeCache.body=amGl
   duration:n=>proto.clips[n]?proto.clips[n].duration:0,
   dispose(){mixer.stopAllAction()}};
  if(!opts.props){hide('HelmetWorn');hide('HelmetHeld');hide('Baton');hide('Cue')}
- B.show=(n,v=true)=>{const o=root.getObjectByName(n);if(o)o.visible=v};
+ B.repaint=l=>amBlazePaint(root,l);B.show=(n,v=true)=>{const o=root.getObjectByName(n);if(o)o.visible=v};
  B.play(opts.clip||'idle');return B}
 function amBlazeBike(){const p=amBlazeCache.bike||(amBlazeCache.bike=amGlbBuild(AM_BLAZE_BIKE)),root=p.root.clone(true),mixer=new THREE.AnimationMixer(root);return{group:root,clips:p.clips,mixer,play(){const a=mixer.clipAction(p.clips.entrance_ride);a.reset();a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true;a.play()},update:dt=>mixer.update(dt)}}
 // The character: a stylized 3D figure built from shapes, the dress-up screen, and the little pictures of each item.
@@ -3230,7 +3255,15 @@ function amMakePortrait(){if(!amUser)return;const ml=amMyLook(),key=JSON.stringi
  try{amPortrait=amShot(ml,'head',.3);amPut('am-portrait',{key,url:amPortrait})}catch(e){amPortrait=''}}
 
 // the picture on the profile page that can be turned with a finger
-function amMount(){const canvas=document.getElementById('am-3d');if(!canvas||!amUser||document.getElementById('editor'))return;const w=canvas.clientWidth||320,h=canvas.clientHeight||340;let s;
+function amMountBlaze(canvas){if(typeof amBlaze!=='function')return null;let r,raf=0,blz;try{const w=Math.max(1,canvas.clientWidth||320),h=Math.max(1,canvas.clientHeight||340);r=new THREE.WebGLRenderer({canvas,antialias:false,alpha:true,powerPreference:'low-power'});r.setPixelRatio(Math.min(devicePixelRatio||1,1.35));r.setSize(w,h,false);r.outputEncoding=THREE.sRGBEncoding;
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,w/h,.1,60);sc.add(new THREE.HemisphereLight('#dceaff','#10152b',1.25));const k1=new THREE.DirectionalLight('#fff0d8',1.5);k1.position.set(-3,7,6);sc.add(k1);const rm=new THREE.DirectionalLight('#258cff',1.4);rm.position.set(4,4,-5);sc.add(rm);
+ const pf=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.6,.12,48),new THREE.MeshStandardMaterial({color:'#111a31',metalness:.78,roughness:.28}));pf.position.y=-.06;sc.add(pf);
+ const fig=new THREE.Group();blz=amBlaze({});const bb=new THREE.Box3().setFromObject(blz.group),k=3.4/Math.max(.1,bb.max.y-bb.min.y);blz.group.scale.setScalar(k);blz.group.position.y=-bb.min.y*k;fig.add(blz.group);sc.add(fig);cam.position.set(0,2.2,7.4);cam.lookAt(0,1.75,0);
+ let turn=.3,drag=null,idle=0,last=0;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const frame=t=>{if(!canvas.isConnected)return;raf=requestAnimationFrame(frame);const dt=last?Math.min(.05,(t-last)/1000):0;last=t;if(!drag&&!still&&t>idle)turn+=.006;fig.rotation.y=turn;blz.update(dt);r.render(sc,cam)};raf=requestAnimationFrame(frame);
+ canvas.onpointerdown=e=>{drag={x:e.clientX,turn};try{canvas.setPointerCapture(e.pointerId)}catch(_){}};canvas.onpointermove=e=>{if(drag)turn=drag.turn+(e.clientX-drag.x)*.012};canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;idle=performance.now()+2500};
+ return{set(){},done(){cancelAnimationFrame(raf);try{blz.dispose()}catch(_){}pf.geometry.dispose();pf.material.dispose();r.dispose();r.forceContextLoss()}}}catch(e){console.warn('Blaze profile stage unavailable',e);try{cancelAnimationFrame(raf);r&&r.dispose()}catch(_){}return null}}
+function amMount(){const canvas=document.getElementById('am-3d');if(!canvas||!amUser||document.getElementById('editor'))return;const w=canvas.clientWidth||320,h=canvas.clientHeight||340;let s;{const bz=amMountBlaze(canvas);if(bz){amView=bz;return}}
  try{s=amStage(canvas,w,h,amMyLook(),{platform:true})}catch(e){canvas.replaceWith(Object.assign(document.createElement('p'),{textContent:'3D preview is not available on this phone.'}));return}
  let raf=0,turn=.35,drag=null,idle=0;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const frame=t=>{raf=requestAnimationFrame(frame);if(!drag&&!still&&t>idle)turn+=.006;s.figure.rotation.y=turn;s.draw(t)};raf=requestAnimationFrame(frame);
@@ -3240,7 +3273,7 @@ function amMount(){const canvas=document.getElementById('am-3d');if(!canvas||!am
 // ---- the dress-up screen ----
 let amCat=1,amEd=null,amSureBack=0,amFillTok=0;
 const amLevel=()=>1+(xp()/100|0),amCatNow=()=>AM_CAT[amCat];
-function amEdOpen(note){if(!amUser||document.getElementById('editor'))return;if(amView){amView.done();amView=null}
+function amEdOpenOld(note){if(!amUser||document.getElementById('editor'))return;if(amView){amView.done();amView=null}
  amDraft=amClean(amUser.character);amCat=1;amSureBack=0;const e=document.createElement('div');e.id='editor';
  e.innerHTML=`<header><button data-ed="back">Back</button><b>Your character</b><span>Level ${amLevel()}</span></header><div class="ed-view"><canvas id="ed-3d" aria-label="Your character. Drag to turn."></canvas></div><div id="ed-rail" role="group" aria-label="Categories"></div><div id="ed-grid" role="group"></div><div id="ed-colors"></div><p class="ed-note" aria-live="polite">${safe(note||'')}</p><div class="ed-actions"><button data-ed="reset">Reset</button><button class="play" data-ed="save">Save character</button></div>`;
  document.body.append(e);const canvas=e.querySelector('#ed-3d');let s;
@@ -3268,6 +3301,25 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#editor bu
  if(d.ed==='reset'){amDraft=amClean(amUser.character);if(amEd.s)amEd.s.set(amDraft);return amEdDraw()}
  if(d.ed==='back')return amEdBack();
  if(d.ed==='save'){b.disabled=true;b.textContent='Saving…';amEdSay('');try{const rows=await amAuthed('/rest/v1/profiles?id=eq.'+amSession.id,{method:'PATCH',body:{character:amDraft},headers:{Prefer:'return=representation'}});amShow(rows[0]);amMakePortrait();amNote='Character saved';amEdClose()}catch(x){if(amDead(x)){amEdClose();amForget();amGate('login','Please log in again.');return}amEdSay(/locked/.test(x.message)?'The server says that item is still locked on your account.':x.message);b.disabled=false;b.textContent='Save character'}}});
+
+// ---- Blaze editor: recolor Blaze's jacket, trim, pants, accent, skin and hair ----
+function amEdOpen(note){if(document.getElementById('editor'))return;if(typeof amBlaze!=='function'||!amUser)return amEdOpenOld(note);if(amView){amView.done();amView=null}
+ let look=Object.assign({},amBlazeLook()),slot=0;const e=document.createElement('div');e.id='editor';e.className='ed-blaze';
+ const sw=()=>{const [n]=AM_BLAZE_SLOTS[slot];return AM_BLAZE_SWATCH[n].map(h=>`<button class="sw${look[n]===h?' on':''}" data-c="${h}" style="background:${h}" aria-label="${n} ${h}"></button>`).join('')};
+ const paint=()=>{e.querySelector('.tabs').innerHTML=AM_BLAZE_SLOTS.map(([n],i)=>`<button data-s="${i}" class="${i===slot?'on':''}">${n}</button>`).join('');e.querySelector('.sws').innerHTML=sw()};
+ e.innerHTML=`<canvas aria-label="Blaze. Drag to turn."></canvas><div class="panel"><h2>Edit Blaze</h2>${note?`<p>${safe(note)}</p>`:''}<div class="tabs"></div><div class="sws"></div><div class="row"><button data-a="reset">Reset</button><button class="play" data-a="done">Save</button></div></div>`;document.body.append(e);paint();
+ const cv=e.querySelector('canvas'),W=cv.clientWidth||520,H=cv.clientHeight||360;let r,raf=0,blz,turn=.3,drag=null,last=0;
+ try{r=new THREE.WebGLRenderer({canvas:cv,antialias:false,alpha:true,powerPreference:'low-power'});r.setPixelRatio(Math.min(devicePixelRatio||1,1.35));r.setSize(W,H,false);r.outputEncoding=THREE.sRGBEncoding;
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,W/H,.1,60);sc.add(new THREE.HemisphereLight('#dceaff','#10152b',1.3));const k1=new THREE.DirectionalLight('#fff0d8',1.5);k1.position.set(-3,7,6);sc.add(k1);
+  const fig=new THREE.Group();blz=amBlaze({});const bb=new THREE.Box3().setFromObject(blz.group),k=3.6/Math.max(.1,bb.max.y-bb.min.y);blz.group.scale.setScalar(k);blz.group.position.y=-bb.min.y*k;fig.add(blz.group);sc.add(fig);cam.position.set(0,2.2,7.8);cam.lookAt(0,1.85,0);
+  const frame=t=>{if(!e.isConnected)return;raf=requestAnimationFrame(frame);const dt=last?Math.min(.05,(t-last)/1000):0;last=t;if(!drag)turn+=.005;fig.rotation.y=turn;blz.update(dt);r.render(sc,cam)};raf=requestAnimationFrame(frame);
+  cv.onpointerdown=ev=>{drag={x:ev.clientX,turn};try{cv.setPointerCapture(ev.pointerId)}catch(_){}};cv.onpointermove=ev=>{if(drag)turn=drag.turn+(ev.clientX-drag.x)*.012};cv.onpointerup=cv.onpointercancel=()=>{drag=null}}catch(err){console.warn('Blaze editor 3D unavailable',err)}
+ const close=()=>{cancelAnimationFrame(raf);try{blz&&blz.dispose();r&&(r.dispose(),r.forceContextLoss())}catch(_){}e.remove();render()};
+ e.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
+  if(t.dataset.s!=null){slot=+t.dataset.s;paint();return}
+  if(t.dataset.c){look[AM_BLAZE_SLOTS[slot][0]]=t.dataset.c;if(blz)blz.repaint(look);paint();return}
+  if(t.dataset.a==='reset'){look={};if(blz)blz.repaint({});paint();return}
+  if(t.dataset.a==='done'){amBlazeSaveLook(look);close()}})}
 // ---- Hero costumes: original designs drawn over the player's character (suit, helmet, cape, props, aura) ----
 // Which hero a player may wear is decided by the server (items kind 'hero', equip_item). This file only draws it.
 const AM_HERO={
@@ -3521,7 +3573,7 @@ function socPage(){const app=document.getElementById('app');if(!app||view!=='fri
  app.innerHTML=`<div class="pagehead"><h1>Friends</h1><button class="play" data-soc="inbox">Messages${n('messages')}</button></div>
  <div class="soc-tabs" role="tablist">${SOC_TABS.map(([k,l])=>`<button role="tab" aria-selected="${k===socTab}" data-tab="${k}" class="${k===socTab?'on':''}">${l}${k==='requests'?n('requests'):k==='alerts'?n('alerts'):''}</button>`).join('')}</div>
  <div id="soc-invites">${socInviteHtml()}</div><div id="soc-body" aria-live="polite"></div><p class="am-note" id="soc-note">${safe(socNote)}</p>
- <section class="notice"><h2>Play together</h2><p>Pool, Ludo, Chess and Jackpot Arena have rooms: over the same Wi-Fi or a hotspot, or online with a room code.</p><div class="row">${['pool','ludo','chess','arena'].map(k=>`<button data-play="${k}">${INFO[k][0]}</button>`).join('')}</div></section>`;
+ <section class="panel code"><h2>Join a room</h2><p>Got a room code from a friend? Pick the game and type it in. To host a game, sit at a table in Alpha City and choose Online.</p><div class="chips" id="code-game">${ROOMS.map((k,i)=>`<button data-codegame="${k}" class="${i===0?'on':''}">${INFO[k][0]}</button>`).join('')}</div><div class="codeline"><input id="room-code" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC234" aria-label="Room code"><button class="play" data-joincode="1">Join</button></div><p class="note" id="code-note"></p></section>`;
  socFill();socFaces(document.getElementById('soc-invites'))}
 const socSay=t=>{socNote=t;const e=document.getElementById('soc-note');if(e)e.textContent=t};
 async function socFill(){const body=document.getElementById('soc-body');if(!body)return;const id=++socLoadId;
@@ -4005,7 +4057,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lobby]');i
  if(a==='settings'){lobbySettingsOpen();return}
  if(a==='settings-close'){document.getElementById('lobby-settings')?.remove();return}
  if(a==='signout'){if(typeof amSignOut==='function')amSignOut();return}
- if(a==='more'){view='games';render();return}
+ if(a==='more'){lobbyOv(`<div class="lobby-card"><button class="lobby-modal-close" data-lobby="lobby-x" aria-label="Close">×</button><small>MORE</small><h2>Menu</h2><button class="lobby-modal-action" data-lobby="profile-page">MY PROFILE</button><button class="lobby-modal-action" data-lobby="join-room">JOIN A ROOM WITH A CODE</button><button class="lobby-modal-action" data-lobby="settings">SETTINGS</button></div>`);return}
+ if(a==='profile-page'){lobbyClose();view='profile';render();return}
+ if(a==='join-room'){lobbyClose();view='friends';render();return}
 });
 const gamesHtml=()=>{const filters=['All','AI','Same phone','Wi-Fi','Online','Solo'];if(!filters.includes(cat))cat='All';
  return`<div class="pagehead"><h1>Games</h1><p>${Object.keys(INFO).length} games. Everything except online rooms works without internet.</p></div><div class="chips">${filters.map(f=>`<button data-cat="${f}" class="${f===cat?'on':''}">${MODEICON[f]||f}</button>`).join('')}</div><div class="list">${Object.keys(INFO).filter(k=>cat==='All'||INFO[k][2].includes(cat)).map(k=>gcard(k,'row')).join('')}</div>`};
@@ -4026,7 +4080,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.joincode){const game=(document.querySelector('#code-game .on')||{}).dataset?.codegame,code=document.getElementById('room-code').value.toUpperCase().replace(/[^A-Z0-9]/g,''),note=document.getElementById('code-note');
   if(code.length!==6){note.textContent='A room code has 6 characters.';return}note.textContent='';if(typeof socJoin==='function')socJoin({game,code})}});
 // tab bar with icons
-const navBase=render;render=function(){navBase();const nav=document.getElementById('nav');if(nav)nav.innerHTML=TABS.map(([v,t])=>`<button data-view="${v}" class="${v===view?'on':''}" ${v===view?'aria-current="page"':''}>${icon(v)}<span>${t}</span></button>`).join('');if(typeof socBadge==='function')socBadge();document.body.classList.toggle('lobby-home',view==='home');if(view==='home'&&typeof socHome==='function')socHome();if(view==='home'){amLobbyMount();if(amSession)lobbyLoadEvents();if(amSession&&typeof walLoad==='function'&&!(typeof WAL!=='undefined'&&WAL.w)&&!amLobbyWalletStarted){amLobbyWalletStarted=true;walLoad().then(()=>{if(view==='home')render()})}}};
+const navBase=render;render=function(){if(view==='games'||view==='party')view='home';navBase();const nav=document.getElementById('nav');if(nav)nav.innerHTML=[].map(([v,t])=>`<button data-view="${v}" class="${v===view?'on':''}" ${v===view?'aria-current="page"':''}>${icon(v)}<span>${t}</span></button>`).join('');if(typeof socBadge==='function')socBadge();document.body.classList.toggle('lobby-home',view==='home');if(view==='home'&&typeof socHome==='function')socHome();if(view==='home'){amLobbyMount();if(amSession)lobbyLoadEvents();if(amSession&&typeof walLoad==='function'&&!(typeof WAL!=='undefined'&&WAL.w)&&!amLobbyWalletStarted){amLobbyWalletStarted=true;walLoad().then(()=>{if(view==='home')render()})}}};
 
 // the first screen is drawn once every part above has loaded
 view='home';render();

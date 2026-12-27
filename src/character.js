@@ -98,7 +98,15 @@ function amMakePortrait(){if(!amUser)return;const ml=amMyLook(),key=JSON.stringi
  try{amPortrait=amShot(ml,'head',.3);amPut('am-portrait',{key,url:amPortrait})}catch(e){amPortrait=''}}
 
 // the picture on the profile page that can be turned with a finger
-function amMount(){const canvas=document.getElementById('am-3d');if(!canvas||!amUser||document.getElementById('editor'))return;const w=canvas.clientWidth||320,h=canvas.clientHeight||340;let s;
+function amMountBlaze(canvas){if(typeof amBlaze!=='function')return null;let r,raf=0,blz;try{const w=Math.max(1,canvas.clientWidth||320),h=Math.max(1,canvas.clientHeight||340);r=new THREE.WebGLRenderer({canvas,antialias:false,alpha:true,powerPreference:'low-power'});r.setPixelRatio(Math.min(devicePixelRatio||1,1.35));r.setSize(w,h,false);r.outputEncoding=THREE.sRGBEncoding;
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,w/h,.1,60);sc.add(new THREE.HemisphereLight('#dceaff','#10152b',1.25));const k1=new THREE.DirectionalLight('#fff0d8',1.5);k1.position.set(-3,7,6);sc.add(k1);const rm=new THREE.DirectionalLight('#258cff',1.4);rm.position.set(4,4,-5);sc.add(rm);
+ const pf=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.6,.12,48),new THREE.MeshStandardMaterial({color:'#111a31',metalness:.78,roughness:.28}));pf.position.y=-.06;sc.add(pf);
+ const fig=new THREE.Group();blz=amBlaze({});const bb=new THREE.Box3().setFromObject(blz.group),k=3.4/Math.max(.1,bb.max.y-bb.min.y);blz.group.scale.setScalar(k);blz.group.position.y=-bb.min.y*k;fig.add(blz.group);sc.add(fig);cam.position.set(0,2.2,7.4);cam.lookAt(0,1.75,0);
+ let turn=.3,drag=null,idle=0,last=0;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const frame=t=>{if(!canvas.isConnected)return;raf=requestAnimationFrame(frame);const dt=last?Math.min(.05,(t-last)/1000):0;last=t;if(!drag&&!still&&t>idle)turn+=.006;fig.rotation.y=turn;blz.update(dt);r.render(sc,cam)};raf=requestAnimationFrame(frame);
+ canvas.onpointerdown=e=>{drag={x:e.clientX,turn};try{canvas.setPointerCapture(e.pointerId)}catch(_){}};canvas.onpointermove=e=>{if(drag)turn=drag.turn+(e.clientX-drag.x)*.012};canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;idle=performance.now()+2500};
+ return{set(){},done(){cancelAnimationFrame(raf);try{blz.dispose()}catch(_){}pf.geometry.dispose();pf.material.dispose();r.dispose();r.forceContextLoss()}}}catch(e){console.warn('Blaze profile stage unavailable',e);try{cancelAnimationFrame(raf);r&&r.dispose()}catch(_){}return null}}
+function amMount(){const canvas=document.getElementById('am-3d');if(!canvas||!amUser||document.getElementById('editor'))return;const w=canvas.clientWidth||320,h=canvas.clientHeight||340;let s;{const bz=amMountBlaze(canvas);if(bz){amView=bz;return}}
  try{s=amStage(canvas,w,h,amMyLook(),{platform:true})}catch(e){canvas.replaceWith(Object.assign(document.createElement('p'),{textContent:'3D preview is not available on this phone.'}));return}
  let raf=0,turn=.35,drag=null,idle=0;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const frame=t=>{raf=requestAnimationFrame(frame);if(!drag&&!still&&t>idle)turn+=.006;s.figure.rotation.y=turn;s.draw(t)};raf=requestAnimationFrame(frame);
@@ -108,7 +116,7 @@ function amMount(){const canvas=document.getElementById('am-3d');if(!canvas||!am
 // ---- the dress-up screen ----
 let amCat=1,amEd=null,amSureBack=0,amFillTok=0;
 const amLevel=()=>1+(xp()/100|0),amCatNow=()=>AM_CAT[amCat];
-function amEdOpen(note){if(!amUser||document.getElementById('editor'))return;if(amView){amView.done();amView=null}
+function amEdOpenOld(note){if(!amUser||document.getElementById('editor'))return;if(amView){amView.done();amView=null}
  amDraft=amClean(amUser.character);amCat=1;amSureBack=0;const e=document.createElement('div');e.id='editor';
  e.innerHTML=`<header><button data-ed="back">Back</button><b>Your character</b><span>Level ${amLevel()}</span></header><div class="ed-view"><canvas id="ed-3d" aria-label="Your character. Drag to turn."></canvas></div><div id="ed-rail" role="group" aria-label="Categories"></div><div id="ed-grid" role="group"></div><div id="ed-colors"></div><p class="ed-note" aria-live="polite">${safe(note||'')}</p><div class="ed-actions"><button data-ed="reset">Reset</button><button class="play" data-ed="save">Save character</button></div>`;
  document.body.append(e);const canvas=e.querySelector('#ed-3d');let s;
@@ -136,3 +144,22 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#editor bu
  if(d.ed==='reset'){amDraft=amClean(amUser.character);if(amEd.s)amEd.s.set(amDraft);return amEdDraw()}
  if(d.ed==='back')return amEdBack();
  if(d.ed==='save'){b.disabled=true;b.textContent='Saving…';amEdSay('');try{const rows=await amAuthed('/rest/v1/profiles?id=eq.'+amSession.id,{method:'PATCH',body:{character:amDraft},headers:{Prefer:'return=representation'}});amShow(rows[0]);amMakePortrait();amNote='Character saved';amEdClose()}catch(x){if(amDead(x)){amEdClose();amForget();amGate('login','Please log in again.');return}amEdSay(/locked/.test(x.message)?'The server says that item is still locked on your account.':x.message);b.disabled=false;b.textContent='Save character'}}});
+
+// ---- Blaze editor: recolor Blaze's jacket, trim, pants, accent, skin and hair ----
+function amEdOpen(note){if(document.getElementById('editor'))return;if(typeof amBlaze!=='function'||!amUser)return amEdOpenOld(note);if(amView){amView.done();amView=null}
+ let look=Object.assign({},amBlazeLook()),slot=0;const e=document.createElement('div');e.id='editor';e.className='ed-blaze';
+ const sw=()=>{const [n]=AM_BLAZE_SLOTS[slot];return AM_BLAZE_SWATCH[n].map(h=>`<button class="sw${look[n]===h?' on':''}" data-c="${h}" style="background:${h}" aria-label="${n} ${h}"></button>`).join('')};
+ const paint=()=>{e.querySelector('.tabs').innerHTML=AM_BLAZE_SLOTS.map(([n],i)=>`<button data-s="${i}" class="${i===slot?'on':''}">${n}</button>`).join('');e.querySelector('.sws').innerHTML=sw()};
+ e.innerHTML=`<canvas aria-label="Blaze. Drag to turn."></canvas><div class="panel"><h2>Edit Blaze</h2>${note?`<p>${safe(note)}</p>`:''}<div class="tabs"></div><div class="sws"></div><div class="row"><button data-a="reset">Reset</button><button class="play" data-a="done">Save</button></div></div>`;document.body.append(e);paint();
+ const cv=e.querySelector('canvas'),W=cv.clientWidth||520,H=cv.clientHeight||360;let r,raf=0,blz,turn=.3,drag=null,last=0;
+ try{r=new THREE.WebGLRenderer({canvas:cv,antialias:false,alpha:true,powerPreference:'low-power'});r.setPixelRatio(Math.min(devicePixelRatio||1,1.35));r.setSize(W,H,false);r.outputEncoding=THREE.sRGBEncoding;
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,W/H,.1,60);sc.add(new THREE.HemisphereLight('#dceaff','#10152b',1.3));const k1=new THREE.DirectionalLight('#fff0d8',1.5);k1.position.set(-3,7,6);sc.add(k1);
+  const fig=new THREE.Group();blz=amBlaze({});const bb=new THREE.Box3().setFromObject(blz.group),k=3.6/Math.max(.1,bb.max.y-bb.min.y);blz.group.scale.setScalar(k);blz.group.position.y=-bb.min.y*k;fig.add(blz.group);sc.add(fig);cam.position.set(0,2.2,7.8);cam.lookAt(0,1.85,0);
+  const frame=t=>{if(!e.isConnected)return;raf=requestAnimationFrame(frame);const dt=last?Math.min(.05,(t-last)/1000):0;last=t;if(!drag)turn+=.005;fig.rotation.y=turn;blz.update(dt);r.render(sc,cam)};raf=requestAnimationFrame(frame);
+  cv.onpointerdown=ev=>{drag={x:ev.clientX,turn};try{cv.setPointerCapture(ev.pointerId)}catch(_){}};cv.onpointermove=ev=>{if(drag)turn=drag.turn+(ev.clientX-drag.x)*.012};cv.onpointerup=cv.onpointercancel=()=>{drag=null}}catch(err){console.warn('Blaze editor 3D unavailable',err)}
+ const close=()=>{cancelAnimationFrame(raf);try{blz&&blz.dispose();r&&(r.dispose(),r.forceContextLoss())}catch(_){}e.remove();render()};
+ e.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
+  if(t.dataset.s!=null){slot=+t.dataset.s;paint();return}
+  if(t.dataset.c){look[AM_BLAZE_SLOTS[slot][0]]=t.dataset.c;if(blz)blz.repaint(look);paint();return}
+  if(t.dataset.a==='reset'){look={};if(blz)blz.repaint({});paint();return}
+  if(t.dataset.a==='done'){amBlazeSaveLook(look);close()}})}

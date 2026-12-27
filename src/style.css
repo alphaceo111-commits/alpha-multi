@@ -355,3 +355,21 @@ body.lobby-home #app::after{display:none!important}
 /* Touch targets: at least 40px on the lobby mini row, 48px notification rows */
 .lobby-mini button{min-width:40px;min-height:40px}
 .ntf-row{min-height:48px}.ntf-row input{width:26px;height:26px}
+
+#nav{display:none!important}
+#app{max-width:none;width:100%;margin:0;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 18px calc(104px + env(safe-area-inset-left,0px))}
+#app>*{max-width:none!important}
+body.lobby-home #app{padding:0}
+#app .pagehead,#app>h1{margin:2px 0 10px}
+/* Profile: character left, details right (landscape) */
+#app .am-card{display:grid;grid-template-columns:minmax(220px,34%) 1fr;gap:6px 18px;align-items:center}
+#app .am-card .am-stage{grid-row:1/span 6}#app .am-card canvas{height:min(300px,62vh)}
+
+.ed-blaze{position:fixed;inset:0;z-index:120;display:grid;grid-template-columns:1fr minmax(300px,42%);background:radial-gradient(ellipse at 30% 40%,#16306a,#070a1c 70%);padding:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));gap:12px}
+.ed-blaze canvas{width:100%;height:100%;min-height:0}.ed-blaze .panel{display:flex;flex-direction:column;gap:10px;overflow:auto;align-self:center;max-height:100%}
+.ed-blaze .tabs{display:flex;flex-wrap:wrap;gap:6px}.ed-blaze .tabs button.on{border-color:var(--accent);color:var(--accent)}
+.ed-blaze .sws{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.ed-blaze .sw{height:44px;border-radius:12px;border:2px solid #ffffff33;padding:0}.ed-blaze .sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+.ed-blaze .row{display:flex;gap:10px}
+#editor.ed-blaze{display:grid!important;grid-template-columns:1fr minmax(300px,42%)!important;grid-template-rows:100%!important;flex-direction:row!important;height:100%!important;overflow:hidden!important}
+#editor.ed-blaze canvas{height:100%!important;max-height:none!important;width:100%!important}
+.ed-blaze .tabs button.on{color:#fff!important;border-color:var(--accent)!important}
