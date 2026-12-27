@@ -4363,7 +4363,8 @@ const CSS=`#city{--bg:#0e0826;--pnl:rgba(18,12,48,.78);--cy:#3aa8ff;--mg:#b04dff
 #city #ct-look{right:max(86px,calc(env(safe-area-inset-right,0px) + 86px));bottom:max(100px,calc(env(safe-area-inset-bottom,0px) + 100px));width:50px;height:50px;border-radius:50%;flex-direction:column;align-items:center;justify-content:center;gap:0;background:radial-gradient(circle at 35% 28%,#3a4ea8,#0e1540);border:2px solid #9db4ff;color:#fff;cursor:pointer;padding:0}
 #city #ct-look svg{width:20px;height:20px}#city #ct-look span{font:700 9px/1 system-ui}#city #ct-look.on{border-color:#ffd400;box-shadow:0 0 12px #ffd400aa}
 body.incity #comm{top:max(10px,env(safe-area-inset-top,0px))!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);z-index:30}
-body.am-inworld #cc-panel,body.am-inworld #ct-gameframe>header,body.am-inworld #ct-hud,body.am-inworld #citybk{display:none!important}
+body.am-inworld #cc-panel,body.am-inworld #ct-hud,body.am-inworld #citybk{display:none!important}
+body.am-inworld #ct-gameback{position:fixed!important;top:auto!important;bottom:6px!important;left:50%!important;right:auto!important;transform:translateX(-50%);font-size:11px!important;padding:4px 12px!important;min-height:0!important;opacity:.85}
 body.incity #citybk{top:78px!important;left:10px!important;font-size:11px!important;padding:5px 9px!important;min-height:0!important}
 #city #ct-cap{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);max-width:70%;padding:12px 20px;border-radius:14px;background:#070b26e6;border:2px solid #6d8cff;color:#fff;font:600 17px/1.35 var(--display,system-ui);text-align:center;z-index:6;pointer-events:none;opacity:0;transition:opacity .5s}
 #city #ct-cap.on{opacity:1}
@@ -6215,7 +6216,7 @@ function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
    setTimeout(()=>{enterInterior(b,near);return;$("it").textContent=b.n;$("it").style.color=b.c;$("id").textContent=b.d+" In the real app this screen is your existing "+b.n.toLowerCase()+" with live rooms.";$("im").textContent="";$("int").classList.add("on");$("fade").style.opacity=0},900)}
   $("act").addEventListener("pointerdown",e=>{e.stopPropagation();doAct()});$("jump").addEventListener("pointerdown",e=>{e.stopPropagation();doJump()});
   $("leave").addEventListener("click",()=>{$("int").classList.remove("on");mode="inside"});$("acts").addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){const k=g.dataset.go;$("int").classList.remove("on");mode="inside";amCityGo(k)}});
-  $("skip").addEventListener("click",()=>{$("cap").classList.remove("on");const f=P[P.length-1];pl.position.set(f[0],0,f[1]);wp=P.length;camYaw=face=Math.atan2(-f[0],-f[1]);introT=9;endIntro()});
+  $("skip").addEventListener("click",()=>{if(!pl||mode!=="intro")return;$("cap").classList.remove("on");const f=P[P.length-1];pl.position.set(f[0],0,f[1]);wp=P.length;camYaw=face=Math.atan2(-f[0],-f[1]);introT=9;endIntro()});
 
   }
 
