@@ -352,3 +352,6 @@ body.lobby-home #app::after{display:none!important}
 .lobby-city-lights,.lobby-cityline{display:none}
 .lobby-world:after{background:linear-gradient(180deg,#05081799 0,transparent 18%,transparent 70%,#050817cc 100%)}
 .lobby-vip{padding-left:calc(var(--u)*1)}.lobby-vip svg{width:calc(var(--u)*6.4);height:calc(var(--u)*6.4);flex:none}
+/* Touch targets: at least 40px on the lobby mini row, 48px notification rows */
+.lobby-mini button{min-width:40px;min-height:40px}
+.ntf-row{min-height:48px}.ntf-row input{width:26px;height:26px}
