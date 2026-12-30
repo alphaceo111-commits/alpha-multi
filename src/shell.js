@@ -38,6 +38,7 @@ function art(k,w=480,h=360){const key=k+w+'x'+h;if(artCache[key])return artCache
  return artCache[key]=c.toDataURL('image/jpeg',.86)}
 let playerName='Player',playerHue=210,feat=0,featTimer=0;
 try{playerName=localStorage.getItem('am-name')||'Player';playerHue=+(localStorage.getItem('am-hue')||210)}catch(e){}
+const amErrText=x=>(x instanceof TypeError||x instanceof ReferenceError||x instanceof SyntaxError||!x||!x.message)?'Something went wrong. Check your connection and try again.':x.message;
 const safe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const badges=k=>INFO[k][2].map(m=>`<i>${m}</i>`).join('');
 const avatar=()=>amPortrait?`<img class="hex am-face" src="${amPortrait}" alt="">`:`<span class="hex" style="--h:${playerHue}">${safe(playerName[0].toUpperCase())}</span>`;

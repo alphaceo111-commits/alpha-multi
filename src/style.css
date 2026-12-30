@@ -373,3 +373,4 @@ body.lobby-home #app{padding:0}
 #editor.ed-blaze{display:grid!important;grid-template-columns:1fr minmax(300px,42%)!important;grid-template-rows:100%!important;flex-direction:row!important;height:100%!important;overflow:hidden!important}
 #editor.ed-blaze canvas{height:100%!important;max-height:none!important;width:100%!important}
 .ed-blaze .tabs button.on{color:#fff!important;border-color:var(--accent)!important}
+.lobby i svg{width:1em;height:1em;display:block;margin:auto}

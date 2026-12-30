@@ -25,7 +25,7 @@ const alert_=t=>{const n=document.createElement('p');n.className='net-status';n.
 async function socInvitePicker(game,code){let e=document.getElementById('invpick');if(!e){e=document.createElement('div');e.id='invpick';e.className='soc-sheet';e.style.zIndex=80;document.body.append(e)}
  e.dataset.game=game;e.dataset.code=code;e.innerHTML=`<header><button data-sheet="close">Done</button><b>Invite to room ${safe(code)}</b><span></span></header><div class="soc-list"><p class="soc-empty">Loading…</p></div><p class="am-note" id="inv-note"></p>`;
  try{const r=await rpc('people',{kind:'friends'});const list=e.querySelector('.soc-list');if(!list)return;list.innerHTML=r.length?r.map(p=>socRow(p,`<button data-sendinv="${p.id}" class="play">Invite</button>`)).join(''):socEmpty('No friends yet. Add friends first, or share the code '+safe(code)+' yourself.');socFaces(list)}
- catch(x){const l=e.querySelector('.soc-list');if(l)l.innerHTML=socEmpty(x.message)}}
+ catch(x){const l=e.querySelector('.soc-list');if(l)l.innerHTML=socEmpty(amErrText(x))}}
 
 // ---- the Friends page ----
 function socPage(){const app=document.getElementById('app');if(!app||view!=='friends')return;const play=app.innerHTML;
@@ -48,10 +48,10 @@ async function socFill(){const body=document.getElementById('soc-body');if(!body
   if(socTab==='alerts'){const r=await rpc('alerts');const text={friend_request:'sent you a friend request',friend_accept:'accepted your friend request',follow:'started following you'};
    show(r.length?r.map(a=>`<div class="soc-row ${a.read_at?'':'new'}"><button class="soc-who" data-open="${a.from_user}">${socFace(a.character)}<span><b>${safe(a.display_name)}</b><small>${text[a.kind]||''}, ${socTime(a.created_at)}</small></span></button></div>`).join(''):socEmpty('No alerts.'));
    if(r.some(a=>!a.read_at)){await rpc('alerts_read');socCounts.alerts=0;socBadge()}}
- }catch(x){if(amDead(x)){amForget();amGate('login','Please log in again.');return}if(id===socLoadId&&body.isConnected)body.innerHTML=`<p class="soc-empty">${safe(x.message)}</p><button data-tab="${socTab}">Try again</button>`}}
+ }catch(x){if(amDead(x)){amForget();amGate('login','Please log in again.');return}if(id===socLoadId&&body.isConnected)body.innerHTML=`<p class="soc-empty">${safe(amErrText(x))}</p><button data-tab="${socTab}">Try again</button>`}}
 async function socSearch(){const box=document.getElementById('soc-results');if(!box)return;socQuery=document.getElementById('soc-q').value.trim();
  if(socQuery.length<2){box.innerHTML=socEmpty('Type at least 2 characters.');return}
- box.innerHTML=socEmpty('Searching…');try{const r=await rpc('search_players',{q:socQuery});if(!box.isConnected)return;box.innerHTML=r.length?r.map(p=>socRow(p)).join(''):socEmpty('Nobody found.');socFaces(box)}catch(x){box.innerHTML=socEmpty(x.message)}}
+ box.innerHTML=socEmpty('Searching…');try{const r=await rpc('search_players',{q:socQuery});if(!box.isConnected)return;box.innerHTML=r.length?r.map(p=>socRow(p)).join(''):socEmpty('Nobody found.');socFaces(box)}catch(x){box.innerHTML=socEmpty(amErrText(x))}}
 async function socCountsLoad(){if(!amSession||!amUser||document.hidden)return;try{const[c,inv]=await Promise.all([rpc('unread_counts'),rpc('my_invites')]);socCounts=c;const changed=JSON.stringify(inv.map(i=>i.id))!==JSON.stringify(socInvites.map(i=>i.id));socInvites=inv;socBadge();if(changed&&view==='friends')socInviteShow();if(view==='friends'&&!document.getElementById('pcard')&&!document.getElementById('chat')&&!document.getElementById('inbox')){const n=document.querySelector('.soc-tabs');if(n)socPageTabs()}}catch(e){if(amDead(e)){amForget();amGate('login','Please log in again.')}}}
 function socPageTabs(){const n=k=>socCounts[k]?`<i class="badge">${socCounts[k]}</i>`:'';document.querySelectorAll('.soc-tabs [data-tab]').forEach(b=>{const k=b.dataset.tab;if(k==='requests'||k==='alerts')b.innerHTML=SOC_TABS.find(t=>t[0]===k)[1]+n(k)});const m=document.querySelector('[data-soc="inbox"]');if(m)m.innerHTML='Messages'+n('messages')}
 function socBadge(){const total=(socCounts.alerts||0)+(socCounts.messages||0)+(socCounts.requests||0)+socInvites.length,b=document.querySelector('#nav [data-view="friends"]');if(!b)return;let i=b.querySelector('.badge');if(!total){if(i)i.remove();return}if(!i){i=document.createElement('i');i.className='badge';b.append(i)}i.textContent=total>99?'99+':total;b.setAttribute('aria-label','Friends, '+total+' new')}
@@ -62,7 +62,7 @@ let socCard=null,socSure=0;
 async function socOpen(id){let e=document.getElementById('pcard');if(!e){e=document.createElement('div');e.id='pcard';e.className='soc-sheet';document.body.append(e)}
  e.innerHTML='<header><button data-sheet="close">Back</button></header><p class="soc-empty">Loading…</p>';socCard=id;
  try{const p=await rpc('profile_card',{target:id});if(socCard!==id||!e.isConnected)return;e.dataset.id=id;e.innerHTML=socCardHtml(p);socFaces(e)}
- catch(x){if(e.isConnected)e.innerHTML=`<header><button data-sheet="close">Back</button></header><p class="soc-empty">${safe(/not found/.test(x.message)?'This player could not be found.':x.message)}</p>`}}
+ catch(x){if(e.isConnected)e.innerHTML=`<header><button data-sheet="close">Back</button></header><p class="soc-empty">${safe(/not found/.test(x.message)?'This player could not be found.':amErrText(x))}</p>`}}
 function socCardHtml(p){const lv=socLevel(p),rel={none:`<button class="play" data-act="request">Add friend</button>`,request_sent:`<button data-act="unfriend">Cancel friend request</button>`,request_received:`<button class="play" data-act="accept">Accept request</button><button data-act="decline">Decline</button>`,friends:`<button data-act="unfriend">Remove friend</button>`}[p.relation];
  return`<header><button data-sheet="close">Back</button></header><div class="soc-card"><span class="face big" data-ch="${safe(JSON.stringify(p.character||{}))}"></span><h1>${safe(p.display_name)}</h1><p>@${safe(p.username)}</p><p class="am-id">Player ID <b>${safe(p.player_id)}</b></p>
  <p>Level ${lv}, ${p.xp} XP</p><p class="${p.online?'soc-on':'am-small'}">${p.online?(p.activity?safe(p.activity):'Online now'):'Offline'}</p>
@@ -77,7 +77,7 @@ async function socInbox(){let e=document.getElementById('inbox');if(!e){e=docume
  e.innerHTML='<header><button data-sheet="close">Back</button><b>Messages</b><span></span></header><div class="soc-list"><p class="soc-empty">Loading…</p></div>';
  try{const c=await rpc('conversations'),who=await socFetchPeople(c.map(x=>x.other));if(!e.isConnected)return;const list=e.querySelector('.soc-list');
   list.innerHTML=c.length?c.map(x=>{const p=who[x.other]||{display_name:'Player',username:'',character:{}};return`<div class="soc-row"><button class="soc-who" data-chat="${x.other}">${socFace(p.character)}<span><b>${safe(p.display_name)}</b><small>${x.last_mine?'You: ':''}${safe(x.last_body.slice(0,60))}</small></span></button>${x.unread?`<i class="badge">${x.unread}</i>`:''}</div>`}).join(''):socEmpty('No messages yet. Open a friend and tap Message.');socFaces(list)}
- catch(x){if(e.isConnected)e.querySelector('.soc-list').innerHTML=socEmpty(x.message)}}
+ catch(x){if(e.isConnected)e.querySelector('.soc-list').innerHTML=socEmpty(amErrText(x))}}
 async function socChatOpen(id){let e=document.getElementById('chat');if(!e){e=document.createElement('div');e.id='chat';e.className='soc-sheet soc-chat';document.body.append(e)}
  socChat={id,last:0,timer:0,seen:new Set()};e.innerHTML='<header><button data-sheet="close">Back</button><b id="chat-name">…</b><span id="chat-on"></span></header><div class="soc-msgs" id="chat-msgs" aria-live="polite"><p class="soc-empty">Loading…</p></div><p class="am-note" id="chat-note"></p><form id="chat-form"><input id="chat-in" maxlength="1000" autocomplete="off" placeholder="Message" aria-label="Message"><button class="play" type="submit">Send</button></form>';
  try{const p=await rpc('profile_card',{target:id});if(!socChat||socChat.id!==id)return;document.getElementById('chat-name').textContent=p.display_name;document.getElementById('chat-on').textContent=p.online?'Online':'';socChat.blocked=p.blocked_by_me}catch(x){}
@@ -97,7 +97,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(d.sheet==='close')return socCloseTop();
  if(d.tab&&view==='friends'){socTab=d.tab;socNote='';return render()}
  if(d.soc==='inbox')return socInbox();
- if(d.soc==='blocked'){const box=document.getElementById('soc-blocked');box.innerHTML=socEmpty('Loading…');try{const r=await rpc('people',{kind:'blocked'});box.innerHTML=r.length?r.map(p=>socRow(p,`<button data-unblock="${p.id}">Unblock</button>`)).join(''):socEmpty('You have not blocked anyone.');socFaces(box)}catch(x){box.innerHTML=socEmpty(x.message)}return}
+ if(d.soc==='blocked'){const box=document.getElementById('soc-blocked');box.innerHTML=socEmpty('Loading…');try{const r=await rpc('people',{kind:'blocked'});box.innerHTML=r.length?r.map(p=>socRow(p,`<button data-unblock="${p.id}">Unblock</button>`)).join(''):socEmpty('You have not blocked anyone.');socFaces(box)}catch(x){box.innerHTML=socEmpty(amErrText(x))}return}
  if(d.sendinv){const pick=document.getElementById('invpick');t.disabled=true;try{await rpc('send_invite',{target:d.sendinv,p_game:pick.dataset.game,p_code:pick.dataset.code});t.textContent='Invited'}catch(x){t.disabled=false;document.getElementById('inv-note').textContent=x.message}return}
  if(d.joininv){const inv=socInvites.find(i=>String(i.id)===d.joininv);if(inv)socJoin(inv);return}
  if(d.dropinv){try{await rpc('dismiss_invite',{p_id:+d.dropinv});socInvites=socInvites.filter(i=>String(i.id)!==d.dropinv);socInviteShow();socBadge()}catch(x){socSay(x.message)}return}

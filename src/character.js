@@ -94,8 +94,14 @@ function amShot(look,shot,turn=0){const c=amClean(look),hk=look&&look.hero||'',i
  if(!amShotKit){const canvas=document.createElement('canvas'),r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(176,176,false);r.setPixelRatio(1);r.outputEncoding=THREE.sRGBEncoding;
   const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,60);scene.add(new THREE.HemisphereLight('#e4ecff','#3a2a22',.95));const k=new THREE.DirectionalLight('#fff0d8',.95);k.position.set(3,5,5);scene.add(k);const rm=new THREE.DirectionalLight('#38e8ff',.7);rm.position.set(-4,3,-4);scene.add(rm);canvas.addEventListener('webglcontextlost',e=>e.preventDefault());amShotKit={canvas,r,scene,cam}}
  const{r,scene,cam}=amShotKit,F=AM_SHOT[shot],fig=amFigure(hk?Object.assign({},c,{hero:hk}):c);fig.rotation.y=turn;scene.add(fig);cam.position.set(0,F.y+.1,F.d);cam.lookAt(0,F.y,0);r.render(scene,cam);const url=amShotKit.canvas.toDataURL('image/png');scene.remove(fig);amFree(fig);amShotCache.set(id,url);if(amShotCache.size>240)amShotCache.delete(amShotCache.keys().next().value);return url}
-function amMakePortrait(){if(!amUser)return;const ml=amMyLook(),key=JSON.stringify(amClean(ml))+(ml.hero||''),old=amGet('am-portrait');if(old&&old.key===key){amPortrait=old.url;return}
- try{amPortrait=amShot(ml,'head',.3);amPut('am-portrait',{key,url:amPortrait})}catch(e){amPortrait=''}}
+function amBlazeHead(){const cv=document.createElement('canvas'),r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
+ try{r.setSize(176,176,false);r.setPixelRatio(1);r.outputEncoding=THREE.sRGBEncoding;const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(24,1,.05,60);
+  sc.add(new THREE.HemisphereLight('#e4ecff','#3a2a22',1));const k=new THREE.DirectionalLight('#fff0d8',1);k.position.set(2,4,5);sc.add(k);const rm=new THREE.DirectionalLight('#38e8ff',.6);rm.position.set(-4,3,-4);sc.add(rm);
+  const B=amBlaze({});sc.add(B.group);B.group.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(B.group),h=bb.max.y-bb.min.y,cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2,cy=bb.max.y-h*.092;
+  cam.position.set(cx,cy+h*.01,cz+h*.78);cam.lookAt(cx,cy,cz);r.render(sc,cam);const url=cv.toDataURL('image/png');
+  sc.traverse(o=>{if(o.geometry)o.geometry.dispose()});B.dispose();return url}finally{r.dispose();try{r.forceContextLoss()}catch(e){}}}
+function amMakePortrait(){if(!amUser)return;let lk='';try{lk=localStorage.getItem('am-blaze-look')||''}catch(e){}const key='blaze1'+lk,old=amGet('am-portrait');if(old&&old.key===key){amPortrait=old.url;return}
+ try{amPortrait=amBlazeHead();amPut('am-portrait',{key,url:amPortrait})}catch(e){amPortrait=''}}
 
 // the picture on the profile page that can be turned with a finger
 function amMountBlaze(canvas){if(typeof amBlaze!=='function')return null;let r,raf=0,blz;try{const w=Math.max(1,canvas.clientWidth||320),h=Math.max(1,canvas.clientHeight||340);r=new THREE.WebGLRenderer({canvas,antialias:false,alpha:true,powerPreference:'low-power'});r.setPixelRatio(Math.min(devicePixelRatio||1,1.35));r.setSize(w,h,false);r.outputEncoding=THREE.sRGBEncoding;
@@ -162,4 +168,4 @@ function amEdOpen(note){if(document.getElementById('editor'))return;if(typeof am
   if(t.dataset.s!=null){slot=+t.dataset.s;paint();return}
   if(t.dataset.c){look[AM_BLAZE_SLOTS[slot][0]]=t.dataset.c;if(blz)blz.repaint(look);paint();return}
   if(t.dataset.a==='reset'){look={};if(blz)blz.repaint({});paint();return}
-  if(t.dataset.a==='done'){amBlazeSaveLook(look);close()}})}
+  if(t.dataset.a==='done'){amBlazeSaveLook(look);try{amMakePortrait()}catch(e){}close()}})}
