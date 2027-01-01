@@ -2298,7 +2298,7 @@ function mount(){if(root)return;root=document.createElement('div');root.id='city
 </div>`;document.body.append(root);wire();
  $('bms').onclick=()=>socInbox();$('bnt').onclick=()=>ntfList();$('coin').onclick=()=>walOpen('shop');
  $('sev').onclick=()=>walOpen('events');$('smi').onclick=()=>walOpen('rewards');$('srk').onclick=()=>walOpen('ranks');
- $('bst').onclick=()=>{hide();view='profile';render()};$('shp').onclick=()=>walOpen('shop');$('av').onclick=()=>{hide();view='profile';render()};$('info').onclick=()=>infoTap();$('look').onclick=()=>lookToggle();
+ $('bst').onclick=()=>{if(typeof lobbySettingsOpen==='function')lobbySettingsOpen();else{hide();view='profile';render()}};$('shp').onclick=()=>walOpen('shop');$('av').onclick=()=>{hide();view='profile';render()};$('info').onclick=()=>infoTap();$('look').onclick=()=>lookToggle();
  $('vip').onclick=()=>walOpen('vip');$('chat').onclick=()=>socInbox();
  $('mapb').onclick=()=>{const m=$('map');m.classList.toggle('off');$('mapb').classList.toggle('dim',m.classList.contains('off'))}}
 function loadLogo(){return new Promise(r=>{const i=new Image();i.onload=()=>{ALPHA_LOGO_IMAGE=i;r()};i.onerror=()=>r();i.src=AM_LOGO_SRC})}

@@ -4057,7 +4057,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lobby]');i
  if(a==='coins'||a==='topup')return typeof walOpen==='function'?walOpen('coins'):null;
  if(a==='vip')return typeof walOpen==='function'?walOpen('vip'):null;
  if(a==='events'||a==='tournament')return typeof walOpen==='function'?walOpen('events'):null;
- if(a==='daily'||a==='missions'||a==='pass'||a==='redeem')return typeof walOpen==='function'?walOpen('rewards'):null;
+ if(a==='pass'||a==='redeem'){const t=a==='pass'?'BATTLE PASS':'REDEEM CODE',m=a==='pass'?'The battle pass is not built yet. Daily rewards, missions and achievements are in Rewards.':'Redeem codes are not available yet. Nothing is hidden here.';lobbyOv(`<div class="lobby-card"><button class="lobby-modal-close" data-lobby="lobby-x" aria-label="Close">×</button><small>${t}</small><h2>Not available yet</h2><p>${m}</p><button class="lobby-modal-action" data-lobby="${a==='pass'?'daily':'lobby-x'}">${a==='pass'?'OPEN REWARDS':'OK'}</button></div>`);return}
+ if(a==='daily'||a==='missions'){lobbyClose()}if(a==='daily'||a==='missions')return typeof walOpen==='function'?walOpen('rewards'):null;
  if(a==='ranks')return typeof walOpen==='function'?walOpen('ranks'):null;
  if(a==='inventory'||a==='collection')return typeof walOpen==='function'?walOpen('items'):null;
  if(a==='mail')return typeof socInbox==='function'?socInbox():null;
@@ -6407,7 +6408,7 @@ function mount(){if(root)return;root=document.createElement('div');root.id='city
 </div>`;document.body.append(root);wire();
  $('bms').onclick=()=>socInbox();$('bnt').onclick=()=>ntfList();$('coin').onclick=()=>walOpen('shop');
  $('sev').onclick=()=>walOpen('events');$('smi').onclick=()=>walOpen('rewards');$('srk').onclick=()=>walOpen('ranks');
- $('bst').onclick=()=>{hide();view='profile';render()};$('shp').onclick=()=>walOpen('shop');$('av').onclick=()=>{hide();view='profile';render()};$('info').onclick=()=>infoTap();$('look').onclick=()=>lookToggle();
+ $('bst').onclick=()=>{if(typeof lobbySettingsOpen==='function')lobbySettingsOpen();else{hide();view='profile';render()}};$('shp').onclick=()=>walOpen('shop');$('av').onclick=()=>{hide();view='profile';render()};$('info').onclick=()=>infoTap();$('look').onclick=()=>lookToggle();
  $('vip').onclick=()=>walOpen('vip');$('chat').onclick=()=>socInbox();
  $('mapb').onclick=()=>{const m=$('map');m.classList.toggle('off');$('mapb').classList.toggle('dim',m.classList.contains('off'))}}
 function loadLogo(){return new Promise(r=>{const i=new Image();i.onload=()=>{ALPHA_LOGO_IMAGE=i;r()};i.onerror=()=>r();i.src=AM_LOGO_SRC})}

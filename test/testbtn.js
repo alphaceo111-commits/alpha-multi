@@ -1,0 +1,20 @@
+const {chromium}=require('playwright');const fs=require('fs');const html=fs.readFileSync(__dirname+'/../index.html','utf8');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});let f=0;const ok=(c,m)=>{console.log(c?'PASS':'FAIL',m);if(!c)f++};
+const ctx=await b.newContext({viewport:{width:915,height:412},isMobile:true,hasTouch:true});const p=await ctx.newPage();p.on('pageerror',e=>{console.log('ERR',e.stack.split('\n').slice(0,3).join(' | '));f++});
+await p.route(/supabase\.co/,r=>{const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:h});const u=r.request().url();r.fulfill({status:200,contentType:'application/json',headers:h,body:u.includes('leaderboard')?'{"rows":[]}':/rpc\/(list|get_events|events)/.test(u)?'[]':'{}'})});
+await p.route('http://app.test/**',r=>r.fulfill({contentType:'text/html',body:html}));await p.route(/fonts\.|github\.com/,r=>r.abort());
+await p.addInitScript(()=>{localStorage.setItem('am-session',JSON.stringify({access_token:'t',refresh_token:'r',expires_at:Date.now()/1e3+3600,user:{id:'u1'}}));localStorage.setItem('am-account',JSON.stringify({id:'u1',username:'me',display_name:'Zelalem',character:{}}))});
+await p.goto('http://app.test/',{waitUntil:'domcontentloaded'});await p.waitForSelector('.lobby',{timeout:40000});await p.waitForTimeout(1200);
+await p.locator('[data-lobby=map]').first().click({force:true});
+await p.waitForFunction(()=>AMCITY.on&&AMCITY.mode()==='intro',null,{timeout:60000});await p.waitForTimeout(3500);
+await p.waitForFunction(()=>AMCITY.mode()==='play',null,{timeout:40000});await p.waitForTimeout(800);
+const tap=async s=>{const r=await p.locator(s).first().boundingBox();await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);await p.waitForTimeout(900)};
+await tap('#ct-bst');ok(await p.evaluate(()=>!!document.getElementById('lobby-settings')&&AMCITY.on),'city Settings opens real settings and stays in the city');
+await p.evaluate(()=>document.querySelector('[data-lobby=settings-close]').click());
+await tap('#ct-sev');ok(await p.evaluate(()=>getComputedStyle(document.getElementById('shop')).display!=='none'),'city Events opens the wallet');
+await p.evaluate(()=>document.querySelector('#shop [data-sheet=close]').click());await p.waitForTimeout(300);
+ok(await p.evaluate(()=>!document.getElementById('shop')||getComputedStyle(document.getElementById('shop')).display==='none'),'wallet Back returns to the city');
+await p.evaluate(()=>{view='home';render()});await p.waitForSelector('.lobby');await p.waitForTimeout(800);
+for(const k of['pass','redeem']){await tap('.lobby [data-lobby='+k+']');ok(await p.evaluate(()=>/Not available yet/.test((document.getElementById('lobby-ov')||{}).textContent||'')),k+' says honestly it is not available yet');await p.evaluate(()=>lobbyClose())}
+await tap('.lobby [data-lobby=daily]');ok(await p.evaluate(()=>getComputedStyle(document.getElementById('shop')).display!=='none'&&!document.getElementById('lobby-ov')),'Daily opens Rewards');
+console.log(f?'FAILED':'ALL PASSED');await b.close();process.exit(f?1:0)})();
