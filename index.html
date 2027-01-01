@@ -885,7 +885,7 @@ search(s,d,a,beta){if(!d){const q=CH.evaluate(s);if(q>=beta)return q;a=Math.max(
 bot(s,depth){let best=-1e9,pick=[];for(const m of CH.moves(s)){const v=-CH.search(CH.apply(s,m),depth-1,-1e9,1e9);if(v>best){best=v;pick=[m]}else if(v===best)pick.push(m)}return pick[Math.random()*pick.length|0]},
 result(s,history){if(!CH.moves(s).length)return CH.inCheck(s,s.w)?`Checkmate. ${s.w?'Black':'White'} wins`:'Draw by stalemate';
  if(s.half>=100)return'Draw by the 50-move rule';const key=x=>x.b.join(',')+x.w+x.c+x.ep;if(history&&history.filter(h=>key(h)===key(s)).length>=3)return'Draw by repetition';
- const rest=s.b.filter(p=>p&&p.toLowerCase()!=='k');if(!rest.length||(rest.length===1&&'nbNB'.includes(rest[0])))return'Draw, not enough pieces to mate';return null}
+ const rest=s.b.filter(p=>p&&p.toLowerCase()!=='k');if(!rest.length||(rest.length===1&&'nbNB'.includes(rest[0])))return'Draw, not enough pieces to mate';const bish=s.b.map((q,i)=>q&&q.toLowerCase()==='b'?(i>>3)+(i&7)&1:-1).filter(x=>x>=0);if(rest.length===bish.length&&bish.length>1&&bish.every(x=>x===bish[0]))return'Draw, not enough pieces to mate';return null}
 };
 function chessGame(el){let hist,sel,mode='Bot',timer,level=3,lastM=[];const G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
  const s=()=>hist[hist.length-1];
