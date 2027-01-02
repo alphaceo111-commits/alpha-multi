@@ -10,7 +10,7 @@ Date 2027-01-01. Evidence: source reading plus a launch test of all 15 registere
 ## Per-game table (details in audit/games/<game>.md)
 | Game | Presentation | Modes today | Launch | Main gaps |
 |---|---|---|---|---|
-| Chess | 3D (chess3d.js) | AI, same phone, Wi-Fi, online | opens | Promotion piece choice, timed chess/time controls, move history list, undo, multiple AI levels beyond Easy/Normal/Hard m |
+| Chess | 3D (chess3d.js) | AI, same phone, Wi-Fi, online | opens | Step 2 done: promotion picker, 1/3/5/10/15 min clocks + pause, move list with review, undo (offline only). See audit/chess-tests.md. Original gap list was partly wrong: m |
 | Ludo | 3D (ludo3d.js) | AI, same phone, Wi-Fi, online | opens | dice/capture/exact-home/extra-turn rules not yet tested; token overlap and animation correctness unverified |
 | Checkers | DOM grid (no canvas) | AI, same phone | opens | not 3D; no online; variant not documented; no stats/rematch check |
 | Tic-Tac-Toe | DOM grid | AI, same phone | opens | not 3D; no medium; no online/private rooms; no themes/win-line animation |
@@ -36,7 +36,7 @@ Date 2027-01-01. Evidence: source reading plus a launch test of all 15 registere
 ## Proposed repair order (needs owner OK)
 1. Rules probes for every existing engine (fast, finds real bugs first).
 2. Move DOM games into 3D one at a time, board games first (Checkers, TTT, Connect Four, Mancala, Dominoes), reusing the existing engines.
-3. Chess: promotion choice, clocks, move list, undo.
+3. Chess: DONE in Step 2 (tests: audit/chess-tests.md).
 4. Missing 7, simplest first (Rock Paper Scissors, Quiz Battle, Bowling, Carrom), then Capture the Flag, Mini Racing, Survival.
 5. Outdoor Jackpot city after the naming decision.
 6. Online rooms per game with a server-side rules check (migration 015+).

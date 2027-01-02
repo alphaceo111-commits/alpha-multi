@@ -374,3 +374,8 @@ body.lobby-home #app{padding:0}
 #editor.ed-blaze canvas{height:100%!important;max-height:none!important;width:100%!important}
 .ed-blaze .tabs button.on{color:#fff!important;border-color:var(--accent)!important}
 .lobby i svg{width:1em;height:1em;display:block;margin:auto}
+/* chess: promotion picker, move list, review bar, pause */
+.sheet .row.promo{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.sheet .row.promo button{display:grid;gap:2px;justify-items:center;min-height:64px;font-size:13px}.sheet .row.promo .pg{font-size:34px;line-height:1}
+.sheet ol.movelist{list-style:none;padding:0;display:grid;gap:4px;text-align:left}.sheet ol.movelist li{display:grid;grid-template-columns:34px 1fr 1fr;gap:6px;align-items:center}.sheet ol.movelist li i{font-style:normal;color:#8da0c9;font-size:13px}.sheet ol.movelist li span{width:auto}
+.sheet ol.movelist button.mv{min-height:38px;text-align:left;padding:4px 10px;font-weight:600}.sheet ol.movelist button.mv.on{outline:2px solid #39e6b4}.sheet .revnav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}.sheet .revnav button{min-height:44px}
+.ch3 .revbar{position:absolute;left:50%;top:78px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#0d0f18ee;border:1px solid #ffd34d88;border-radius:999px;padding:5px 6px 5px 14px;font-size:13px;z-index:3}.ch3 .revbar button{min-height:36px;border-radius:999px;padding:4px 14px}
