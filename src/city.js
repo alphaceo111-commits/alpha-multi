@@ -769,6 +769,8 @@ function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
   function lookToggle(){setFree(!FREE);if(FREE)cap('Drag the screen to look all around: walls, roof and floor. Tap Look again to go back.',3500)}
   function infoTap(){cap(infoText(),4500)}
   let IN=null,nearIn=null,chessTx=null;const ICACHE={};
+  // seated camera views for table games: 0 seat, 1 top, 2 side (used by the in-world chess View button)
+  let CVIEW=0,CVMOVE=0;let CVLAST=0,CVD=0;function vdt(dt){if(dt)return dt;if(CVMOVE<=0){CVLAST=0;return 0}const n=performance.now();if(CVLAST&&n-CVLAST<2)return CVD;CVD=Math.min(.1,(n-(CVLAST||n-16))/1000);CVLAST=n;CVMOVE-=CVD;return CVD}function seatView(a,t){if(!CVIEW)return;const dx=a.x-t.x,dz=a.z-t.z,h=Math.hypot(dx,dz)||1,d=Math.hypot(h,a.y-t.y);if(CVIEW===1)a.set(t.x+dx/h*.25,t.y+d*1.02,t.z+dz/h*.25);else{const c=Math.cos(1.2),sn=Math.sin(1.2);a.set(t.x+dx*c-dz*sn,t.y+d*.5,t.z+dx*sn+dz*c)}}
 
   let logoTx=null;const LOGO=()=>{if(!logoTx){const cv=document.createElement('canvas');cv.width=768;cv.height=512;logoTx=new THREE.CanvasTexture(cv);const im=new Image();im.onload=()=>{cv.getContext('2d').drawImage(im,0,0,768,512);logoTx.needsUpdate=true};im.src=AM_LOGO_SRC}return logoTx};
   const TAG={chess:['Think · Move · Win','#ffd36a'],ludo:['Roll · Play · Enjoy','#6fd8ff'],pool:['Aim · Shoot · Win','#ffffff'],mafia:['Plan · Trust · Eliminate','#ffcf8a'],arena:['Fight · Win · Be a Legend','#ffd36a'],social:['Meet · Chat · Make Friends','#e0b8ff'],mall:['Shop · Customize · Shine','#ffd36a'],event:['Compete · Earn · Be the Best','#ffd36a']};
@@ -1253,7 +1255,7 @@ function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
    if(AUD)AUD.update(p.x,p.z);
    // camera
    let cp,ct;
-   if(I.st==='seated'||(I.st==='toSeat'&&I.stT>.4)){const cm=I.cur.td.seats[I.cur.side].camera;tmp.set(cm.pos.x,cm.pos.y,cm.pos.z);tmp2.set(cm.target.x,cm.target.y+.4,cm.target.z);cam.position.lerp(tmp,Math.min(1,dt*3.2));I.look=I.look||new V();I.look.lerp(tmp2,Math.min(1,dt*4));cam.lookAt(I.look)}
+   if(I.st==='seated'||(I.st==='toSeat'&&I.stT>.4)){const cm=I.cur.td.seats[I.cur.side].camera;tmp.set(cm.pos.x,cm.pos.y,cm.pos.z);tmp2.set(cm.target.x,cm.target.y+.4,cm.target.z);seatView(tmp,tmp2);cam.position.lerp(tmp,Math.min(1,vdt(dt)*3.2));I.look=I.look||new V();I.look.lerp(tmp2,Math.min(1,vdt(dt)*4));cam.lookAt(I.look)}
    else{const d=13,cpch=camPitch,fx=Math.sin(camYaw),fz=Math.cos(camYaw);tmp.set(clamp(p.x-fx*d*Math.cos(cpch),X0+1.5,X1-1.5),clamp(p.y+3.5+d*Math.sin(cpch),2.5,H-4),clamp(p.z-fz*d*Math.cos(cpch),Z0+1.5,Z1-1));cam.position.lerp(tmp,Math.min(1,dt*8));I.look=I.look||new V();tmp2.set(p.x,p.y+3.5,p.z);I.look.lerp(tmp2,Math.min(1,dt*10));cam.lookAt(I.look)}
    ren.render(I.scene,cam)}
 
@@ -1741,7 +1743,7 @@ function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
    const nearD=Math.hypot(p.x,p.z-Z1)<10,tgt=nearD?3.1:0;I.doorT+=(tgt-I.doorT)*Math.min(1,dt*4);I.doorPanels.forEach(d=>d.g.position.x=d.s*(2.95+I.doorT));
    if(I.gate){const gt=I.vipOpen?1:0;I.gateT=(I.gateT||0)+(gt-(I.gateT||0))*Math.min(1,dt*3);I.gate.forEach(g=>g.m.position.x=42+g.s*(2+I.gateT*2.1))}
    if(AUD)AUD.update(p.x,p.z);
-   if(I.st==='seated'||(I.st==='toSeat'&&I.stT>.4)){const cm=I.cur.td.seats[I.cur.seat].camera;tmp.set(cm.pos.x,cm.pos.y,cm.pos.z);tmp2.set(cm.target.x,cm.target.y+.4,cm.target.z);cam.position.lerp(tmp,Math.min(1,dt*3.2));I.look=I.look||new V();I.look.lerp(tmp2,Math.min(1,dt*4));cam.lookAt(I.look)}
+   if(I.st==='seated'||(I.st==='toSeat'&&I.stT>.4)){const cm=I.cur.td.seats[I.cur.seat].camera;tmp.set(cm.pos.x,cm.pos.y,cm.pos.z);tmp2.set(cm.target.x,cm.target.y+.4,cm.target.z);seatView(tmp,tmp2);cam.position.lerp(tmp,Math.min(1,vdt(dt)*3.2));I.look=I.look||new V();I.look.lerp(tmp2,Math.min(1,vdt(dt)*4));cam.lookAt(I.look)}
    else{const d=13,cpch=camPitch,fx=Math.sin(camYaw),fz=Math.cos(camYaw);tmp.set(clamp(p.x-fx*d*Math.cos(cpch),X0+1.5,X1-1.5),clamp(p.y+3.5+d*Math.sin(cpch),2.5,H-4),clamp(p.z-fz*d*Math.cos(cpch),Z0+1.5,Z1-1));cam.position.lerp(tmp,Math.min(1,dt*8));I.look=I.look||new V();tmp2.set(p.x,p.y+3.5,p.z);I.look.lerp(tmp2,Math.min(1,dt*10));cam.lookAt(I.look)}
    ren.render(I.scene,cam)}
   function onAct(){const I=CUR;if(!I)return;if(I.st==='seated'){standUp(I);return}if(I.st==='choose'||I.st==='panel'){closePanel(I);return}if(I.st!=='walk')return;
@@ -2082,8 +2084,8 @@ function cityName(){return(amUser&&amUser.display_name)||playerName||'Player'}
    const key=SEAT?'sat':nd;if(key!==I.near){I.near=key;const a=$('act'),n=$('near'),label=SEAT?'SEATED AT '+SEAT.table:nd?nd==='exit'?'LEAVE':nd.chair?'SIT AT '+nd.table:nd.label:'';a.textContent=SEAT?'Play':nd?nd==='exit'?'Exit':nd.chair?'Sit':nd.btn[0]+nd.btn.slice(1).toLowerCase():'Interact';a.classList.toggle('hot',!!label);n.style.display=label?'block':'none';n.textContent=label}
    if(SEAT){p.set(SEAT.x,0,SEAT.z);face=SEAT.face}else if(I.floorY)p.y=I.floorY(p);else p.y=0;
    animPlayer(mv,dt);pl.rotation.y=face;
-   if(SEAT){const c=SEAT.camera;tmp.set(...c.pos);tmp2.set(...c.look)}else{const d=14,cp=camPitch;tmp.set(Math.max(-32,Math.min(32,p.x-Math.sin(camYaw)*d*Math.cos(cp))),5+d*Math.sin(cp),Math.min(30,p.z-Math.cos(camYaw)*d*Math.cos(cp)));tmp2.set(p.x,3,p.z)}
-   cam.position.lerp(tmp,Math.min(1,dt*6));cam.lookAt(tmp2);ren.render(I.scene,cam)}
+   if(SEAT){const c=SEAT.camera;tmp.set(...c.pos);tmp2.set(...c.look);seatView(tmp,tmp2)}else{const d=14,cp=camPitch;tmp.set(Math.max(-32,Math.min(32,p.x-Math.sin(camYaw)*d*Math.cos(cp))),5+d*Math.sin(cp),Math.min(30,p.z-Math.cos(camYaw)*d*Math.cos(cp)));tmp2.set(p.x,3,p.z)}
+   cam.position.lerp(tmp,Math.min(1,vdt(dt)*6));cam.lookAt(tmp2);ren.render(I.scene,cam)}
   function clubBuild(b){const I={scene:new THREE.Scene(),b,tables:[],seats:[],zones:[],walls:[],circles:[],rugs:[],doors:[],fire:null,spin:[],w:18,club:b.k};KINDS[b.k](I);
    I.step=clubStep;I.act=clubAct;I.stand=clubStand;I.releaseGameSeat=()=>{if(SEAT&&SEAT.virtual)clubStand()};
    I.enter=()=>{SEAT=null;BZ.hold=null;jlab('Jump');cam.fov=60;cam.updateProjectionMatrix();pl.position.set(0,0,12);face=Math.PI;camYaw=Math.PI;camPitch=.5;audioOn();npcFill(I)};
@@ -2217,7 +2219,7 @@ function closeClubGame(){
  const frame=root&&root.querySelector('#ct-gameframe');if(frame)frame.remove();
  clubGameKey='';mode='inside';
  if(IN&&IN.scene&&ren){try{cam.fov=60;cam.updateProjectionMatrix()}catch(e){}}
- window.amActiveGameHost=null;window.amClubEntry=null;window.amAI=null;
+ window.amActiveGameHost=null;CVIEW=0;document.body.classList.remove('am-inworld');window.amClubEntry=null;window.amAI=null;
 }
 function launchClubGridGame(k,stage){
  const def=GAMES[k];let board=Array(def.w*def.h).fill(''),turn='X',over=false,line=null,players=1,timer=null,dead=false;
@@ -2258,6 +2260,7 @@ function launchClubGame(k){
   standUp:()=>{if(IN&&typeof IN.stand==='function')IN.stand();else if(IN&&typeof IN.act==='function')IN.act()}
  }:null;
  if(host&&host.club==='pool'&&table){if(table.decor)table.decor.forEach(o=>o.visible=false);if(table.cueDecor)table.cueDecor.visible=false}
+ CVIEW=0;if(host){document.body.classList.add('am-inworld');host.setView=n=>{CVIEW=((n%3)+3)%3;CVMOVE=3};host.getView=()=>CVIEW}
  window.amActiveGameHost=host;
  if(host){frame.style.cssText='position:fixed;inset:0;left:0;top:0;transform:none;width:100vw;height:100dvh;display:block;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:none;z-index:20';const st=frame.querySelector('#ct-gamestage');if(st)st.style.cssText='position:absolute;inset:0;width:100%;height:100%;overflow:visible;background:transparent;min-height:0';const h=frame.querySelector('header');if(h){h.style.cssText='position:fixed;top:env(safe-area-inset-top,8px);right:8px;z-index:50;pointer-events:auto;background:#10121dcc;border:1px solid #ffffff35;border-radius:10px;padding:5px 8px';const t=h.querySelector('b');if(t)t.style.display='none';const q=h.querySelector('button');if(q)q.style.cssText='background:transparent;border:0;color:#fff;font-weight:700;padding:7px 10px'}}
  try{const stage=frame.querySelector('#ct-gamestage');clubGameStop=entry&&typeof entry[1]==='function'?entry[1](stage,host):launchClubGridGame(k,stage)}

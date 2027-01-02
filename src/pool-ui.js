@@ -162,7 +162,7 @@ function pool3dGame(el,host){
   if(a==='exit'){view='games';return render()}if(a==='home'){view='home';return render()}
   if(a==='menu'){sheet='menu';return sheetHtml()}if(a==='close'){sheet=null;return sheetHtml()}
   if(a==='guide'){opt.guide=!opt.guide;store();return sheetHtml()}
-  if(a==='view'){view3d=view3d==='top'?'angle':view3d==='angle'?'cue':'top';zoom=1;orbit=0;return}
+  if(a==='view'){if(inWorld&&host&&host.setView){host.setView((host.getView()+1)%3);return}view3d=view3d==='top'?'angle':view3d==='angle'?'cue':'top';zoom=1;orbit=0;return}
   if(a==='spin'){spin=spin===0?.7:spin>0?-.7:0;return hud()}};
  // ---- loop ----
  let hudAt=0;

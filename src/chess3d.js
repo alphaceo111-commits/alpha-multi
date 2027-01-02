@@ -163,7 +163,7 @@ function chess3dGame(el,host){
   if(a==='setup')return toSetup();
   if(a==='exit'||a==='home'){view=a==='home'?'home':'games';return render()}
   if(a==='sound'){muted=!muted;t.textContent=muted?'Sound off':'Sound on';return}
-  if(a==='camera'){cam.view=(cam.view+1)%3;cam.goal={theta:homeTheta()+(cam.view===2?1.1:0),phi:[.6,.02,.95][cam.view]};cam.zoom=1;return hud()}
+  if(a==='camera'){cam.view=(cam.view+1)%3;if(inWorld&&host&&host.setView)host.setView(cam.view);cam.goal={theta:homeTheta()+(cam.view===2?1.1:0),phi:[.6,.02,.95][cam.view]};cam.zoom=1;return hud()}
   if(a==='flip'){cam.goal.theta+=Math.PI;return}
   if(phase!=='play')return;
   if(a==='moves')sheet={kind:'moves'};else if(a==='close'){sheet=null;pending=null}else if(a==='resign')sheet={kind:'resign'};
