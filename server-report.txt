@@ -1,0 +1,1 @@
+PASS | real sign-up sends an email confirmation before issuing a session
